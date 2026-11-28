@@ -541,7 +541,7 @@ L06_B259:  ; (not seen executing; reached by static analysis)
 	sta $06B0,y
 L06_B278:  ; (not seen executing; reached by static analysis)
 	jmp L06_B07D
-L06_B27B:  ; (not seen executing; reached by static analysis)
+L06_B27B:
 	lda $061A
 	cmp #$01
 	bne L06_B2C5
@@ -575,7 +575,7 @@ L06_B2BB:  ; (not seen executing; reached by static analysis)
 	clc
 	adc $0602
 	sta walker_y_tmp,y
-L06_B2C5:  ; (not seen executing; reached by static analysis)
+L06_B2C5:
 	ldy loop_index
 	lda walker_y,y
 	clc
@@ -595,7 +595,7 @@ L06_B2C5:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta $06AE,y
 	jmp L06_B312
-L06_B2F3:  ; (not seen executing; reached by static analysis)
+L06_B2F3:
 	ldy loop_index
 	lda $06B0,y
 	beq L06_B312
@@ -609,7 +609,7 @@ L06_B2F3:  ; (not seen executing; reached by static analysis)
 	sta walker_x,y
 	lda #$00
 	sta $06B0,y
-L06_B312:  ; (not seen executing; reached by static analysis)
+L06_B312:
 	jmp L06_B07D
 ; Left/Right walk
 RunnerReadDpad:
@@ -998,7 +998,7 @@ L06_B630:
 	jmp L06_B656
 L06_B653:
 	jmp L06_B663
-L06_B656:  ; (not seen executing; reached by static analysis)
+L06_B656:
 	lda #$01
 	sta $06E3
 	lda #$00
@@ -1015,9 +1015,9 @@ L06_B664:
 	bne L06_B677
 	lda #$04
 	jmp L06_B679
-L06_B677:  ; (not seen executing; reached by static analysis)
+L06_B677:
 	lda #$0A
-L06_B679:  ; (not seen executing; reached by static analysis)
+L06_B679:
 	sta $06E8
 	lda stage_lost
 	bne L06_B6AC
@@ -1039,7 +1039,7 @@ L06_B679:  ; (not seen executing; reached by static analysis)
 	bcc L06_B6AC
 	lda #$00
 	sta $064D
-L06_B6AC:  ; (not seen executing; reached by static analysis)
+L06_B6AC:
 	lda $064D
 	tay
 	lda $061B
@@ -1047,9 +1047,9 @@ L06_B6AC:  ; (not seen executing; reached by static analysis)
 	beq L06_B6BD
 	lda DDA49,y
 	jmp L06_B6C0
-L06_B6BD:  ; (not seen executing; reached by static analysis)
+L06_B6BD:
 	lda DDBCE,y
-L06_B6C0:  ; (not seen executing; reached by static analysis)
+L06_B6C0:
 	ldx $06FA
 	ldy $06FC
 	jsr DrawMetasprite
@@ -1100,7 +1100,7 @@ L06_B706:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta loop_index
 	jmp L06_B7E5
-L06_B73E:  ; (not seen executing; reached by static analysis)
+L06_B73E:
 	lda #$01
 	sta loop_index
 	lda #$00
@@ -1119,7 +1119,7 @@ L06_B73E:  ; (not seen executing; reached by static analysis)
 	sbc scroll_dx
 	sta $06FA
 	jmp L06_B7D3
-L06_B76B:  ; (not seen executing; reached by static analysis)
+L06_B76B:
 	lda #$01
 	sta $061B
 	lda #$00
@@ -1131,7 +1131,7 @@ L06_B76B:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta scene_frames
 	sta scene_seconds
-L06_B787:  ; (not seen executing; reached by static analysis)
+L06_B787:
 	ldy loop_index
 	lda walker_x,y
 	clc
@@ -1159,7 +1159,7 @@ L06_B787:  ; (not seen executing; reached by static analysis)
 	sta walker_y,y
 	lda #$00
 	sta loop_index
-L06_B7D3:  ; (not seen executing; reached by static analysis)
+L06_B7D3:
 	jmp L06_B7E5
 L06_B7D6:
 	jmp L06_B7E5
@@ -1176,7 +1176,7 @@ L06_B7E6:
 	cmp #$01
 	beq L06_B7F0
 	jmp L06_B802
-L06_B7F0:  ; (not seen executing; reached by static analysis)
+L06_B7F0:
 	lda $06FA
 	cmp #$04
 	bcs L06_B802
@@ -1645,7 +1645,7 @@ L06_BBCD:
 	sbc #$16
 	sta $0657
 	rts
-L06_BBEF:  ; (not seen executing; reached by static analysis)
+L06_BBEF:
 	lda $06FA
 	sec
 	sbc #$03
@@ -1663,12 +1663,12 @@ L06_BBEF:  ; (not seen executing; reached by static analysis)
 	sbc #$12
 	sta $065B
 	jmp L06_BC21
-L06_BC18:  ; (not seen executing; reached by static analysis)
+L06_BC18:
 	lda $06FC
 	sec
 	sbc #$10
 	sta $065B
-L06_BC21:  ; (not seen executing; reached by static analysis)
+L06_BC21:
 	rts
 L06_BC22:
 	lda $06C9,y
@@ -1695,10 +1695,10 @@ RunnerCheckMonkeyHit:
 	cmp #$01
 	beq L06_BC56
 	jmp L06_BC9A
-L06_BC56:  ; (not seen executing; reached by static analysis)
+L06_BC56:
 	ldy loop_index
 	jsr L06_BBCD
-L06_BC5C:  ; (not seen executing; reached by static analysis)
+L06_BC5C:
 	ldy loop_index
 	jsr L06_BBEF
 	lda $0656
@@ -1718,7 +1718,7 @@ L06_BC5C:  ; (not seen executing; reached by static analysis)
 	lda #$16
 	sta sound_request
 	jmp L06_BC9A
-L06_BC8F:  ; (not seen executing; reached by static analysis)
+L06_BC8F:
 	clc
 	inc loop_index
 	lda loop_index

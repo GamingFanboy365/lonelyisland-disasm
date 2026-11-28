@@ -7,7 +7,7 @@
 ; unaccessed: $A000-$A000 (1 bytes)
 	.byte $0B
 ; shape game per-frame logic
-ShapesFrameUpdate:  ; (not seen executing; found by linear sweep)
+ShapesFrameUpdate:
 	lda stage_won
 	cmp #$01
 	beq L11_A050
@@ -34,16 +34,16 @@ ShapesFrameUpdate:  ; (not seen executing; found by linear sweep)
 	lda walker_x_tmp
 	sta walker_x
 	sta $0668
-L11_A049:  ; (not seen executing; found by linear sweep)
+L11_A049:
 	lda $0676
 	cmp #$01
 	beq L11_A056
-L11_A050:  ; (not seen executing; found by linear sweep)
+L11_A050:
 	jsr DrawPlayerSprite
 	jmp L11_A059
-L11_A056:  ; (not seen executing; found by linear sweep)
+L11_A056:
 	jsr ShapesStunAnim
-L11_A059:  ; (not seen executing; found by linear sweep)
+L11_A059:
 	jsr DrawHeldShape
 	rts
 ; draw the shapes into the 5 windows
@@ -85,41 +85,41 @@ L11_A076:  ; (not seen executing; found by linear sweep)
 	sta $066F
 	rts
 ; player x -> window 0-4 ($066F)
-GetWindowIndex:  ; (not seen executing; reached by static analysis)
+GetWindowIndex:
 	lda walker_x
 	cmp #$2C
 	bne L11_A0C3
 	lda #$00
 	sta $066F
 	jmp L11_A0FC
-L11_A0C3:  ; (not seen executing; reached by static analysis)
+L11_A0C3:
 	lda walker_x
 	cmp #$54
 	bne L11_A0D2
 	lda #$01
 	sta $066F
 	jmp L11_A0FC
-L11_A0D2:  ; (not seen executing; reached by static analysis)
+L11_A0D2:
 	lda walker_x
 	cmp #$7C
 	bne L11_A0E1
 	lda #$02
 	sta $066F
 	jmp L11_A0FC
-L11_A0E1:  ; (not seen executing; reached by static analysis)
+L11_A0E1:
 	lda walker_x
 	cmp #$A4
 	bne L11_A0F0
 	lda #$03
 	sta $066F
 	jmp L11_A0FC
-L11_A0F0:  ; (not seen executing; reached by static analysis)
+L11_A0F0:
 	lda walker_x
 	cmp #$CC
 	bne L11_A0FC
 	lda #$04
 	sta $066F
-L11_A0FC:  ; (not seen executing; reached by static analysis)
+L11_A0FC:
 	rts
 ; while jumping under a window: right shape scores, wrong one stuns
 CheckShapeDelivery:
@@ -127,17 +127,17 @@ CheckShapeDelivery:
 	cmp #$01
 	beq L11_A107
 	jmp L11_A19E
-L11_A107:  ; (not seen executing; reached by static analysis)
+L11_A107:
 	lda walker_x_tmp
 	cmp #$2C
 	bcs L11_A111
 	jmp L11_A19E
-L11_A111:  ; (not seen executing; reached by static analysis)
+L11_A111:
 	lda walker_y_tmp
 	cmp #$68
 	bcs L11_A11B
 	jmp L11_A19E
-L11_A11B:  ; (not seen executing; reached by static analysis)
+L11_A11B:
 	jsr GetWindowIndex
 	lda $0675
 	asl a
@@ -163,9 +163,9 @@ L11_A11B:  ; (not seen executing; reached by static analysis)
 	sta $0676
 	lda #$10
 	sta sound_request
-L11_A159:  ; (not seen executing; reached by static analysis)
+L11_A159:
 	jmp L11_A19E
-L11_A15C:  ; (not seen executing; reached by static analysis)
+L11_A15C:
 	lda #$17
 	sta sound_request
 	clc
@@ -195,7 +195,7 @@ L11_A15C:  ; (not seen executing; reached by static analysis)
 L11_A19E:
 	rts
 ; at the left door: next shape from the permutation
-ShapesTakeNext:  ; (not seen executing; found by linear sweep)
+ShapesTakeNext:
 	lda walker_x
 	cmp #$0C
 	bne L11_A205
@@ -209,7 +209,7 @@ ShapesTakeNext:  ; (not seen executing; found by linear sweep)
 	bcc L11_A1BD
 	lda #$00
 	sta $0674
-L11_A1BD:  ; (not seen executing; found by linear sweep)
+L11_A1BD:
 	lda #$03
 	sta $06F0
 	lda #$0C
@@ -230,7 +230,7 @@ L11_A1BD:  ; (not seen executing; found by linear sweep)
 	sta walker_moving
 	sta $06EA
 	sta $0671
-L11_A1F1:  ; (not seen executing; found by linear sweep)
+L11_A1F1:
 	lda $0669
 	sta walker_y_tmp
 	jsr UpdateJump
@@ -238,7 +238,7 @@ L11_A1F1:  ; (not seen executing; found by linear sweep)
 	sta $0669
 	lda #$01
 	sta $06D8
-L11_A205:  ; (not seen executing; found by linear sweep)
+L11_A205:
 	rts
 ; WindowShapesInit -> $6000-$6004
 InitWindowShapes:  ; (not seen executing; found by linear sweep)
@@ -253,7 +253,7 @@ L11_A208:  ; (not seen executing; found by linear sweep)
 	bcc L11_A208
 	rts
 ; Left/Right: step to the neighbouring window
-ShapesReadDpad:  ; (not seen executing; found by linear sweep)
+ShapesReadDpad:
 	lda $066B
 	cmp #$01
 	beq L11_A267
@@ -274,7 +274,7 @@ ShapesReadDpad:  ; (not seen executing; found by linear sweep)
 	sbc step_pixels
 	sta walker_target_px
 	jmp L11_A267
-L11_A246:  ; (not seen executing; found by linear sweep)
+L11_A246:
 	lda pad1_held
 	cmp #$01
 	bne L11_A267
@@ -289,10 +289,10 @@ L11_A246:  ; (not seen executing; found by linear sweep)
 	clc
 	adc step_pixels
 	sta walker_target_px
-L11_A267:  ; (not seen executing; found by linear sweep)
+L11_A267:
 	rts
 ; draw the shape carried above the player
-DrawHeldShape:  ; (not seen executing; found by linear sweep)
+DrawHeldShape:
 	lda $0670
 	cmp #$01
 	bcc L11_A28C
@@ -308,10 +308,10 @@ DrawHeldShape:  ; (not seen executing; found by linear sweep)
 	ldx $0668
 	ldy $0669
 	jsr DrawMetasprite
-L11_A28C:  ; (not seen executing; found by linear sweep)
+L11_A28C:
 	rts
 ; move toward the target window x
-ShapesStepX:  ; (not seen executing; found by linear sweep)
+ShapesStepX:
 	lda walker_dir
 	cmp #$03
 	bne L11_A2BE
@@ -326,14 +326,14 @@ ShapesStepX:  ; (not seen executing; found by linear sweep)
 	cmp walker_target_px
 	beq L11_A2B0
 	jmp L11_A2BB
-L11_A2B0:  ; (not seen executing; found by linear sweep)
+L11_A2B0:
 	lda #$00
 	sta walker_dir
 	sta $066B
 	sta $06D8
-L11_A2BB:  ; (not seen executing; found by linear sweep)
+L11_A2BB:
 	jmp L11_A2E9
-L11_A2BE:  ; (not seen executing; found by linear sweep)
+L11_A2BE:
 	lda walker_dir
 	cmp #$04
 	bne L11_A2E9
@@ -351,10 +351,10 @@ L11_A2BE:  ; (not seen executing; found by linear sweep)
 	sta walker_dir
 	sta $066B
 	sta $06D8
-L11_A2E9:  ; (not seen executing; found by linear sweep)
+L11_A2E9:
 	rts
 ; 5 strawberries -> win
-CheckShapesWin:  ; (not seen executing; found by linear sweep)
+CheckShapesWin:
 	lda stage_won
 	bne L11_A300
 	lda strawberries
@@ -364,10 +364,10 @@ CheckShapesWin:  ; (not seen executing; found by linear sweep)
 	sta stage_won
 	lda #$16
 	sta sound_request
-L11_A300:  ; (not seen executing; found by linear sweep)
+L11_A300:
 	rts
 ; wrong-shape stun animation
-ShapesStunAnim:  ; (not seen executing; found by linear sweep)
+ShapesStunAnim:
 	lda #$01
 	sta input_frozen
 	sta $06D8
@@ -396,7 +396,7 @@ ShapesStunAnim:  ; (not seen executing; found by linear sweep)
 	sta $06D8
 	sta walker_moving
 	sta $06EA
-L11_A348:  ; (not seen executing; found by linear sweep)
+L11_A348:
 	ldy $0626
 	lda DDA30,y
 	ldx walker_x
@@ -404,7 +404,7 @@ L11_A348:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetasprite
 	rts
 ; choose step size (32 px from the door, 40 px between windows)
-ShapesSetStep:  ; (not seen executing; found by linear sweep)
+ShapesSetStep:
 	lda $0671
 	cmp #$01
 	beq L11_A3A3
@@ -417,17 +417,17 @@ ShapesSetStep:  ; (not seen executing; found by linear sweep)
 	sta walker_moving
 	sta $06D8
 	jmp L11_A3A3
-L11_A376:  ; (not seen executing; found by linear sweep)
+L11_A376:
 	lda walker_x
 	cmp #$2C
 	beq L11_A385
 	lda #$00
 	sta walker_moving
 	jmp L11_A38A
-L11_A385:  ; (not seen executing; found by linear sweep)
+L11_A385:
 	lda #$01
 	sta walker_moving
-L11_A38A:  ; (not seen executing; found by linear sweep)
+L11_A38A:
 	lda walker_x
 	cmp #$CC
 	bcs L11_A39E
@@ -436,13 +436,13 @@ L11_A38A:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $06EA
 	jmp L11_A3A3
-L11_A39E:  ; (not seen executing; found by linear sweep)
+L11_A39E:
 	lda #$01
 	sta $06EA
-L11_A3A3:  ; (not seen executing; found by linear sweep)
+L11_A3A3:
 	rts
 ; janken per-frame logic
-JankenFrameUpdate:  ; (not seen executing; found by linear sweep)
+JankenFrameUpdate:
 	jsr CheckSceneEnd
 	lda stage_won
 	cmp #$01
@@ -459,11 +459,11 @@ JankenFrameUpdate:  ; (not seen executing; found by linear sweep)
 	jsr L11_A775
 	jsr JankenDrawScore
 	jsr CheckJankenWin
-L11_A3D0:  ; (not seen executing; found by linear sweep)
+L11_A3D0:
 	jsr JankenDrawPlayers
 	rts
 ; Up=rock Down=paper Left/Right=scissors
-JankenReadPad:  ; (not seen executing; found by linear sweep)
+JankenReadPad:
 	lda input_frozen
 	cmp #$01
 	beq L11_A40E
@@ -475,7 +475,7 @@ JankenReadPad:  ; (not seen executing; found by linear sweep)
 	clc
 	inc $0601
 	jmp L11_A40E
-L11_A3ED:  ; (not seen executing; found by linear sweep)
+L11_A3ED:
 	lda pad1_new
 	and #$04
 	beq L11_A3FF
@@ -484,7 +484,7 @@ L11_A3ED:  ; (not seen executing; found by linear sweep)
 	clc
 	inc $0601
 	jmp L11_A40E
-L11_A3FF:  ; (not seen executing; found by linear sweep)
+L11_A3FF:
 	lda pad1_held
 	and #$03
 	beq L11_A40E
@@ -492,16 +492,16 @@ L11_A3FF:  ; (not seen executing; found by linear sweep)
 	sta $067B
 	clc
 	inc game_rng
-L11_A40E:  ; (not seen executing; found by linear sweep)
+L11_A40E:
 	jsr TickCounters
 	rts
 ; show both hands on the boards
-JankenDrawHands:  ; (not seen executing; found by linear sweep)
+JankenDrawHands:
 	lda $0681
 	cmp #$01
 	beq L11_A41C
 	jmp L11_A4DC
-L11_A41C:  ; (not seen executing; found by linear sweep)
+L11_A41C:
 	lda #$00
 	sta loop_index
 	lda #$06
@@ -512,7 +512,7 @@ L11_A41C:  ; (not seen executing; found by linear sweep)
 	sta $0672
 	lda #$03
 	sta $0673
-L11_A435:  ; (not seen executing; found by linear sweep)
+L11_A435:
 	lda loop_index
 	cmp #$00
 	bne L11_A449
@@ -521,12 +521,12 @@ L11_A435:  ; (not seen executing; found by linear sweep)
 	lda #$01
 	sta $06E2
 	jmp L11_A453
-L11_A449:  ; (not seen executing; found by linear sweep)
+L11_A449:
 	lda #$98
 	sta $06E1
 	lda #$01
 	sta $06E2
-L11_A453:  ; (not seen executing; found by linear sweep)
+L11_A453:
 	ldy loop_index
 	lda $067B,y
 	cmp #$00
@@ -538,7 +538,7 @@ L11_A453:  ; (not seen executing; found by linear sweep)
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
-L11_A470:  ; (not seen executing; found by linear sweep)
+L11_A470:
 	ldy loop_index
 	lda $067B,y
 	cmp #$01
@@ -550,7 +550,7 @@ L11_A470:  ; (not seen executing; found by linear sweep)
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
-L11_A48D:  ; (not seen executing; found by linear sweep)
+L11_A48D:
 	ldy loop_index
 	lda $067B,y
 	cmp #$02
@@ -562,7 +562,7 @@ L11_A48D:  ; (not seen executing; found by linear sweep)
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
-L11_A4AA:  ; (not seen executing; found by linear sweep)
+L11_A4AA:
 	ldy loop_index
 	lda $067B,y
 	cmp #$03
@@ -573,7 +573,7 @@ L11_A4AA:  ; (not seen executing; found by linear sweep)
 	sta $06DE
 	jsr DrawTileRect
 	jsr EndFrame
-L11_A4C4:  ; (not seen executing; found by linear sweep)
+L11_A4C4:
 	clc
 	inc loop_index
 	lda loop_index
@@ -584,13 +584,13 @@ L11_A4C4:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $0673
 	jmp L11_A435
-L11_A4DC:  ; (not seen executing; found by linear sweep)
+L11_A4DC:
 	lda #$00
 	sta loop_index
 	sta $0681
 	rts
 ; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
-JankenCpuChoice:  ; (not seen executing; found by linear sweep)
+JankenCpuChoice:
 	lda #$00
 	sta $064A
 	sta $064B
@@ -603,7 +603,7 @@ JankenCpuChoice:  ; (not seen executing; found by linear sweep)
 	clc
 	inc game_rng
 	inc $0601
-L11_A503:  ; (not seen executing; found by linear sweep)
+L11_A503:
 	lda game_rng
 	asl a
 	asl a
@@ -621,7 +621,7 @@ L11_A503:  ; (not seen executing; found by linear sweep)
 	sta $063B
 	rts
 ; resolve a round every 3 seconds
-JankenRoundTimer:  ; (not seen executing; found by linear sweep)
+JankenRoundTimer:
 	lda $0680
 	cmp #$00
 	bne L11_A566
@@ -645,15 +645,15 @@ JankenRoundTimer:  ; (not seen executing; found by linear sweep)
 	sta $0681
 	sta $067D
 	sta $0682
-L11_A566:  ; (not seen executing; found by linear sweep)
+L11_A566:
 	rts
 ; add the round point, clear the boards
-JankenEndRound:  ; (not seen executing; found by linear sweep)
+JankenEndRound:
 	lda $0683
 	cmp #$01
 	beq L11_A571
 	jmp L11_A60E
-L11_A571:  ; (not seen executing; found by linear sweep)
+L11_A571:
 	lda #$01
 	sta scene_wait_seconds
 	jsr TickSeconds
@@ -661,20 +661,20 @@ L11_A571:  ; (not seen executing; found by linear sweep)
 	cmp scene_wait_seconds
 	bcs L11_A584
 	jmp L11_A60E
-L11_A584:  ; (not seen executing; found by linear sweep)
+L11_A584:
 	lda $067E
 	cmp #$01
 	bne L11_A592
 	clc
 	inc $0684
 	jmp L11_A59D
-L11_A592:  ; (not seen executing; found by linear sweep)
+L11_A592:
 	lda $067F
 	cmp #$01
 	bne L11_A59D
 	clc
 	inc $0685
-L11_A59D:  ; (not seen executing; found by linear sweep)
+L11_A59D:
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
@@ -717,17 +717,17 @@ L11_A59D:  ; (not seen executing; found by linear sweep)
 	lda #$02
 	sta $06E0
 	jsr DrawTileRect
-L11_A60E:  ; (not seen executing; found by linear sweep)
+L11_A60E:
 	lda #$00
 	sta $0682
 	rts
 ; compare hands -> $067E (player) / $067F (opponent) point
-JankenJudge:  ; (not seen executing; found by linear sweep)
+JankenJudge:
 	lda $0682
 	cmp #$01
 	beq L11_A61E
 	jmp L11_A722
-L11_A61E:  ; (not seen executing; found by linear sweep)
+L11_A61E:
 	lda $067B
 	cmp #$00
 	bne L11_A664
@@ -747,7 +747,7 @@ L11_A61E:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $06E8
 	jmp L11_A661
-L11_A64D:  ; (not seen executing; found by linear sweep)
+L11_A64D:
 	lda #$01
 	sta $067E
 	lda #$17
@@ -756,9 +756,9 @@ L11_A64D:  ; (not seen executing; found by linear sweep)
 	sta $06E7
 	lda #$05
 	sta $06E8
-L11_A661:  ; (not seen executing; found by linear sweep)
+L11_A661:
 	jmp L11_A722
-L11_A664:  ; (not seen executing; found by linear sweep)
+L11_A664:
 	lda $067B
 	cmp #$01
 	bne L11_A6A3
@@ -777,16 +777,16 @@ L11_A664:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $06E8
 	jmp L11_A6A0
-L11_A691:  ; (not seen executing; found by linear sweep)
+L11_A691:
 	lda #$01
 	sta $067E
 	lda #$03
 	sta $06E7
 	lda #$05
 	sta $06E8
-L11_A6A0:  ; (not seen executing; found by linear sweep)
+L11_A6A0:
 	jmp L11_A722
-L11_A6A3:  ; (not seen executing; found by linear sweep)
+L11_A6A3:
 	lda $067B
 	cmp #$02
 	bne L11_A6E4
@@ -806,16 +806,16 @@ L11_A6A3:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $06E8
 	jmp L11_A722
-L11_A6D2:  ; (not seen executing; found by linear sweep)
+L11_A6D2:
 	lda #$01
 	sta $067E
 	lda #$03
 	sta $06E7
 	lda #$05
 	sta $06E8
-L11_A6E1:  ; (not seen executing; found by linear sweep)
+L11_A6E1:
 	jmp L11_A722
-L11_A6E4:  ; (not seen executing; found by linear sweep)
+L11_A6E4:  ; (not seen executing; reached by static analysis)
 	lda $067B
 	cmp #$03
 	bne L11_A722
@@ -835,17 +835,17 @@ L11_A6E4:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $06E8
 	jmp L11_A722
-L11_A713:  ; (not seen executing; found by linear sweep)
+L11_A713:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta $067E
 	lda #$03
 	sta $06E7
 	lda #$05
 	sta $06E8
-L11_A722:  ; (not seen executing; found by linear sweep)
+L11_A722:
 	rts
 ; draw penguin and opponent (with cheer/sad animation)
-JankenDrawPlayers:  ; (not seen executing; found by linear sweep)
+JankenDrawPlayers:
 	lda $067D
 	cmp #$01
 	bcs L11_A738
@@ -854,19 +854,19 @@ JankenDrawPlayers:  ; (not seen executing; found by linear sweep)
 	sta $06E8
 	jsr DrawWalkers
 	jmp L11_A73E
-L11_A738:  ; (not seen executing; found by linear sweep)
+L11_A738:
 	jsr L11_A73F
 	jsr L11_A775
-L11_A73E:  ; (not seen executing; found by linear sweep)
+L11_A73E:
 	rts
-L11_A73F:  ; (not seen executing; found by linear sweep)
+L11_A73F:
 	lda #$00
 	sta loop_index
 	lda $067D
 	cmp #$01
 	beq L11_A74E
 	jmp L11_A774
-L11_A74E:  ; (not seen executing; found by linear sweep)
+L11_A74E:
 	clc
 	inc $0624
 	lda $0624
@@ -874,7 +874,7 @@ L11_A74E:  ; (not seen executing; found by linear sweep)
 	bcc L11_A75E
 	lda #$00
 	sta $0624
-L11_A75E:  ; (not seen executing; found by linear sweep)
+L11_A75E:
 	lda #$18
 	ldx walker_x
 	ldy walker_y
@@ -883,19 +883,19 @@ L11_A75E:  ; (not seen executing; found by linear sweep)
 	ldx $06FA
 	ldy $06FC
 	jsr DrawMetasprite
-L11_A774:  ; (not seen executing; found by linear sweep)
+L11_A774:
 	rts
-L11_A775:  ; (not seen executing; found by linear sweep)
+L11_A775:
 	lda $067D
 	cmp #$02
 	beq L11_A77F
 	jmp L11_A840
-L11_A77F:  ; (not seen executing; found by linear sweep)
+L11_A77F:
 	lda #$01
 	sta $0683
 	lda #$00
 	sta loop_index
-L11_A789:  ; (not seen executing; found by linear sweep)
+L11_A789:
 	ldy loop_index
 	lda $0624,y
 	clc
@@ -922,10 +922,10 @@ L11_A789:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $0626,y
 	jmp L11_A7CE
-L11_A7C9:  ; (not seen executing; found by linear sweep)
+L11_A7C9:
 	lda #$01
 	sta $0626,y
-L11_A7CE:  ; (not seen executing; found by linear sweep)
+L11_A7CE:
 	clc
 	inc loop_index
 	lda loop_index
@@ -939,7 +939,7 @@ L11_A7CE:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $067D
 	jmp L11_A840
-L11_A7EE:  ; (not seen executing; found by linear sweep)
+L11_A7EE:
 	lda $067E
 	cmp #$01
 	bne L11_A802
@@ -948,12 +948,12 @@ L11_A7EE:  ; (not seen executing; found by linear sweep)
 	tay
 	lda DDA6C,y
 	jmp L11_A80C
-L11_A802:  ; (not seen executing; found by linear sweep)
+L11_A802:
 	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA6F,y
-L11_A80C:  ; (not seen executing; found by linear sweep)
+L11_A80C:
 	ldx walker_x
 	ldy walker_y
 	jsr DrawMetasprite
@@ -967,20 +967,20 @@ L11_A80C:  ; (not seen executing; found by linear sweep)
 	tay
 	lda DDA74,y
 	jmp L11_A837
-L11_A82D:  ; (not seen executing; found by linear sweep)
+L11_A82D:
 	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA77,y
-L11_A837:  ; (not seen executing; found by linear sweep)
+L11_A837:
 	ldx $06FA
 	ldy $06FC
 	jsr DrawMetasprite
-L11_A840:  ; (not seen executing; found by linear sweep)
+L11_A840:
 	lda #$00
 	sta loop_index
 	rts
-L11_A846:  ; (not seen executing; found by linear sweep)
+L11_A846:
 	lda $067D
 	cmp #$01
 	bne L11_A869
@@ -995,15 +995,15 @@ L11_A846:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
-L11_A869:  ; (not seen executing; found by linear sweep)
+L11_A869:
 	rts
 ; add a strawberry to the winner's row
-JankenDrawScore:  ; (not seen executing; found by linear sweep)
+JankenDrawScore:
 	lda $0686
 	cmp #$01
 	beq L11_A874
 	jmp L11_A8BC
-L11_A874:  ; (not seen executing; found by linear sweep)
+L11_A874:
 	lda #$40
 	sta $06DD
 	lda #$06
@@ -1024,7 +1024,7 @@ L11_A874:  ; (not seen executing; found by linear sweep)
 	sta $06E1
 	jsr DrawTileRect
 	jmp L11_A8BC
-L11_A8A9:  ; (not seen executing; found by linear sweep)
+L11_A8A9:
 	lda $067F
 	cmp #$01
 	bne L11_A8BC
@@ -1032,12 +1032,12 @@ L11_A8A9:  ; (not seen executing; found by linear sweep)
 	lda JankenCpuScoreX,y
 	sta $06E1
 	jsr DrawTileRect
-L11_A8BC:  ; (not seen executing; found by linear sweep)
+L11_A8BC:
 	lda #$00
 	sta $0686
 	rts
 ; 5 points: player wins / loses
-CheckJankenWin:  ; (not seen executing; found by linear sweep)
+CheckJankenWin:
 	lda $0684
 	cmp #$05
 	bcc L11_A8DE
@@ -1049,7 +1049,7 @@ CheckJankenWin:  ; (not seen executing; found by linear sweep)
 	sta $06E7
 	sta $06E8
 	jmp L11_A8F7
-L11_A8DE:  ; (not seen executing; found by linear sweep)
+L11_A8DE:
 	lda $0685
 	cmp #$05
 	bcc L11_A8F7
@@ -1060,7 +1060,7 @@ L11_A8DE:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $06E7
 	sta $06E8
-L11_A8F7:  ; (not seen executing; found by linear sweep)
+L11_A8F7:
 	rts
 L11_A8F8:
 	lda $069B
@@ -3221,6 +3221,7 @@ QueueTileRect:
 	sta $07
 	jsr QueueNametableRect
 	rts
+L11_BC41:
 	lda $06DD
 	sta $04
 	lda $06DE
@@ -3407,7 +3408,7 @@ L11_BD83:
 	bcc L11_BD9F
 	lda #$01
 	sta scene_done
-L11_BD9F:  ; (not seen executing; reached by static analysis)
+L11_BD9F:
 	jmp L11_BDC4
 L11_BDA2:
 	lda victory
@@ -3422,7 +3423,7 @@ L11_BDA2:
 	bcc L11_BDC1
 	lda #$01
 	sta scene_done
-L11_BDC1:  ; (not seen executing; reached by static analysis)
+L11_BDC1:
 	jmp L11_BDC4
 L11_BDC4:
 	rts
@@ -3583,7 +3584,7 @@ OpenVolcanoPath:
 	lda #$02
 	sta $06DF
 	sta $06E0
-L11_BF1B:  ; (not seen executing; reached by static analysis)
+L11_BF1B:
 	ldy loop_index
 	lda BridgeTilesLo,y
 	sta $06E1

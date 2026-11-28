@@ -67,10 +67,10 @@ Technical facts at a glance:
 <!-- status:begin -->
 | Area | Done |
 |---|---:|
-| Disassembly | 54.2% |
+| Disassembly | 57.9% |
 | Documentation | 90.9% |
 | NES conversion | 21.1% |
-| **Overall** | **55.4%** |
+| **Overall** | **56.6%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the

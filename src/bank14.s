@@ -59,9 +59,9 @@ SpriteChrFixedBank:
 ScreenTable:
 	.byte $0A
 DC301:
-	.byte $C3
-; unaccessed: $C302-$C305 (4 bytes)
-	.byte $96,$C3,$22,$C4
+	.byte $C3,$96,$C3
+; unaccessed: $C304-$C305 (2 bytes)
+	.byte $22,$C4
 	.byte $AE,$C4,$3A,$C5
 ; header 0: island map, nametables 0+1, CHR bank 0
 ScreenHdrIsland:
@@ -78,10 +78,8 @@ BgPalIsland:
 	.byte $21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00
 ; header 1: rock-paper-scissors scene, nametables 2+3, CHR bank 1
 ScreenHdrHands:
-; unaccessed: $C396-$C3A1 (12 bytes)
 	.byte $01,$02,$13,$0F,$04,$06,$00,$00,$02,$00,$A2,$C3
 BgPalHands:
-; unaccessed: $C3A2-$C3FF (94 bytes)
 	.byte $0E,$00,$31,$00,$20,$00,$1C,$00,$21,$00,$21,$00,$21,$00,$21,$00
 	.byte $07,$00,$16,$00,$37,$00,$27,$00,$21,$00,$21,$00,$21,$00,$21,$00
 	.byte $0A,$00,$1A,$00,$2A,$00,$1B,$00,$0A,$00,$1A,$00,$2A,$00,$1B,$00
@@ -89,10 +87,8 @@ BgPalHands:
 	.byte $37,$00,$27,$00,$28,$00,$17,$00,$21,$00,$21,$00,$21,$00,$21,$00
 	.byte $03,$00,$24,$00,$14,$00,$17,$00,$21,$00,$21,$00,$21,$00
 DC400:
-; unaccessed: $C400-$C400 (1 bytes)
 	.byte $21
 DC401:
-; unaccessed: $C401-$C421 (33 bytes)
 	.byte $00,$06,$00,$16,$00,$36,$00,$3A,$00,$21,$00,$21,$00,$21,$00,$21
 	.byte $00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21
 	.byte $00
@@ -269,7 +265,7 @@ LC6C6:
 	jsr EndFrame
 	jmp IslandMapFrame
 ; ending reached ($0662=1): screen off, stop sound, back to GameLoop (full restart)
-IslandMapExit:  ; (not seen executing; reached by static analysis)
+IslandMapExit:
 	jsr ScreenOff
 	lda #$FE
 	sta sound_request
@@ -494,26 +490,26 @@ RunShapesGame:  ; (not seen executing; reached by static analysis)
 	jsr LoadSpritePalettes
 	jsr ScreenOn
 ; shape game per-frame loop
-ShapesFrame:  ; (not seen executing; reached by static analysis)
+ShapesFrame:
 	jsr ClearOam
 	jsr ReadPads
 	lda #$07
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	jsr $BD5F
+	jsr CheckSceneEnd
 	lda scene_done
 	cmp #$01
 	beq ShapesExit
-	jsr $A2EA
-	jsr $A001
-	jsr $B9B3
+	jsr CheckShapesWin
+	jsr ShapesFrameUpdate
+	jsr DrawStrawberryCount
 	inc $0635
 	jsr EndFrame
 	jmp ShapesFrame
 ; shape game finished: restore map, mark cleared unless lost
-ShapesExit:  ; (not seen executing; reached by static analysis)
+ShapesExit:
 	ldy #$00
-LC90C:  ; (not seen executing; reached by static analysis)
+LC90C:
 	lda stage_won,y
 	sta saved_result,y
 	clc
@@ -525,7 +521,7 @@ LC90C:  ; (not seen executing; reached by static analysis)
 	jsr EndFrame
 	jsr InitMapVars
 	ldy #$00
-LC924:  ; (not seen executing; reached by static analysis)
+LC924:
 	lda saved_result,y
 	sta stage_won,y
 	clc
@@ -533,15 +529,15 @@ LC924:  ; (not seen executing; reached by static analysis)
 	tya
 	cmp #$02
 	bcc LC924
-	jsr $BC84
-	jsr $BC94
+	jsr RestoreMapGrid
+	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
 	beq LC946
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LC946:  ; (not seen executing; reached by static analysis)
+LC946:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -549,11 +545,11 @@ LC946:  ; (not seen executing; reached by static analysis)
 	sta sound_request
 	rts
 ; location 2 (centre house): rock-paper-scissors
-RunJankenGame:  ; (not seen executing; reached by static analysis)
+RunJankenGame:
 	jsr ClearOam
 	jsr EndFrame
-	jsr $BCF6
-	jsr $BD05
+	jsr SaveMapState
+	jsr SaveMapGrid
 	lda #$00
 	sta screen_scroll_y
 	sta screen_scroll_x
@@ -561,7 +557,7 @@ RunJankenGame:  ; (not seen executing; reached by static analysis)
 	jsr LoadScreen
 	lda game_rng
 	pha
-	jsr $BCA3
+	jsr ClearGameVars
 	pla
 	sta game_rng
 	lda #$03
@@ -599,26 +595,26 @@ RunJankenGame:  ; (not seen executing; reached by static analysis)
 	jsr LoadSpritePalettes
 	jsr ScreenOn
 ; janken per-frame loop
-JankenFrame:  ; (not seen executing; reached by static analysis)
+JankenFrame:
 	jsr ClearOam
 	jsr ReadPads
 	lda #$07
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	jsr $BCD3
+	jsr TickCounters
 	lda scene_done
 	cmp #$01
 	beq JankenExit
-	jsr $A3A4
+	jsr JankenFrameUpdate
 	jsr EndFrame
 	jmp JankenFrame
 ; janken finished: restore map, mark cleared unless lost
-JankenExit:  ; (not seen executing; reached by static analysis)
+JankenExit:
 	jsr ClearOam
 	jsr EndFrame
 	jsr ScreenOff
 	ldy #$00
-LC9F3:  ; (not seen executing; reached by static analysis)
+LC9F3:
 	lda stage_won,y
 	sta saved_result,y
 	clc
@@ -628,7 +624,7 @@ LC9F3:  ; (not seen executing; reached by static analysis)
 	bcc LC9F3
 	jsr InitMapVars
 	ldy #$00
-LCA05:  ; (not seen executing; reached by static analysis)
+LCA05:
 	lda saved_result,y
 	sta stage_won,y
 	clc
@@ -636,15 +632,15 @@ LCA05:  ; (not seen executing; reached by static analysis)
 	tya
 	cmp #$02
 	bcc LCA05
-	jsr $BC84
-	jsr $BC94
+	jsr RestoreMapGrid
+	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
 	beq LCA27
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LCA27:  ; (not seen executing; reached by static analysis)
+LCA27:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -986,7 +982,7 @@ LCCFC:
 	lda #$02
 	sta $06DF
 	sta $06E0
-	jsr $BC41
+	jsr L11_BC41
 LCD30:
 	clc
 	inc location_id
@@ -1416,7 +1412,7 @@ CellRunnerHouse:
 	sta sound_request
 	jmp LD02F
 ; code $0C: enter location 2
-CellJankenHouse:  ; (not seen executing; reached by static analysis)
+CellJankenHouse:
 	ldy loop_index
 	lda #$01
 	sta walker_moving,y
@@ -1985,9 +1981,8 @@ FollowerAnimTable:
 DDA29:
 	.byte $DA,$39,$DA,$3D,$DA,$41,$DA
 DDA30:
-; unaccessed: $DA30-$DA34 (5 bytes)
-	.byte $07,$08,$09,$0A,$0B
-	.byte $20,$21,$22,$23,$2B,$2C,$2D,$2E,$34,$35,$36,$36,$1D,$1E,$1F,$1F
+	.byte $07,$08,$09,$0A,$0B,$20,$21,$22,$23,$2B,$2C,$2D,$2E,$34,$35,$36
+	.byte $36,$1D,$1E,$1F,$1F
 DDA45:
 	.byte $49
 DDA46:
@@ -2010,24 +2005,18 @@ DDA67:
 ; unaccessed: $DA67-$DA6B (5 bytes)
 	.byte $44,$49,$4E,$53,$58
 DDA6C:
-; unaccessed: $DA6C-$DA6E (3 bytes)
 	.byte $0C,$0D,$0C
 DDA6F:
-; unaccessed: $DA6F-$DA73 (5 bytes)
 	.byte $07,$08,$09,$0A,$0B
 DDA74:
-; unaccessed: $DA74-$DA76 (3 bytes)
 	.byte $5D,$5E,$5F
 DDA77:
-; unaccessed: $DA77-$DA7B (5 bytes)
 	.byte $58,$59,$5A,$5B,$5C
 ; nametable column of player strawberry n
 JankenPlayerScoreX:
-; unaccessed: $DA7C-$DA80 (5 bytes)
 	.byte $4C,$4A,$48,$46,$44
 ; nametable column of opponent strawberry n
 JankenCpuScoreX:
-; unaccessed: $DA81-$DA85 (5 bytes)
 	.byte $52,$54,$56,$58,$5A
 ; x of bell 0-7
 BellX:
@@ -2060,52 +2049,56 @@ ShapeSpriteTable:
 ; unaccessed: $DAEE-$DAEE (1 bytes)
 	.byte $0E
 DDAEF:
-; unaccessed: $DAEF-$DB5D (111 bytes)
-	.byte $DB,$13,$DB,$18,$DB,$1D,$DB,$22,$DB,$27,$DB,$2C,$DB,$31,$DB,$36
-	.byte $DB,$3B,$DB,$40,$DB,$45,$DB,$4A,$DB,$4F,$DB,$54,$DB,$59,$DB,$48
-	.byte $49,$4A,$4B,$4C,$48,$4A,$49,$4B,$4C,$48,$4B,$4A,$49,$4C,$48,$4C
-	.byte $4A,$4B,$49,$49,$48,$4A,$4B,$4C,$49,$4A,$48,$4B,$4C,$49,$4B,$4A
-	.byte $48,$4C,$49,$4C,$4A,$4B,$48,$4A,$49,$48,$4B,$4C,$4A,$48,$49,$4B
-	.byte $4C,$4A,$48,$4B,$49,$4C,$4A,$49,$4C,$4B,$48,$4B,$4A,$48,$4C,$49
-	.byte $4B,$49,$4C,$48,$4A,$4C,$4A,$48,$4B,$49,$4C,$49,$4A,$4B,$48
+; unaccessed: $DAEF-$DAF7 (9 bytes)
+	.byte $DB,$13,$DB,$18,$DB,$1D,$DB,$22,$DB
+	.byte $27,$DB
+; unaccessed: $DAFA-$DB27 (46 bytes)
+	.byte $2C,$DB,$31,$DB,$36,$DB,$3B,$DB,$40,$DB,$45,$DB,$4A,$DB,$4F,$DB
+	.byte $54,$DB,$59,$DB,$48,$49,$4A,$4B,$4C,$48,$4A,$49,$4B,$4C,$48,$4B
+	.byte $4A,$49,$4C,$48,$4C,$4A,$4B,$49,$49,$48,$4A,$4B,$4C,$49
+	.byte $4A,$48
+; unaccessed: $DB2A-$DB5D (52 bytes)
+	.byte $4B,$4C,$49,$4B,$4A,$48,$4C,$49,$4C,$4A,$4B,$48,$4A,$49,$48,$4B
+	.byte $4C,$4A,$48,$49,$4B,$4C,$4A,$48,$4B,$49,$4C,$4A,$49,$4C,$4B,$48
+	.byte $4B,$4A,$48,$4C,$49,$4B,$49,$4C,$48,$4A,$4C,$4A,$48,$4B,$49,$4C
+	.byte $49,$4A,$4B,$48
 ; 16 pointers to 5-byte shape orders; one is chosen at entry
 ShapePermTable:
 ; unaccessed: $DB5E-$DB5E (1 bytes)
 	.byte $7E
 DDB5F:
-; unaccessed: $DB5F-$DBCD (111 bytes)
-	.byte $DB,$83,$DB,$88,$DB,$8D,$DB,$92,$DB,$97,$DB,$9C,$DB,$A1,$DB,$A6
-	.byte $DB,$AB,$DB,$B0,$DB,$B5,$DB,$BA,$DB,$BF,$DB,$C4,$DB,$C9,$DB,$00
-	.byte $01,$02,$03,$04,$00,$02,$01,$03,$04,$00,$03,$02,$01,$04,$00,$04
-	.byte $02,$03,$01,$01,$00,$02,$03,$04,$01,$02,$00,$03,$04,$01,$03,$02
-	.byte $00,$04,$01,$04,$02,$03,$00,$02,$01,$00,$03,$04,$02,$00,$01,$03
-	.byte $04,$02,$00,$03,$01,$04,$02,$01,$04,$03,$00,$03,$02,$00,$04,$01
-	.byte $03,$01,$04,$00,$02,$04,$02,$00,$03,$01,$04,$01,$02,$03,$00
+; unaccessed: $DB5F-$DB67 (9 bytes)
+	.byte $DB,$83,$DB,$88,$DB,$8D,$DB,$92,$DB
+	.byte $97,$DB
+; unaccessed: $DB6A-$DB97 (46 bytes)
+	.byte $9C,$DB,$A1,$DB,$A6,$DB,$AB,$DB,$B0,$DB,$B5,$DB,$BA,$DB,$BF,$DB
+	.byte $C4,$DB,$C9,$DB,$00,$01,$02,$03,$04,$00,$02,$01,$03,$04,$00,$03
+	.byte $02,$01,$04,$00,$04,$02,$03,$01,$01,$00,$02,$03,$04,$01
+	.byte $02,$00
+; unaccessed: $DB9A-$DBCD (52 bytes)
+	.byte $03,$04,$01,$03,$02,$00,$04,$01,$04,$02,$03,$00,$02,$01,$00,$03
+	.byte $04,$02,$00,$01,$03,$04,$02,$00,$03,$01,$04,$02,$01,$04,$03,$00
+	.byte $03,$02,$00,$04,$01,$03,$01,$04,$00,$02,$04,$02,$00,$03,$01,$04
+	.byte $01,$02,$03,$00
 DDBCE:
-; unaccessed: $DBCE-$DBD1 (4 bytes)
 	.byte $3F,$40,$41,$42
 ; grid cell of locations 0-4: $39,$43,$78,$9D,$B6
 LocationCells:
 	.byte $39,$43,$78,$9D,$B6
 ; nametable offset (lo) of each location's house
 ClearedOverlayLo:
-; unaccessed: $DBD7-$DBDB (5 bytes)
 	.byte $D2,$06,$D0,$5A,$CC
 ; nametable offset (hi)
 ClearedOverlayHi:
-; unaccessed: $DBDC-$DBE0 (5 bytes)
 	.byte $00,$01,$01,$02,$02
 ; nametable offsets (lo) of the 3 pond squares replaced at the end
 BridgeTilesLo:
-; unaccessed: $DBE1-$DBE3 (3 bytes)
 	.byte $1A,$DA,$9A
 ; nametable offsets (hi)
 BridgeTilesHi:
-; unaccessed: $DBE4-$DBE6 (3 bytes)
 	.byte $02,$01,$01
 ; grid cells opened at the end: $8D,$7D,$6D
 BridgeCells:
-; unaccessed: $DBE7-$DBE9 (3 bytes)
 	.byte $8D,$7D,$6D
 ; 2 pointers (map_index): island grid and an identical copy
 MapGridTable:

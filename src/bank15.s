@@ -1426,7 +1426,7 @@ LE954:
 	tay
 	rts
 ; attribute counterpart of QueueNametableRect (not seen executing)
-QueueAttributeRect:  ; (not seen executing; found by linear sweep)
+QueueAttributeRect:
 	tya
 	pha
 	txa
@@ -1446,9 +1446,9 @@ QueueAttributeRect:  ; (not seen executing; found by linear sweep)
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	ldx #$00
-LE9A8:  ; (not seen executing; found by linear sweep)
+LE9A8:
 	ldy #$00
-LE9AA:  ; (not seen executing; found by linear sweep)
+LE9AA:
 	tya
 	pha
 	sta $17
@@ -1525,14 +1525,14 @@ LE9AA:  ; (not seen executing; found by linear sweep)
 	tay
 	lda $0E
 	and DEB1F,y
-LEA2A:  ; (not seen executing; found by linear sweep)
+LEA2A:
 	cpy #$00
 	beq LEA34
 	lsr a
 	lsr a
 	dey
 	jmp LEA2A
-LEA34:  ; (not seen executing; found by linear sweep)
+LEA34:
 	sta $0F
 	pla
 	tay
@@ -1644,7 +1644,7 @@ LEA34:  ; (not seen executing; found by linear sweep)
 	cpy $06
 	beq LEAF1
 	jmp LE9AA
-LEAF1:  ; (not seen executing; found by linear sweep)
+LEAF1:
 	lda $04
 	clc
 	adc #$40
@@ -1664,7 +1664,7 @@ LEAF1:  ; (not seen executing; found by linear sweep)
 	cpx $07
 	beq LEB14
 	jmp LE9A8
-LEB14:  ; (not seen executing; found by linear sweep)
+LEB14:
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
@@ -1674,14 +1674,33 @@ LEB14:  ; (not seen executing; found by linear sweep)
 	tay
 	rts
 DEB1F:
-; unaccessed: $EB1F-$EB22 (4 bytes)
-	.byte $03,$0C,$30,$C0
+	.byte $03,$0C
+; unaccessed: $EB21-$EB22 (2 bytes)
+	.byte $30,$C0
 DEB23:
-; unaccessed: $EB23-$EB32 (16 bytes)
-	.byte $00,$01,$02,$03,$00,$04,$08,$0C,$00,$10,$20,$30,$00,$40,$80,$C0
+; unaccessed: $EB23-$EB26 (4 bytes)
+	.byte $00,$01,$02,$03
+	.byte $00
+; unaccessed: $EB28-$EB2A (3 bytes)
+	.byte $04,$08,$0C
+	.byte $00
+; unaccessed: $EB2C-$EB2E (3 bytes)
+	.byte $10,$20,$30
+	.byte $00
+; unaccessed: $EB30-$EB32 (3 bytes)
+	.byte $40,$80,$C0
 DEB33:
-; unaccessed: $EB33-$EB42 (16 bytes)
-	.byte $FC,$FC,$FC,$FC,$F3,$F3,$F3,$F3,$CF,$CF,$CF,$CF,$3F,$3F,$3F,$3F
+; unaccessed: $EB33-$EB36 (4 bytes)
+	.byte $FC,$FC,$FC,$FC
+	.byte $F3
+; unaccessed: $EB38-$EB3A (3 bytes)
+	.byte $F3,$F3,$F3
+	.byte $CF
+; unaccessed: $EB3C-$EB3E (3 bytes)
+	.byte $CF,$CF,$CF
+	.byte $3F
+; unaccessed: $EB40-$EB42 (3 bytes)
+	.byte $3F,$3F,$3F
 ; read map header, CHR, palette, draw the first screen column by column
 LoadScrollMapData:
 	lda ppuctrl_shadow

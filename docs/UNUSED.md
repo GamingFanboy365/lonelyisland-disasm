@@ -39,7 +39,6 @@ way; in the single-game cartridge the hand-off is vestigial.
 | What | Where | Evidence | Notes |
 |---|---|---|---|
 | Six tiny state helpers | `$E165-$E190` (bank 15) | proven | set/advance a two-byte state pair at `$2E/$2F` (set, round up to the next `$10`, increment); nothing uses `$2E/$2F` this way |
-| Rectangle redraw | bank 11 `$BC41-$BC83` | proven | loads a rectangle from `$06DD-$06E2` and calls two drawing routines (`$E8FA`, `$E98D`) |
 | `SetSprites8x8` | `$E510` | proven | clears the 8×16-sprite bit; the game always uses 8×16 |
 | `StopSound`, `PlaySound` | `$E517`, `$E51D` | proven | wrappers for the sound request; the game writes `sound_request` directly |
 | Unreachable stubs | `$C800`, `$C94E`, `$CA2F`, `$CB29`, `$CCF1` | proven | `lda #$FE / sta sound_request / rts` after each minigame's final `jmp RunIslandMap` |

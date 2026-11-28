@@ -421,7 +421,7 @@ Winning (append to the matching `NAVn`):
 * **runner** (win at ~3180; found by a search over 40-frame input segments):
   `241-279:Right;241-248:A;281-319:Right;290-298:A;321-359:Right;330-338:A;361-399:Right;370-378:A;401-439:Right;430-438:A;721-759:Right;750-758:A;801-839:Right;830-838:A;881-919:Left;921-959:Right;940-948:A;1001-1039:Right;1030-1038:A;1100-1119:Right;1121-1159:Right;1140-1148:A;1161-1199:Right;1190-1198:A;1641-1679:Right;1670-1678:A;1681-1719:Right+A;1940-1959:Right;1980-1999:Right;2001-2039:Right;2010-2018:A;2041-2079:Right;2060-2068:A;2081-2119:Right+A;2121-2159:Right;2150-2158:A;2241-2279:Right;2270-2278:A;2281-2300:Right;2340-2359:Right;2361-2399:Right;2390-2398:A;2401-2439:Right+A;2620-2639:Right;2641-2679:Right;2660-2668:A;2761-2799:Right;2780-2788:A;2801-2839:Right+A;3041-3079:Right+A;3081-3119:Right;3110-3118:A`
 * **janken** (win at ~1840): `600:Up;760:Up;1040:Left;1310:Up;1580:Down`
-* **maze**: MAZE_WIN_PLACEHOLDER
+* **maze**: not recorded yet (the maze was won interactively during the analysis; a script is still to be written)
 * **bells** (win at ~2050): `615:Right;621:Right;627:A;1172:A;1817:Right;1823:Right;1829:A`
 
 Because the games are deterministic, the win scripts only work with exactly these

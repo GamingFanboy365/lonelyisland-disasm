@@ -4,6 +4,9 @@
 Categories (strongest evidence first):
   orphan code    instructions nothing in the ROM jumps to, calls, branches to or
                  points at (found only by the linear sweep).  Very likely dead code.
+                 A reference whose bank cannot be determined counts for every bank
+                 that could be mapped at that address (so this list errs towards
+                 "used").
   unreached code code that IS referenced but was never seen executing in our
                  play-throughs.  May be used in situations we did not reach.
   padding        runs of $FF / $00 filler.
@@ -37,6 +40,12 @@ def main():
             t = r.resolve(off, v)
             if t is not None:
                 refs.add(t)
+            elif v < 0xC000:
+                # bank unknown (e.g. a call from a fixed bank that never ran): to stay
+                # conservative, count it as a reference into every bank based there
+                for b in r.base:
+                    if r.base[b] <= v < r.base[b] + BANK_SIZE:
+                        refs.add(b * BANK_SIZE + (v - r.base[b]))
         elif mode == 'imm':
             pass
     for w in r.words:
