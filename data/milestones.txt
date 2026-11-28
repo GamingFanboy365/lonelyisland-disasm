@@ -4,10 +4,10 @@ disasm | 3 | 100 | Byte-identical rebuild from source (tools/build.py)
 disasm | 2 | 100 | Opcode descrambling; descrambled ROM verified frame-identical
 disasm | 1 | 100 | Trace-driven code/data separation tooling
 docs | 2 | 100 | VT03 hardware reference (docs/VT03.md)
-docs | 2 | 0 | Engine and RAM map (docs/game/engine.md, docs/RAM.md)
+docs | 2 | 100 | Engine and RAM map (docs/game/engine.md, docs/RAM.md)
 docs | 2 | 0 | Game flow and minigames (docs/game/gameflow.md)
-docs | 1 | 0 | Sound driver (docs/game/sound.md)
-docs | 2 | 0 | Graphics data formats (docs/game/graphics_data.md)
+docs | 1 | 100 | Sound driver (docs/game/sound.md)
+docs | 2 | 100 | Graphics data formats (docs/game/graphics_data.md)
 docs | 1 | 0 | Unused content (docs/UNUSED.md)
 docs | 1 | 0 | MediaWiki articles (wiki/)
 nes | 2 | 100 | Stage 1 IPS: descrambled ROM (submapper 0, still VT03)

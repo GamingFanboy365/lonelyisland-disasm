@@ -398,14 +398,14 @@ L10_82EC:  ; (not seen executing; reached by static analysis)
 	sta snd_ch_env_pos,x
 	jmp L10_8259
 ; envelope "off" ($0597 bit7): linear decay
-SndEnvLinear:  ; (not seen executing; found by linear sweep)
+SndEnvLinear:  ; (not seen executing; reached by static analysis)
 	dec snd_ch_env_pos,x
 	bmi SndEnvEnd
 	dec snd_ch_env_level,x
 	bmi L10_8305
 	lda snd_ch_env_level,x
 	jmp L10_8283
-L10_8305:  ; (not seen executing; found by linear sweep)
+L10_8305:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_env_level,x
 	rts
 SndEnvSustain:
@@ -1315,6 +1315,7 @@ L10_8995:
 L10_8998:
 	sta snd_ch_atten,x
 	iny
+L10_899C:
 	lda (snd_data_ptr),y
 	and #$0F
 	sta snd_ch_release_frac,x
@@ -1363,27 +1364,43 @@ L10_89DB:
 	jmp ($00F2)
 ; $E6-$EF handlers
 SndExtCmdTable:
-; unaccessed: $89F3-$89F8 (6 bytes)
-	.byte $07,$8A,$1E,$8A,$30,$8A
-D10_89F9:
+	.word SndCmdSetUnit
+	.word SndCmdSetEnvelope
+	.word SndCmdSetRelease
 	.word SndCmdDuty
 	.word SndCmdTranspose
-; unaccessed: $89FD-$8A06 (10 bytes)
-	.byte $79,$8A,$C9,$8A,$F9,$8A,$06,$8B,$F9,$8A
+	.word SndCmdVibrato
+	.word SndCmdEcho
+	.word SndCmdDetune
+	.word SndCmdSpeed
+	.word SndCmdDetune
 ; $E6 xx
-SndCmdSetUnit:
-; unaccessed: $8A07-$8A1D (23 bytes)
-	.byte $A8,$D1,$F0,$9D,$0D,$05,$DD,$72,$05,$10,$08,$DD,$0D,$05,$49,$0F
-	.byte $9D,$0D,$05,$A8,$2C,$AC,$84
+SndCmdSetUnit:  ; (not seen executing; reached by static analysis)
+	iny
+	lda (snd_data_ptr),y
+	sta snd_ch_unit,x
+	lda snd_ch_fx,x
+	bpl L10_8A1A
+	lda snd_ch_unit,x
+	and #$0F
+	sta snd_ch_unit,x
+L10_8A1A:  ; (not seen executing; reached by static analysis)
+	iny
+	jmp SndParseMusic
 ; $E7 xx
-SndCmdSetEnvelope:
-; unaccessed: $8A1E-$8A2F (18 bytes)
-	.byte $A8,$D1,$F0,$9D,$97,$05,$DD,$72,$05,$49,$7F,$9D,$72,$05,$A8,$2C
-	.byte $AC,$84
+SndCmdSetEnvelope:  ; (not seen executing; reached by static analysis)
+	iny
+	lda (snd_data_ptr),y
+	sta snd_ch_envelope,x
+	lda snd_ch_fx,x
+	and #$7F
+	sta snd_ch_fx,x
+	iny
+	jmp SndParseMusic
 ; $E8 xx
-SndCmdSetRelease:
-; unaccessed: $8A30-$8A33 (4 bytes)
-	.byte $A8,$2C,$9C,$89
+SndCmdSetRelease:  ; (not seen executing; reached by static analysis)
+	iny
+	jmp L10_899C
 ; $E9 xx
 SndCmdDuty:
 	iny
@@ -1425,7 +1442,7 @@ L10_8A73:  ; (not seen executing; reached by static analysis)
 	ora #$80
 	jmp L10_8A6C
 ; $EB tt dd
-SndCmdVibrato:  ; (not seen executing; found by linear sweep)
+SndCmdVibrato:  ; (not seen executing; reached by static analysis)
 	iny
 	lda (snd_data_ptr),y
 	beq L10_8ABD
@@ -1449,28 +1466,28 @@ SndCmdVibrato:  ; (not seen executing; found by linear sweep)
 	beq L10_8AAC
 	lda snd_ch_unit,x
 	clc
-L10_8AA3:  ; (not seen executing; found by linear sweep)
+L10_8AA3:  ; (not seen executing; reached by static analysis)
 	adc snd_ch_unit,x
 	dec $F2
 	bne L10_8AA3
 	beq L10_8AAF
-L10_8AAC:  ; (not seen executing; found by linear sweep)
+L10_8AAC:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_unit,x
-L10_8AAF:  ; (not seen executing; found by linear sweep)
+L10_8AAF:  ; (not seen executing; reached by static analysis)
 	sta $05AB,x
 	lda (snd_data_ptr),y
 	and #$0F
 	sta $05AF,x
 	iny
 	jmp SndParseMusic
-L10_8ABD:  ; (not seen executing; found by linear sweep)
+L10_8ABD:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_fx,x
 	and #$EF
 	sta snd_ch_fx,x
 	iny
 	jmp SndParseMusic
 ; $EC xx
-SndCmdEcho:  ; (not seen executing; found by linear sweep)
+SndCmdEcho:  ; (not seen executing; reached by static analysis)
 	iny
 	lda snd_ch_fx,x
 	bpl L10_8AD7
@@ -1478,29 +1495,29 @@ SndCmdEcho:  ; (not seen executing; found by linear sweep)
 	and #$0F
 	beq L10_8AF2
 	bne L10_8ADB
-L10_8AD7:  ; (not seen executing; found by linear sweep)
+L10_8AD7:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
 	beq L10_8AF2
-L10_8ADB:  ; (not seen executing; found by linear sweep)
+L10_8ADB:  ; (not seen executing; reached by static analysis)
 	cmp #$04
 	bcc L10_8AE4
 	sec
 	sbc #$03
 	ora #$10
-L10_8AE4:  ; (not seen executing; found by linear sweep)
+L10_8AE4:  ; (not seen executing; reached by static analysis)
 	ora #$40
 	sta snd_ch_echo,x
 	lda #$00
 	sta $05BD,x
-L10_8AEE:  ; (not seen executing; found by linear sweep)
+L10_8AEE:  ; (not seen executing; reached by static analysis)
 	iny
 	jmp SndParseMusic
-L10_8AF2:  ; (not seen executing; found by linear sweep)
+L10_8AF2:  ; (not seen executing; reached by static analysis)
 	lda #$80
 	sta snd_ch_echo,x
 	bne L10_8AEE
 ; $ED xx / $EF xx
-SndCmdDetune:  ; (not seen executing; found by linear sweep)
+SndCmdDetune:  ; (not seen executing; reached by static analysis)
 	iny
 	lda (snd_data_ptr),y
 	sta snd_ch_detune,x
@@ -1508,7 +1525,7 @@ SndCmdDetune:  ; (not seen executing; found by linear sweep)
 	iny
 	jmp SndParseMusic
 ; $EE xx (speed divider, has no effect: its reader is dead code)
-SndCmdSpeed:  ; (not seen executing; found by linear sweep)
+SndCmdSpeed:  ; (not seen executing; reached by static analysis)
 	iny
 	lda (snd_data_ptr),y
 	sta snd_speed_div
@@ -1669,13 +1686,13 @@ SndCmdEnd:
 	sta $F3
 	ldx snd_cur_channel
 	jmp ($00F2)
-SndEndMute:  ; (not seen executing; found by linear sweep)
+SndEndMute:  ; (not seen executing; reached by static analysis)
 	lda #$30
 	jsr SndApuGate
 	bcs L10_8C44
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-L10_8C44:  ; (not seen executing; found by linear sweep)
+L10_8C44:  ; (not seen executing; reached by static analysis)
 	ldx snd_cur_channel
 	rts
 SndEndTriangle:
@@ -1706,7 +1723,7 @@ SndEndSfxPulse:
 L10_8C81:
 	ldx snd_cur_channel
 	rts
-SndEndNoise:  ; (not seen executing; found by linear sweep)
+SndEndNoise:  ; (not seen executing; reached by static analysis)
 	lda #$30
 	sta NOISE_VOL
 	jsr SndApuDelay
@@ -1802,18 +1819,17 @@ SndDrumMap:
 SndChannelRegOffset:
 	.byte $00,$04,$08,$0C,$00,$0C
 SndEnvHandlers:
-	.byte $49,$82
-; unaccessed: $8D2C-$8D2D (2 bytes)
-	.byte $F5,$82
-D10_8D2E:
+	.word SndEnvStep
+	.word SndEnvLinear
 	.word SndEnvSustain
 	.word SndEnvRelease
 SndEndHandlers:
-; unaccessed: $8D32-$8D39 (8 bytes)
-	.byte $37,$8C,$37,$8C,$48,$8C,$85,$8C
-	.byte $58,$8C
-; unaccessed: $8D3C-$8D3D (2 bytes)
-	.byte $37,$8C
+	.word SndEndMute
+	.word SndEndMute
+	.word SndEndTriangle
+	.word SndEndNoise
+	.word SndEndSfxPulse
+	.word SndEndMute
 ; $Cx,$Dx,$Ex,$Fx handlers
 SndCmdGroupTable:
 	.word SndCmdRest

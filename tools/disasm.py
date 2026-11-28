@@ -197,6 +197,7 @@ class Rom:
                 o = self.resolve_any(t)
                 if o is not None:
                     work.append(o)
+        work += self.declared_tables()
         self.descend(work, 'inferred')
         # Linear sweep of untouched gaps that directly follow a flow-ending
         # instruction (RTS/RTI/JMP): routines nothing traced ever called.
@@ -205,6 +206,30 @@ class Rom:
             if not found:
                 break
             self.descend(found, 'swept')
+
+    def declared_tables(self):
+        """data/code_pointers.txt: code-pointer tables declared by analysis."""
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            'data', 'code_pointers.txt')
+        targets = []
+        if not os.path.exists(path):
+            return targets
+        for line in open(path):
+            body = line.split(';')[0].split('#')[0].split()
+            if len(body) < 2:
+                continue
+            off, n = int(body[0], 16), int(body[1])
+            for i in range(n):
+                o = off + 2 * i
+                a = self.prg[o] | self.prg[o + 1] << 8
+                t = self.resolve(o, a)
+                if t is None:
+                    raise SystemExit(f'code_pointers.txt: entry at ${o:05X} (${a:04X}) does not resolve')
+                self.words.add(o)
+                self.owner[o] = self.owner[o + 1] = o
+                self.table_owner.add(o)
+                targets.append(t)
+        return targets
 
     def inline_table(self, off):
         """Words after a JSR to a jump-table routine: mark them, return their targets."""

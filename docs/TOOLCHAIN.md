@@ -121,7 +121,9 @@ cmp a.txt b.txt
 ## 7. Adding knowledge
 
 1. Read the code in `src/`, run experiments in the emulator.
-2. Add names to a `data/symbols/<topic>.sym` file:
+2. Add names to a `data/symbols/<topic>.sym` file (and declare code-pointer tables
+   the trace only partly exercised in `data/code_pointers.txt`, so their unused
+   entries' targets are disassembled — and descrambled — too):
    ```
    ram $0030 prg_bank_8000      ; current $8000 bank
    rom $1E191 ApplyPrg8000      ; ROM offset = bank * $2000 + (CPU address - bank base)

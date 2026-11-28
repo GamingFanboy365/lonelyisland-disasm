@@ -222,8 +222,8 @@ bank 8.
 The second pointer table (12 × 256-byte screens at ROM $13133, values 0-27) uses the same
 16×15 layout.  It points to 4-byte blocks (`$9D33`, 28 blocks, followed by `FF FF`).  The
 2 bytes of the block that match the current 8×8 tile are stored at WRAM
-`$7C00 + row*32 + col` (code after `GetMetatilePtr` at $1EFA1, reached only from code
-found by linear sweep).  Values 0-4 look like collision classes.
+`$7C00 + row*32 + col` (code right after `GetMetatilePtr`, from $1EFA1; never seen
+executing).  Values 0-4 look like collision classes.
 
 ### Streaming
 `BuildMapColumn` / `BuildMapRow` fill `col_buffer` ($0120, 30 tiles, written with the
@@ -305,9 +305,9 @@ ROM $1C2C0-$1C2FF (2 chars) are blank.
 
 Ext banks used by the metasprite table: every one of the 32 char pairs in all 8 ext
 banks is referenced by some metasprite.  So banks 12-13 have no unreferenced sprite
-tiles.  Roughly by ext bank: 0 = blue penguin (player); 1-5 = pink penguin and
-penguin poses; 3-6 = monkeys, coconuts, bananas; 6 = shape items, small icons;
-7 = bell, dark hole, hearts.
+tiles.  Roughly by ext bank: 0-2 = blue penguin (player) poses; 3-5 = pink penguin;
+5-6 = monkeys; 6 = coconuts, banana, shape items; 7 = small items, hearts, bell, dark hole
+(see the image for the exact ids).
 
 Ext banks seen in OAM per scene (runtime, lower bounds):
 
@@ -325,7 +325,7 @@ Ext banks seen in OAM per scene (runtime, lower bounds):
 each, it maps a per-object PRG bank (`$6158,x`), sets `msprite_chr` per object (`$6160,x`)
 and draws a metasprite id.  When its flag bit 7 is set, it first loads the object's CHR
 bank (`SetSpriteChrFromHeader`, $1F85A, from header bytes 0-1) and its sprite palettes
-(`LoadMetaspritePalettes`, $1F8C4, from header bytes 2-9; 13-byte palette records).
+(`LoadMetaspritePalettes`, $1F8C4, from header bytes 2-9: up to 4 pointers to 16-byte palette records whose first byte is skipped).
 It also copies header bytes $0A-$11.  This explains the unused 19 header bytes of every
 metasprite.  The game's own code only reads `+$13` and the sprite list.
 

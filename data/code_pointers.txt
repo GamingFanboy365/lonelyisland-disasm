@@ -1,0 +1,5 @@
+# Tables of code pointers the disassembler must follow even where the trace never
+# saw every entry used.  Format: ROM offset (hex), number of 16-bit entries, comment.
+149F3 10 ; bank 10 SndExtCmdTable: handlers for sound commands $E6-$EF (docs/game/sound.md)
+14D2A 4 ; bank 10 SndEnvHandlers: envelope phase handlers (JMP indirect at $8209)
+14D32 6 ; bank 10 SndEndHandlers: per-channel end-of-stream handlers

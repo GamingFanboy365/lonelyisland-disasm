@@ -22,7 +22,7 @@ Why MMC3: the VT03's built-in banking *is* an MMC3 clone (see [`VT03.md` §9](VT
 |---|---|---|
 | `$4107`/`$4108` 8 KiB PRG banks at `$8000`/`$A000`, `$C000`/`$E000` fixed | R6/R7 in PRG mode 0 — identical layout | small: two helper routines |
 | `$2012-$2017` CHR bank registers | R0-R5 — identical slot layout | small code change, big data change (CHR must be converted) |
-| `$4101-$4104` scanline IRQ | `$C000/$C001/$E000/$E001` | small; MMC3 counts A12 edges, so sprites must sit in the `$1000` table |
+| `$4103` IRQ disable (raster IRQs are never enabled) | `$E000` | trivial |
 | `$4106` mirroring (0 = vertical) | `$A000` (0 = vertical) — same sense | trivial |
 | 8 KiB work RAM at `$6000` | PRG-RAM (`$A001` = `$80`) | trivial |
 
@@ -68,8 +68,8 @@ lose paths) shrinks that risk; see `docs/generated/unused_cpu.md` for what has n
 * `Reset`: replace `STA $410B` with MMC3 init (PRG mode, `$A001 = $80`, IRQ off).
 * NMI: drop the writes to `$2010` (`VT_VIDEOCTRL`) and `$2018` (`VT_CHRHIGH`); replace
   the `$4106` write with `$A000`.
-* IRQ setup (`$4101-$4104` users): map to `$C000/$C001/$E000/$E001`; retune the latch,
-  because MMC3 clocks on PPU A12 rather than at dot 256.
+* IRQ: the game's scanline-IRQ code is never enabled (`irq_enable` is only set to 0),
+  so the per-frame `$4103` write just becomes MMC3 `$E000`; no raster timing to port.
 * `$4034` VT DMA: the palette upload becomes a 32-byte `$2007` loop in vblank (fits
   easily: ~200 CPU cycles).
 * Free space for the longer routines: `docs/generated/unused_cpu.md` lists ~7.6 KiB of
@@ -117,33 +117,41 @@ So the plan is: automatic conversion first, then per-scene weights (kept in a co
 file in the repository), then hand touch-ups only where needed.
 
 ### 3.4 Tiles, attributes and CHR layout
-The converted tiles depend on which sub-palette their 16×16 area uses, so the
-**attribute tables must be written by the port** — the VT03 game writes attribute 0
-everywhere on the map (it has one 16-colour palette).  How screens are stored decides
-the cleanest approach (to be settled with [`game/graphics_data.md`](game/graphics_data.md)):
+Now that the formats are known ([`game/graphics_data.md`](game/graphics_data.md), §9 has
+the detailed numbers), the work is well defined:
 
-* **Metatile-based screens** → convert per metatile: each 16×16 metatile gets one
-  sub-palette, so the port only needs a parallel "attribute per metatile" table and
-  converted metatile tiles.  Engine code barely changes.
-* **Whole-screen data** → store the converted nametable + attribute table per screen
-  (the converter already emits `_nt.bin`) and replace the screen loader.
-* Tiles shared by several areas with different sub-palettes are duplicated; the
-  converter reports the per-screen unique-tile count against the 256 limit.
+**Background.**  Every scene draws with a *single* 15-colour BG palette (attribute
+bytes are 0 everywhere, in ROM and VRAM), so each scene is one conversion problem:
 
-Sprites: the VT03 sprite CHR extension (attribute bits 2-4 select one of eight 1 KiB
-pages) has no NES equivalent.  The port must (a) choose an NES sub-palette per
-sprite in the metasprite data (attribute bits 0-1), (b) clear bits 2-4, and (c) gather
-each scene's sprite tiles into the 4 KiB sprite pattern table (MMC3 R2-R5, 1 KiB each),
-switching banks between scenes.
+| What | Count | Port approach |
+|---|---|---|
+| BG tile sets (ROM banks 0, 1, 2, 3, 4, 8) | 6 | convert per scene; one 4 KiB 2bpp set each in MMC3 R0/R1 at `$0000` |
+| BG palettes | 6 (+ the map's two-colour water cycling) | `convert_gfx.py` per scene → 4 sub-palettes + backdrop |
+| Static screens: raw nametables (ROM `$0A000-$0C3FF`) | 9 × 1 KiB (2 are "parts sheets" blitted into the screen) | add converted attribute tables; the blit routines (`QueueNametableRect` / `QueueAttributeRect`) copy attributes too |
+| Side-scroller metatiles (bank 9) | 224 × 5 bytes | metatile byte +4 already feeds the attribute shadow (`SetMetatileAttribute`) → store the NES sub-palette there; no engine change |
 
-CHR size estimate: the VT03 graphics are ~64 KiB of 4bpp (= ~32 KiB of 2bpp before
-duplication); with per-palette duplication 64-128 KiB of CHR-ROM is expected — within
-MMC3's 256 KiB.
+Unique 2bpp BG tiles per screen after conversion: island map 249 (tight, and the
+parts-sheet faces come on top), house 181, hands 150, side-scroller 124, space 84,
+maze 59.  The island map is the one scene that may need simplification or a second
+CHR bank switched mid-screen.
+
+**Sprites.**  One sprite palette for the whole game (15 colours) → 4 NES sprite
+sub-palettes; metasprite attribute bits 0-1 (all 0 today) can carry the choice per
+hardware sprite.  The VT03 sprite CHR extension divides the sprite graphics into pages of
+64 chars, and one converted page is **exactly one MMC3 1 KiB bank**, so most scenes need
+only a per-scene "page → R2-R5 slot" table and a small patch in `DrawMetaspriteData`
+(replace attribute bits 2-4 with tile bits 6-7).  The hand minigame shows 5 pages in
+one frame (MMC3 has 4 sprite slots), so for it — or for all scenes, for uniformity —
+the sprite chars a scene uses are repacked into one 4 KiB set (≤ 106 distinct 8×16
+pairs seen per scene; 128 fit) with an (page, tile) → tile lookup.
+
+CHR-ROM estimate: 6 BG sets × 4 KiB + sprite pages 9 × 1 KiB (or per-scene repacked
+sets), plus duplicates for sub-palette splits — roughly **64 KiB**, well within MMC3.
 
 ### 3.5 Sound
-The game uses only the standard APU (no VT03 second APU or PCM registers appear in the
-code), so the sound driver should run unchanged.  Confirmation and details:
-[`game/sound.md`](game/sound.md).
+Confirmed: the driver uses only pulse 1, pulse 2 and triangle (noise is only silenced
+at power-on), and never touches the VT03 second APU, PCM or DMC at run time — it runs
+unchanged on a standard NES.  Details: [`game/sound.md`](game/sound.md).
 
 ### 3.6 Testing
 * Every stage: the patch is applied to a clean dump and the result booted headless.
@@ -163,7 +171,8 @@ Stage 2 will add `port/` (ca65 patch sources assembled over the plain ROM) and
 `tools/port.py` (convert graphics → assemble → append CHR → make IPS).
 
 ## 5. Open questions
-* Where each scene's palettes and screens live and their formats → `game/graphics_data.md`.
-* Raster-effect timing under MMC3's A12 clocking.
-* Whether any scene needs more than 256 unique converted tiles (then split the screen
-  across CHR banks with an IRQ, or simplify).
+* The island map's converted tile count (249 + parts-sheet tiles) against the 256 limit:
+  simplify, or switch the BG bank mid-screen with the (otherwise unused) MMC3 IRQ.
+* The full scroller level (not just one screen) must be checked for tile count.
+* Sprite-page usage per scene is measured from scripted play (lower bounds); confirm
+  from each scene's metasprite id list.
