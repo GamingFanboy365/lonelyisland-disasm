@@ -139,7 +139,7 @@ Usage summary: page 0 is engine and sound; `$0100` holds tile buffers and the st
 
 | Addr | Name | Size | Meaning | Conf |
 |---|---|---|---|---|
-| `$6000-$601F?` | — | ? | table indexed by `$066F` in bank 11 (filled from `DDA5D`) | S |
+| `$6000-$6004` | — | 5 | small table indexed by `$066F` in bank 11, filled from `DDA5D` (code only reached by static analysis) | S |
 | `$6020-$61EF` | — | ~464 | object tables for the **unreferenced** DrawObjects (8 objects x many fields) | S |
 | `$6060-$6061` | — | 2 | temporary copy of `$06DA/$06DB` while bank 14 re-initialises the game variables (overlaps the dead object tables) | S |
 | `$6500-$65FF+` | — | ≤1 KiB | island map event table (copied from ROM by `LD205`, `$06FD` bytes; indexed by map square); MemFill clears 1 KiB from `$6500` | S |
