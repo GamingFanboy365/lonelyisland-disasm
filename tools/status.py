@@ -4,11 +4,11 @@
 Measured (from the repository, not estimated):
   * ROM identified  -- bytes that are graphics, code, or data the game was seen reading
   * code traced     -- share of disassembled instructions actually seen executing
-  * labels named    -- share of code/data labels with a real name (data/symbols)
+  * labels named    -- share of global code/data labels with a real name
   * RAM named       -- share of RAM addresses used by the code that have a name
 Checklists (data/milestones.txt): documentation and NES conversion progress.
 """
-import os, re, sys
+import glob, os, re, sys
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vt03 import BANK_SIZE, NUM_BANKS, load_rom, swap56, default_rom_path
@@ -117,14 +117,12 @@ def main():
             if len(run) >= 4 and (run.count(0) == len(run) or run.count(0xFF) == len(run)):
                 filler_bytes += len(run)
     identified = gfx_bytes + cpu_flag_bytes + static_code_bytes + region_bytes + filler_bytes
-    # RAM symbols
+    # RAM names: src/ram.inc (authoritative since the source was frozen)
     ram_named = set()
-    for fn in os.listdir(os.path.join(ROOT, 'data', 'symbols')):
-        if fn.endswith('.sym'):
-            for line in open(os.path.join(ROOT, 'data', 'symbols', fn)):
-                p = line.split(';')[0].split()
-                if len(p) == 3 and p[0] == 'ram':
-                    ram_named.add(int(p[1].lstrip('$'), 16))
+    for line in open(os.path.join(ROOT, 'src', 'ram.inc')):
+        mm = re.match(r'^\w+\s*=\s*\$([0-9A-Fa-f]{1,4})', line.strip())
+        if mm:
+            ram_named.add(int(mm.group(1), 16))
     ram_total = ram_used | ram_named
     # milestones
     ms = defaultdict(list)

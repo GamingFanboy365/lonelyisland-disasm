@@ -224,191 +224,191 @@ by different minigames (the name reflects the first or main use; see the minigam
 tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game/runner.md)).
 
 <!-- ramtable:0600-06FF -->
-| Address | Name | Meaning | Defined in |
-|---|---|---|---|
-| `$0600` | `game_rng` | 16-bit ($0600/$0601) frame counter used as random source by the minigames | `gameflow.sym` |
-| `$0602` | `pending_cell` | [2] map: target cell picked by ReadMapDpad, copied to target_cell every frame; runner: scratch (slope x offset) | `runner_map.sym` |
-| `$0604` | `jump_timer` | [2] frames since the last vertical-speed change (runner: 4 rising, 3 falling) | `runner_map.sym` |
-| `$0605` | `monkey_jump_timer` | jump_timer of the runner monkey (walker 1) | `runner_map.sym` |
-| `$0606` | `loop_index` | scratch loop index / walker index (0 player, 1 follower) | `gameflow.sym` |
-| `$0607` | `monkey_draw_index` | DrawMonkeys loop index 0-2 | `gameflow.sym` |
-| `$0608` | `nt_step` | 16-bit nametable offset step (DrawMazeStrawberries, DrawHudBar) | `gameflow.sym` |
-| `$060A` | `step_from_x` | player x when its current map step started (the follower heads there) | `runner_map.sym` |
-| `$060B` | `step_from_y` | player y when its current map step started | `runner_map.sym` |
-| `$060C` | `div8_rem` | SplitBy8: remainder (also scratch in bank 11) | `runner_map.sym` |
-| `$060D` | `saved_cursor_hi` | bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem) | `gameflow.sym` |
-| `$060E` | `div8_floor` | SplitBy8: A rounded down to a multiple of 8 (also scratch in bank 11) | `runner_map.sym` |
-| `$060F` | `saved_rect_h` | bank-11 rectangle drawing: rect_h saved (rect_w in div8_floor) | `gameflow.sym` |
-| `$0610` | `snap_x_frac` | RunnerSnapToCell: x & 7 | `runner_map.sym` |
-| `$0611` | `snap_y_frac` | RunnerSnapToCell: y & 7 | `runner_map.sym` |
-| `$0614` | `div_remainder` | RandomMod8: remainder of the 16-bit division (the result) | `gameflow.sym` |
-| `$0615` | `div_remainder_hi` | RandomMod8: high byte of the 16-bit remainder | `gameflow.sym` |
-| `$061A` | `jump_active` | [2] 1 = airborne (jumping or falling) | `runner_map.sym` |
-| `$061B` | `monkey_jump_active` | jump_active of the monkey | `runner_map.sym` |
-| `$061E` | `colour_swap_tmp` | SwapMapColours: temporary for the palette swap | `gameflow.sym` |
-| `$0620` | `walker_x_tmp` | working copy of walker x ([2]) | `gameflow.sym` |
-| `$0622` | `walker_y_tmp` | working copy of walker y ([2]) | `gameflow.sym` |
-| `$0624` | `player_anim_timer` | frames (0-9) until the next walk-cycle frame of walker 0 | `runner_map.sym` |
-| `$0625` | `follower_anim_timer` | same for walker 1 | `runner_map.sym` |
-| `$0626` | `player_anim_frame` | index into the player's frame list (0..player_anim_len-1) | `runner_map.sym` |
-| `$0627` | `follower_anim_frame` | index into the follower's frame list | `runner_map.sym` |
-| `$0628` | `strawberry_saved_nt` | [2] PickStrawberryCell: nt_cursor saved before erasing the strawberry | `gameflow.sym` |
-| `$062A` | `hourglass_saved_nt` | [2] AnimateHourglass: nt_cursor saved around the redraw | `gameflow.sym` |
-| `$062C` | `hourglass_frame` | HUD hourglass frame 0-6 (HourglassTiles) | `gameflow.sym` |
-| `$062D` | `hourglass_redraw` | 1 = redraw the hourglass | `gameflow.sym` |
-| `$062F` | `hud_digits` | [2] ones, tens of the number DrawStrawberryCount / UpdateCountdown is drawing | `gameflow.sym` |
-| `$0631` | `time_left` | HUD countdown in seconds (60 at start) | `gameflow.sym` |
-| `$0632` | `strawberries` | per-minigame score shown in the HUD | `gameflow.sym` |
-| `$0633` | `strawberries_redraw` | 1 = redraw the counter | `gameflow.sym` |
-| `$0634` | `step_active` | 1 while a map step is running (set by StepWalker, cleared by EndStep); CheckTargetCell skips the lookup | `runner_map.sym` |
-| `$0635` | `hourglass_ticks` | frames since the last hourglass frame (incremented by the frame loops; 9 per frame) | `gameflow.sym` |
-| `$0636` | `time_redraw` | 1 = redraw the timer digits | `gameflow.sym` |
-| `$0638` | `counter_saved_nt` | [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in snap_x/snap_y ($063A/$063B)) | `gameflow.sym` |
-| `$063A` | `snap_x` | RunnerSnapToCell: x & ~7 | `runner_map.sym` |
-| `$063B` | `snap_y` | RunnerSnapToCell: y & ~7 (floor snapping) | `runner_map.sym` |
-| `$063D` | `walk_extra_timer` | [2] frame counter for the extra 1-pixel step | `runner_map.sym` |
-| `$063F` | `walk_extra_interval` | 5: one extra pixel every N frames while walking | `runner_map.sym` |
-| `$0640` | `walk_speed_off` | never set (0); 1 would skip the walk_speed part of each map step | `runner_map.sym` |
-| `$0641` | `monkey_dir` | [3] maze monkey direction: 0 right, 1 left | `gameflow.sym` |
-| `$0644` | `monkey_x` | [3] maze monkey x (start $C8,$18,$78) | `gameflow.sym` |
-| `$0647` | `monkey_y` | [3] maze monkey y (fixed rows $60,$80,$C0) | `gameflow.sym` |
-| `$064A` | `mg_scratch_lo` | scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys) | `gameflow.sym` |
-| `$064B` | `mg_scratch_hi` | scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys) | `gameflow.sym` |
-| `$064C` | `monkey_anim_timer` | frames until the next monkey animation frame | `runner_map.sym` |
-| `$064D` | `monkey_anim_frame` | monkey animation frame 0-3 | `runner_map.sym` |
-| `$064E` | `monkey_dir_tmp` | MazeMoveMonkeys: direction of the monkey being moved | `gameflow.sym` |
-| `$064F` | `monkey_limit_index` | [3] 0 = heading for the right limit, 1 = for the left limit (MonkeyPatrolLimits) | `gameflow.sym` |
-| `$0652` | `monkey_tick` | [3] frames since the monkey last moved | `gameflow.sym` |
-| `$0655` | `hitbox_a_left` | player hitbox (SetPlayerHitbox / RunnerPlayerHitbox) | `runner_map.sym` |
-| `$0656` | `hitbox_a_right` |  | `runner_map.sym` |
-| `$0657` | `hitbox_a_top` |  | `runner_map.sym` |
-| `$0658` | `hitbox_a_bottom` |  | `runner_map.sym` |
-| `$0659` | `hitbox_b_left` | enemy / item hitbox (SetEnemyHitbox / RunnerMonkeyHitbox / RunnerBananaHitbox) | `runner_map.sym` |
-| `$065A` | `hitbox_b_right` |  | `runner_map.sym` |
-| `$065B` | `hitbox_b_top` |  | `runner_map.sym` |
-| `$065C` | `hitbox_b_bottom` |  | `runner_map.sym` |
-| `$065D` | `player_hit_x` | SetPlayerHitbox input x | `gameflow.sym` |
-| `$065E` | `player_hit_y` | SetPlayerHitbox input y | `gameflow.sym` |
-| `$065F` | `enemy_hit_x` | SetEnemyHitbox input x | `gameflow.sym` |
-| `$0660` | `enemy_hit_y` | SetEnemyHitbox input y | `gameflow.sym` |
-| `$0661` | `scene_seconds` | seconds counted by TickSeconds | `gameflow.sym` |
-| `$0662` | `scene_done` | 1 = leave the current scene loop | `gameflow.sym` |
-| `$0663` | `scene_frames` | frames within the current second | `gameflow.sym` |
-| `$0664` | `input_frozen` | 1 = ignore the d-pad (entering a house, end of game) | `gameflow.sym` |
-| `$0665` | `entering_location` | 1 = player stepped on a house cell | `gameflow.sym` |
-| `$0666` | `step_pixels` | pixel size of one move step (16 on the map) | `gameflow.sym` |
-| `$0668` | `shape_x` | x of the shape carried above the penguin | `gameflow.sym` |
-| `$0669` | `shape_y` | y of the carried shape (jumps with the penguin) | `gameflow.sym` |
-| `$066B` | `dpad_lock` | 1 = Left/Right walking ignored (airborne); cleared on landing | `runner_map.sym` |
-| `$066F` | `window_index` | shape game window 0-4 under the penguin (GetWindowIndex) | `gameflow.sym` |
-| `$0670` | `shape_carried` | 1 = draw the carried shape | `gameflow.sym` |
-| `$0671` | `shape_fetch` | 1 = take the next shape when back at the door | `gameflow.sym` |
-| `$0672` | `rect_cols` | DrawTileRect: blocks across | `gameflow.sym` |
-| `$0673` | `rect_rows` | DrawTileRect: blocks down (rows of blocks are $40 bytes = 2 tile rows apart) | `gameflow.sym` |
-| `$0674` | `shape_order_pos` | 0-4: position in the permutation of the carried shape | `gameflow.sym` |
-| `$0675` | `shape_perm` | 0-15: permutation chosen at entry (game_rng & $0F) | `gameflow.sym` |
-| `$0676` | `hit_result` | shapes: 1 = stunned (wrong window); bells: 1 = right bell picked, 2 = wrong bell | `gameflow.sym` |
-| `$0678` | `unused_0678` | set to 1 by RunRunnerGame and RunShapesGame, never read | `gameflow.sym` |
-| `$067A` | `scene_wait_seconds` | seconds TickSeconds counts to | `gameflow.sym` |
-| `$067B` | `janken_hand` | [2] hand of player / opponent: 0 rock, 1 paper, 2 scissors (opponent 3 = scissors) | `gameflow.sym` |
-| `$067D` | `janken_phase` | 0 waiting, 1 hands shown, 2 result animation | `gameflow.sym` |
-| `$067E` | `round_point` | [2] janken: 1 = player / opponent won the round; bells ($067E only): 1 found, 2 failed | `gameflow.sym` |
-| `$0680` | `janken_round_busy` | 1 = a round is being resolved (the 3-second timer is stopped) | `gameflow.sym` |
-| `$0681` | `janken_hands_redraw` | 1 = draw both hands on the boards | `gameflow.sym` |
-| `$0682` | `result_pending` | janken: judge the hands; bells: resolve the pick | `gameflow.sym` |
-| `$0683` | `janken_round_done` | result animation over: add the point after 1 s | `gameflow.sym` |
-| `$0684` | `janken_player_score` | points of the player (5 wins) | `gameflow.sym` |
-| `$0685` | `janken_cpu_score` | points of the opponent (5 loses) | `gameflow.sym` |
-| `$0686` | `janken_score_redraw` | 1 = add a strawberry to the winner's row | `gameflow.sym` |
-| `$0687` | `swap_bell_x` | [2] x of the two bells being swapped (moved as walkers); start of the block cleared by BellsResetRound | `gameflow.sym` |
-| `$0689` | `swap_bell_y` | [2] y of the two bells being swapped | `gameflow.sym` |
-| `$068B` | `swap_bells` | [2] indices 0-7 of the swapped pair (from RandomMod8) | `gameflow.sym` |
-| `$068D` | `walk_speed` | pixels per frame while walking | `gameflow.sym` |
-| `$068F` | `swap_type` | 1-8: relative position of the pair (selects the BellsSwapTypeN path) | `gameflow.sym` |
-| `$0690` | `swap_leg` | leg 1-3 of the swap path (EndStep advances it); 4 = swap done | `gameflow.sym` |
-| `$0691` | `bells_new_pair` | 1 = BellsHideFriend picks a new pair this frame | `gameflow.sym` |
-| `$0692` | `unused_0692` | written 0 by every swap handler, never read | `gameflow.sym` |
-| `$0693` | `penguin_launched` | 1 = the penguin has been sent in this round | `gameflow.sym` |
-| `$0694` | `swap_count` | swaps done this round (EndStep; 5 per round) | `gameflow.sym` |
-| `$0695` | `penguin_hop` | 1 = penguin stopped flying (drawn as metasprite 4, hopping in / out) | `gameflow.sym` |
-| `$0696` | `jump_speed_init` | upward speed at the start of a jump (5) | `runner_map.sym` |
-| `$0697` | `jump_floor_y` | y at which a jump lands ($B6 in the shape game) | `gameflow.sym` |
-| `$0698` | `delivery_check` | 1 = UpdateJump calls CheckShapeDelivery while falling (shape game only) | `gameflow.sym` |
-| `$0699` | `swap_request` | 1 = BellsStartSwap starts the next swap | `gameflow.sym` |
-| `$069A` | `swap_done` | 1 = the current swap has finished | `gameflow.sym` |
-| `$069B` | `swapping` | 1 = bells are being swapped | `gameflow.sym` |
-| `$069C` | `penguin_enter` | 1 = the penguin may fly in (start of a round) | `gameflow.sym` |
-| `$069D` | `hiding_bell` | 0-7: bell the penguin is under | `gameflow.sym` |
-| `$069E` | `cursor_bell` | 0-7: bell under the cursor | `gameflow.sym` |
-| `$069F` | `cursor_x` | cursor x (BellCursorX) | `gameflow.sym` |
-| `$06A0` | `cursor_y` | cursor y (BellCursorY) | `gameflow.sym` |
-| `$06A1` | `bells_choosing` | 1 = choosing phase: cursor active, A picks | `gameflow.sym` |
-| `$06A2` | `pick_anim` | 1 = the picked bell is animating | `gameflow.sym` |
-| `$06A3` | `bell_misses` | wrong picks this round (3 = reveal; set to 4 after it) | `gameflow.sym` |
-| `$06A4` | `bell_rounds_won` | rounds won (copied to strawberries; 3 wins) | `gameflow.sym` |
-| `$06A5` | `penguin_hidden` | 1 = do not draw the penguin (it is under a bell) | `gameflow.sym` |
-| `$06A6` | `bell_rounds_failed` | rounds failed (3 loses) | `gameflow.sym` |
-| `$06A7` | `miss_fx` | 1 = show the effect above an empty bell (BellsMissFxFrames) | `gameflow.sym` |
-| `$06A8` | `bell_reveal` | 1 = showing the right bell after the 3rd miss | `gameflow.sym` |
-| `$06A9` | `swap_x0` | start x of swap bell 0 | `gameflow.sym` |
-| `$06AA` | `swap_y0` | start y of swap bell 0 | `gameflow.sym` |
-| `$06AB` | `coll_class` | [2] collision class at the walker's foot: 0 air, 1 floor, 2 wall, 3 slope /, 4 slope \ | `runner_map.sym` |
-| `$06AE` | `move_left` | [2] walker moves left (probe at x-2; CollFloor -3 px) | `runner_map.sym` |
-| `$06AF` | `monkey_move_left` | move_left of the monkey (forced to 1 by RunnerFrame, 0 for the hopper) | `runner_map.sym` |
-| `$06B0` | `move_right` | [2] walker moves right (CollFloor +1 px) | `runner_map.sym` |
-| `$06B2` | `probe_try` | RunnerProbeGround attempt 0-2 | `runner_map.sym` |
-| `$06B4` | `monkey_type` | 0 none, 1 walker, 2 hopper | `runner_map.sym` |
-| `$06B6` | `penguin_out` | 1 = penguin out of its bell (picks ignored until the next round) | `gameflow.sym` |
-| `$06B7` | `end_walk` | 1 = course finished, auto-walk; bananas stop moving | `runner_map.sym` |
-| `$06B8` | `blocked_left` | player held at x = $0C: Left ignored | `runner_map.sym` |
-| `$06B9` | `blocked_right` | player held at x = $F0: Right ignored | `runner_map.sym` |
-| `$06BA` | `jump_from_pad` | 1 = airborne after an A jump: floors only catch at fall speed >= 4 | `runner_map.sym` |
-| `$06BB` | `volcano_walk` | 1 = auto-walk up to the volcano | `gameflow.sym` |
-| `$06BC` | `volcano_open` | 1 = pond crossing drawn, path to volcano open | `gameflow.sym` |
-| `$06BD` | `all_cleared` | 1 = all five locations cleared (this frame) | `gameflow.sym` |
-| `$06BF` | `victory` | 1 = VICTORY sprite shown, game restarts after 3 s | `gameflow.sym` |
-| `$06C0` | `player_hidden` | 1 = fell into the water, player not drawn | `runner_map.sym` |
-| `$06C1` | `jump_face_left` | 1 = Left held in the air this frame: pose $61 instead of $60 | `runner_map.sym` |
-| `$06C3` | `banana_slot` | next banana slot 0-3 (wraps); also the loop index of RunnerDrawBananas | `runner_map.sym` |
-| `$06C4` | `banana_active` | [4] 1 = banana slot in use | `runner_map.sym` |
-| `$06C9` | `banana_x` | [4] screen x | `runner_map.sym` |
-| `$06CE` | `banana_y` | [4] screen y | `runner_map.sym` |
-| `$06D3` | `second_ticks` | 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte | `gameflow.sym` |
-| `$06D5` | `jump_falling` | [2] 0 rising, 1 falling | `runner_map.sym` |
-| `$06D6` | `monkey_falling` | jump_falling of the monkey | `runner_map.sym` |
-| `$06D7` | `unused_06D7` | set to 1 at game start, never read | `gameflow.sym` |
-| `$06D8` | `a_lock` | 1 = A ignored (airborne); cleared on floor | `runner_map.sym` |
-| `$06DA` | `stage_won` | 1 = current minigame won | `gameflow.sym` |
-| `$06DB` | `stage_lost` | 1 = current minigame lost (location is not marked cleared) | `gameflow.sym` |
-| `$06DC` | `location_id` | 0-4: location being entered (also loop index on the map) | `gameflow.sym` |
-| `$06DD` | `rect_src` | [2] DrawTileRect/QueueTileRect source: offset into the screen's nametable data ($04xx = hidden nametable) | `gameflow.sym` |
-| `$06DF` | `rect_w` | DrawTileRect/QueueTileRect block width in tiles | `gameflow.sym` |
-| `$06E0` | `rect_h` | block height in tiles | `gameflow.sym` |
-| `$06E1` | `nt_cursor` | [2] destination nametable offset (map/maze: the player's square, kept up to date by EndStep) | `gameflow.sym` |
-| `$06E3` | `monkey_active` | 1 = a monkey is on screen | `runner_map.sym` |
-| `$06E5` | `jump_velocity` | [2] vertical speed in px/frame (rising 5..1, falling 1..6) | `runner_map.sym` |
-| `$06E6` | `monkey_jump_velocity` | jump_velocity of the monkey | `runner_map.sym` |
-| `$06E7` | `player_anim_len` | frames in the player's walk cycle (4 up/down, 3 left/right) | `runner_map.sym` |
-| `$06E8` | `follower_anim_len` | same for the follower; the runner reuses it as the monkey's frame delay (10 / 4) | `runner_map.sym` |
-| `$06E9` | `walker_moving` | [2] 1 = walker is stepping | `gameflow.sym` |
-| `$06EA` | `walker1_moving` | walker_moving of walker 1 | `runner_map.sym` |
-| `$06EB` | `walker_target_px` | [2] pixel coordinate the current step ends at | `gameflow.sym` |
-| `$06EC` | `walker1_target_px` | walker_target_px of walker 1 (follower) | `runner_map.sym` |
-| `$06ED` | `walker_dir` | [2] 0 none, 1 up, 2 down, 3 left, 4 right | `gameflow.sym` |
-| `$06EE` | `walker1_dir` | walker_dir of walker 1 | `runner_map.sym` |
-| `$06F0` | `player_facing` | 0 up, 1 down, 2 left, 3 right: selects the PlayerAnimTable list | `runner_map.sym` |
-| `$06F1` | `follower_facing` | same for the follower (FollowerAnimTable) | `runner_map.sym` |
-| `$06F2` | `target_cell_code` | [2] map_grid code of the target cell (CheckTargetCell dispatch index) | `runner_map.sym` |
-| `$06F4` | `player_cell` | [2] grid cell (row*16+col) of player / follower | `gameflow.sym` |
-| `$06F5` | `walker1_cell` | player_cell of walker 1 (follower) | `runner_map.sym` |
-| `$06F7` | `target_cell` | [2] grid cell the walker is stepping to | `runner_map.sym` |
-| `$06F9` | `walker_x` | [2] x of player ($06F9) and follower ($06FA) | `gameflow.sym` |
-| `$06FA` | `walker1_x` | x of walker 1: follower on the map, monkey in the runner | `runner_map.sym` |
-| `$06FB` | `walker_y` | [2] y of player ($06FB) and follower ($06FC) | `gameflow.sym` |
-| `$06FC` | `walker1_y` | y of walker 1 | `runner_map.sym` |
-| `$06FD` | `map_grid_size` | bytes copied by LoadMapGrid ($E0) | `gameflow.sym` |
-| `$06FE` | `map_index` | selects grid copy in MapGridTable/MazeGridTable; always 0 | `gameflow.sym` |
-| `$06FF` | `water_anim_timer` | frames until the next map colour swap (32) | `gameflow.sym` |
+| Address | Name | Meaning |
+|---|---|---|
+| `$0600` | `game_rng` | 16-bit ($0600/$0601) frame counter used as random source by the minigames |
+| `$0602` | `pending_cell` | [2] map: target cell picked by ReadMapDpad, copied to target_cell every frame; runner: scratch (slope x offset) |
+| `$0604` | `jump_timer` | [2] frames since the last vertical-speed change (runner: 4 rising, 3 falling) |
+| `$0605` | `monkey_jump_timer` | jump_timer of the runner monkey (walker 1) |
+| `$0606` | `loop_index` | scratch loop index / walker index (0 player, 1 follower) |
+| `$0607` | `monkey_draw_index` | DrawMonkeys loop index 0-2 |
+| `$0608` | `nt_step` | 16-bit nametable offset step (DrawMazeStrawberries, DrawHudBar) |
+| `$060A` | `step_from_x` | player x when its current map step started (the follower heads there) |
+| `$060B` | `step_from_y` | player y when its current map step started |
+| `$060C` | `div8_rem` | SplitBy8: remainder (also scratch in bank 11) |
+| `$060D` | `saved_cursor_hi` | bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem) |
+| `$060E` | `div8_floor` | SplitBy8: A rounded down to a multiple of 8 (also scratch in bank 11) |
+| `$060F` | `saved_rect_h` | bank-11 rectangle drawing: rect_h saved (rect_w in div8_floor) |
+| `$0610` | `snap_x_frac` | RunnerSnapToCell: x & 7 |
+| `$0611` | `snap_y_frac` | RunnerSnapToCell: y & 7 |
+| `$0614` | `div_remainder` | RandomMod8: remainder of the 16-bit division (the result) |
+| `$0615` | `div_remainder_hi` | RandomMod8: high byte of the 16-bit remainder |
+| `$061A` | `jump_active` | [2] 1 = airborne (jumping or falling) |
+| `$061B` | `monkey_jump_active` | jump_active of the monkey |
+| `$061E` | `colour_swap_tmp` | SwapMapColours: temporary for the palette swap |
+| `$0620` | `walker_x_tmp` | working copy of walker x ([2]) |
+| `$0622` | `walker_y_tmp` | working copy of walker y ([2]) |
+| `$0624` | `player_anim_timer` | frames (0-9) until the next walk-cycle frame of walker 0 |
+| `$0625` | `follower_anim_timer` | same for walker 1 |
+| `$0626` | `player_anim_frame` | index into the player's frame list (0..player_anim_len-1) |
+| `$0627` | `follower_anim_frame` | index into the follower's frame list |
+| `$0628` | `strawberry_saved_nt` | [2] PickStrawberryCell: nt_cursor saved before erasing the strawberry |
+| `$062A` | `hourglass_saved_nt` | [2] AnimateHourglass: nt_cursor saved around the redraw |
+| `$062C` | `hourglass_frame` | HUD hourglass frame 0-6 (HourglassTiles) |
+| `$062D` | `hourglass_redraw` | 1 = redraw the hourglass |
+| `$062F` | `hud_digits` | [2] ones, tens of the number DrawStrawberryCount / UpdateCountdown is drawing |
+| `$0631` | `time_left` | HUD countdown in seconds (60 at start) |
+| `$0632` | `strawberries` | per-minigame score shown in the HUD |
+| `$0633` | `strawberries_redraw` | 1 = redraw the counter |
+| `$0634` | `step_active` | 1 while a map step is running (set by StepWalker, cleared by EndStep); CheckTargetCell skips the lookup |
+| `$0635` | `hourglass_ticks` | frames since the last hourglass frame (incremented by the frame loops; 9 per frame) |
+| `$0636` | `time_redraw` | 1 = redraw the timer digits |
+| `$0638` | `counter_saved_nt` | [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in snap_x/snap_y ($063A/$063B)) |
+| `$063A` | `snap_x` | RunnerSnapToCell: x & ~7 |
+| `$063B` | `snap_y` | RunnerSnapToCell: y & ~7 (floor snapping) |
+| `$063D` | `walk_extra_timer` | [2] frame counter for the extra 1-pixel step |
+| `$063F` | `walk_extra_interval` | 5: one extra pixel every N frames while walking |
+| `$0640` | `walk_speed_off` | never set (0); 1 would skip the walk_speed part of each map step |
+| `$0641` | `monkey_dir` | [3] maze monkey direction: 0 right, 1 left |
+| `$0644` | `monkey_x` | [3] maze monkey x (start $C8,$18,$78) |
+| `$0647` | `monkey_y` | [3] maze monkey y (fixed rows $60,$80,$C0) |
+| `$064A` | `mg_scratch_lo` | scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys) |
+| `$064B` | `mg_scratch_hi` | scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys) |
+| `$064C` | `monkey_anim_timer` | frames until the next monkey animation frame |
+| `$064D` | `monkey_anim_frame` | monkey animation frame 0-3 |
+| `$064E` | `monkey_dir_tmp` | MazeMoveMonkeys: direction of the monkey being moved |
+| `$064F` | `monkey_limit_index` | [3] 0 = heading for the right limit, 1 = for the left limit (MonkeyPatrolLimits) |
+| `$0652` | `monkey_tick` | [3] frames since the monkey last moved |
+| `$0655` | `hitbox_a_left` | player hitbox (SetPlayerHitbox / RunnerPlayerHitbox) |
+| `$0656` | `hitbox_a_right` |  |
+| `$0657` | `hitbox_a_top` |  |
+| `$0658` | `hitbox_a_bottom` |  |
+| `$0659` | `hitbox_b_left` | enemy / item hitbox (SetEnemyHitbox / RunnerMonkeyHitbox / RunnerBananaHitbox) |
+| `$065A` | `hitbox_b_right` |  |
+| `$065B` | `hitbox_b_top` |  |
+| `$065C` | `hitbox_b_bottom` |  |
+| `$065D` | `player_hit_x` | SetPlayerHitbox input x |
+| `$065E` | `player_hit_y` | SetPlayerHitbox input y |
+| `$065F` | `enemy_hit_x` | SetEnemyHitbox input x |
+| `$0660` | `enemy_hit_y` | SetEnemyHitbox input y |
+| `$0661` | `scene_seconds` | seconds counted by TickSeconds |
+| `$0662` | `scene_done` | 1 = leave the current scene loop |
+| `$0663` | `scene_frames` | frames within the current second |
+| `$0664` | `input_frozen` | 1 = ignore the d-pad (entering a house, end of game) |
+| `$0665` | `entering_location` | 1 = player stepped on a house cell |
+| `$0666` | `step_pixels` | pixel size of one move step (16 on the map) |
+| `$0668` | `shape_x` | x of the shape carried above the penguin |
+| `$0669` | `shape_y` | y of the carried shape (jumps with the penguin) |
+| `$066B` | `dpad_lock` | 1 = Left/Right walking ignored (airborne); cleared on landing |
+| `$066F` | `window_index` | shape game window 0-4 under the penguin (GetWindowIndex) |
+| `$0670` | `shape_carried` | 1 = draw the carried shape |
+| `$0671` | `shape_fetch` | 1 = take the next shape when back at the door |
+| `$0672` | `rect_cols` | DrawTileRect: blocks across |
+| `$0673` | `rect_rows` | DrawTileRect: blocks down (rows of blocks are $40 bytes = 2 tile rows apart) |
+| `$0674` | `shape_order_pos` | 0-4: position in the permutation of the carried shape |
+| `$0675` | `shape_perm` | 0-15: permutation chosen at entry (game_rng & $0F) |
+| `$0676` | `hit_result` | shapes: 1 = stunned (wrong window); bells: 1 = right bell picked, 2 = wrong bell |
+| `$0678` | `unused_0678` | set to 1 by RunRunnerGame and RunShapesGame, never read |
+| `$067A` | `scene_wait_seconds` | seconds TickSeconds counts to |
+| `$067B` | `janken_hand` | [2] hand of player / opponent: 0 rock, 1 paper, 2 scissors (opponent 3 = scissors) |
+| `$067D` | `janken_phase` | 0 waiting, 1 hands shown, 2 result animation |
+| `$067E` | `round_point` | [2] janken: 1 = player / opponent won the round; bells ($067E only): 1 found, 2 failed |
+| `$0680` | `janken_round_busy` | 1 = a round is being resolved (the 3-second timer is stopped) |
+| `$0681` | `janken_hands_redraw` | 1 = draw both hands on the boards |
+| `$0682` | `result_pending` | janken: judge the hands; bells: resolve the pick |
+| `$0683` | `janken_round_done` | result animation over: add the point after 1 s |
+| `$0684` | `janken_player_score` | points of the player (5 wins) |
+| `$0685` | `janken_cpu_score` | points of the opponent (5 loses) |
+| `$0686` | `janken_score_redraw` | 1 = add a strawberry to the winner's row |
+| `$0687` | `swap_bell_x` | [2] x of the two bells being swapped (moved as walkers); start of the block cleared by BellsResetRound |
+| `$0689` | `swap_bell_y` | [2] y of the two bells being swapped |
+| `$068B` | `swap_bells` | [2] indices 0-7 of the swapped pair (from RandomMod8) |
+| `$068D` | `walk_speed` | pixels per frame while walking |
+| `$068F` | `swap_type` | 1-8: relative position of the pair (selects the BellsSwapTypeN path) |
+| `$0690` | `swap_leg` | leg 1-3 of the swap path (EndStep advances it); 4 = swap done |
+| `$0691` | `bells_new_pair` | 1 = BellsHideFriend picks a new pair this frame |
+| `$0692` | `unused_0692` | written 0 by every swap handler, never read |
+| `$0693` | `penguin_launched` | 1 = the penguin has been sent in this round |
+| `$0694` | `swap_count` | swaps done this round (EndStep; 5 per round) |
+| `$0695` | `penguin_hop` | 1 = penguin stopped flying (drawn as metasprite 4, hopping in / out) |
+| `$0696` | `jump_speed_init` | upward speed at the start of a jump (5) |
+| `$0697` | `jump_floor_y` | y at which a jump lands ($B6 in the shape game) |
+| `$0698` | `delivery_check` | 1 = UpdateJump calls CheckShapeDelivery while falling (shape game only) |
+| `$0699` | `swap_request` | 1 = BellsStartSwap starts the next swap |
+| `$069A` | `swap_done` | 1 = the current swap has finished |
+| `$069B` | `swapping` | 1 = bells are being swapped |
+| `$069C` | `penguin_enter` | 1 = the penguin may fly in (start of a round) |
+| `$069D` | `hiding_bell` | 0-7: bell the penguin is under |
+| `$069E` | `cursor_bell` | 0-7: bell under the cursor |
+| `$069F` | `cursor_x` | cursor x (BellCursorX) |
+| `$06A0` | `cursor_y` | cursor y (BellCursorY) |
+| `$06A1` | `bells_choosing` | 1 = choosing phase: cursor active, A picks |
+| `$06A2` | `pick_anim` | 1 = the picked bell is animating |
+| `$06A3` | `bell_misses` | wrong picks this round (3 = reveal; set to 4 after it) |
+| `$06A4` | `bell_rounds_won` | rounds won (copied to strawberries; 3 wins) |
+| `$06A5` | `penguin_hidden` | 1 = do not draw the penguin (it is under a bell) |
+| `$06A6` | `bell_rounds_failed` | rounds failed (3 loses) |
+| `$06A7` | `miss_fx` | 1 = show the effect above an empty bell (BellsMissFxFrames) |
+| `$06A8` | `bell_reveal` | 1 = showing the right bell after the 3rd miss |
+| `$06A9` | `swap_x0` | start x of swap bell 0 |
+| `$06AA` | `swap_y0` | start y of swap bell 0 |
+| `$06AB` | `coll_class` | [2] collision class at the walker's foot: 0 air, 1 floor, 2 wall, 3 slope /, 4 slope \ |
+| `$06AE` | `move_left` | [2] walker moves left (probe at x-2; CollFloor -3 px) |
+| `$06AF` | `monkey_move_left` | move_left of the monkey (forced to 1 by RunnerFrame, 0 for the hopper) |
+| `$06B0` | `move_right` | [2] walker moves right (CollFloor +1 px) |
+| `$06B2` | `probe_try` | RunnerProbeGround attempt 0-2 |
+| `$06B4` | `monkey_type` | 0 none, 1 walker, 2 hopper |
+| `$06B6` | `penguin_out` | 1 = penguin out of its bell (picks ignored until the next round) |
+| `$06B7` | `end_walk` | 1 = course finished, auto-walk; bananas stop moving |
+| `$06B8` | `blocked_left` | player held at x = $0C: Left ignored |
+| `$06B9` | `blocked_right` | player held at x = $F0: Right ignored |
+| `$06BA` | `jump_from_pad` | 1 = airborne after an A jump: floors only catch at fall speed >= 4 |
+| `$06BB` | `volcano_walk` | 1 = auto-walk up to the volcano |
+| `$06BC` | `volcano_open` | 1 = pond crossing drawn, path to volcano open |
+| `$06BD` | `all_cleared` | 1 = all five locations cleared (this frame) |
+| `$06BF` | `victory` | 1 = VICTORY sprite shown, game restarts after 3 s |
+| `$06C0` | `player_hidden` | 1 = fell into the water, player not drawn |
+| `$06C1` | `jump_face_left` | 1 = Left held in the air this frame: pose $61 instead of $60 |
+| `$06C3` | `banana_slot` | next banana slot 0-3 (wraps); also the loop index of RunnerDrawBananas |
+| `$06C4` | `banana_active` | [4] 1 = banana slot in use |
+| `$06C9` | `banana_x` | [4] screen x |
+| `$06CE` | `banana_y` | [4] screen y |
+| `$06D3` | `second_ticks` | 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte |
+| `$06D5` | `jump_falling` | [2] 0 rising, 1 falling |
+| `$06D6` | `monkey_falling` | jump_falling of the monkey |
+| `$06D7` | `unused_06D7` | set to 1 at game start, never read |
+| `$06D8` | `a_lock` | 1 = A ignored (airborne); cleared on floor |
+| `$06DA` | `stage_won` | 1 = current minigame won |
+| `$06DB` | `stage_lost` | 1 = current minigame lost (location is not marked cleared) |
+| `$06DC` | `location_id` | 0-4: location being entered (also loop index on the map) |
+| `$06DD` | `rect_src` | [2] DrawTileRect/QueueTileRect source: offset into the screen's nametable data ($04xx = hidden nametable) |
+| `$06DF` | `rect_w` | DrawTileRect/QueueTileRect block width in tiles |
+| `$06E0` | `rect_h` | block height in tiles |
+| `$06E1` | `nt_cursor` | [2] destination nametable offset (map/maze: the player's square, kept up to date by EndStep) |
+| `$06E3` | `monkey_active` | 1 = a monkey is on screen |
+| `$06E5` | `jump_velocity` | [2] vertical speed in px/frame (rising 5..1, falling 1..6) |
+| `$06E6` | `monkey_jump_velocity` | jump_velocity of the monkey |
+| `$06E7` | `player_anim_len` | frames in the player's walk cycle (4 up/down, 3 left/right) |
+| `$06E8` | `follower_anim_len` | same for the follower; the runner reuses it as the monkey's frame delay (10 / 4) |
+| `$06E9` | `walker_moving` | [2] 1 = walker is stepping |
+| `$06EA` | `walker1_moving` | walker_moving of walker 1 |
+| `$06EB` | `walker_target_px` | [2] pixel coordinate the current step ends at |
+| `$06EC` | `walker1_target_px` | walker_target_px of walker 1 (follower) |
+| `$06ED` | `walker_dir` | [2] 0 none, 1 up, 2 down, 3 left, 4 right |
+| `$06EE` | `walker1_dir` | walker_dir of walker 1 |
+| `$06F0` | `player_facing` | 0 up, 1 down, 2 left, 3 right: selects the PlayerAnimTable list |
+| `$06F1` | `follower_facing` | same for the follower (FollowerAnimTable) |
+| `$06F2` | `target_cell_code` | [2] map_grid code of the target cell (CheckTargetCell dispatch index) |
+| `$06F4` | `player_cell` | [2] grid cell (row*16+col) of player / follower |
+| `$06F5` | `walker1_cell` | player_cell of walker 1 (follower) |
+| `$06F7` | `target_cell` | [2] grid cell the walker is stepping to |
+| `$06F9` | `walker_x` | [2] x of player ($06F9) and follower ($06FA) |
+| `$06FA` | `walker1_x` | x of walker 1: follower on the map, monkey in the runner |
+| `$06FB` | `walker_y` | [2] y of player ($06FB) and follower ($06FC) |
+| `$06FC` | `walker1_y` | y of walker 1 |
+| `$06FD` | `map_grid_size` | bytes copied by LoadMapGrid ($E0) |
+| `$06FE` | `map_index` | selects grid copy in MapGridTable/MazeGridTable; always 0 |
+| `$06FF` | `water_anim_timer` | frames until the next map colour swap (32) |
 <!-- /ramtable -->
 
 ## `$0700-$07FF`
@@ -432,31 +432,31 @@ tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game
 ### Work RAM variables (from the symbol files)
 
 <!-- ramtable:6000-7FFF -->
-| Address | Name | Meaning | Defined in |
-|---|---|---|---|
-| `$6000` | `window_shapes` | [5] shape id per window (shape game) | `gameflow.sym` |
-| `$6020` | `obj_y` | [8] world y, low byte (dead object system) | `engine.sym` |
-| `$6028` | `obj_y_hi` | [8] world y, high byte | `engine.sym` |
-| `$6038` | `obj_x` | [8] world x, low byte | `engine.sym` |
-| `$6040` | `obj_x_hi` | [8] world x, high byte | `engine.sym` |
-| `$6048` | `obj_screen_y` | [8] screen y (world y - camera) | `engine.sym` |
-| `$6050` | `obj_screen_x` | [8] screen x | `engine.sym` |
-| `$6058` | `obj_msprite` | [8] metasprite id ($FF = none) | `engine.sym` |
-| `$6060` | `saved_result` | [2] stage_won/stage_lost kept across InitMapVars | `gameflow.sym` |
-| `$60B8` | `obj_flags` | [8] bits 7-6: object active | `engine.sym` |
-| `$60C8` | `obj_flags2` | [8] bit 7: screen-fixed (no camera subtraction) | `engine.sym` |
-| `$60E8` | `obj_reload` | [8] bit 7: load CHR/palettes/header data from the metasprite header | `engine.sym` |
-| `$6130` | `obj_hdr0A` | [8] metasprite header byte $0A (with $0B-$11: hitbox-like data, graphics_data.md §5) | `engine.sym` |
-| `$6138` | `obj_hdr0B` | [8] metasprite header byte $0B | `engine.sym` |
-| `$6140` | `obj_hdr0C` | [8] metasprite header byte $0C | `engine.sym` |
-| `$6148` | `obj_hdr0D` | [8] metasprite header byte $0D | `engine.sym` |
-| `$6158` | `obj_bank` | [8] PRG bank holding the object's metasprite data | `engine.sym` |
-| `$6160` | `obj_chr` | [8] CHR page / msprite_chr for the object | `engine.sym` |
-| `$61D0` | `obj_hdr0E` | [8] metasprite header byte $0E | `engine.sym` |
-| `$61D8` | `obj_hdr0F` | [8] metasprite header byte $0F | `engine.sym` |
-| `$61E0` | `obj_hdr10` | [8] metasprite header byte $10 | `engine.sym` |
-| `$61E8` | `obj_hdr11` | [8] metasprite header byte $11 | `engine.sym` |
-| `$6500` | `map_grid` | 16x14 cell codes of the island (or maze), row-major | `gameflow.sym` |
-| `$6B00` | `map_grid_backup` | copy of map_grid while a minigame runs | `gameflow.sym` |
-| `$6C00` | `map_state_backup` | copy of $06DC-$06FE while a minigame runs | `gameflow.sym` |
+| Address | Name | Meaning |
+|---|---|---|
+| `$6000` | `window_shapes` | [5] shape id per window (shape game) |
+| `$6020` | `obj_y` | [8] world y, low byte (dead object system) |
+| `$6028` | `obj_y_hi` | [8] world y, high byte |
+| `$6038` | `obj_x` | [8] world x, low byte |
+| `$6040` | `obj_x_hi` | [8] world x, high byte |
+| `$6048` | `obj_screen_y` | [8] screen y (world y - camera) |
+| `$6050` | `obj_screen_x` | [8] screen x |
+| `$6058` | `obj_msprite` | [8] metasprite id ($FF = none) |
+| `$6060` | `saved_result` | [2] stage_won/stage_lost kept across InitMapVars |
+| `$60B8` | `obj_flags` | [8] bits 7-6: object active |
+| `$60C8` | `obj_flags2` | [8] bit 7: screen-fixed (no camera subtraction) |
+| `$60E8` | `obj_reload` | [8] bit 7: load CHR/palettes/header data from the metasprite header |
+| `$6130` | `obj_hdr0A` | [8] metasprite header byte $0A (with $0B-$11: hitbox-like data, graphics_data.md §5) |
+| `$6138` | `obj_hdr0B` | [8] metasprite header byte $0B |
+| `$6140` | `obj_hdr0C` | [8] metasprite header byte $0C |
+| `$6148` | `obj_hdr0D` | [8] metasprite header byte $0D |
+| `$6158` | `obj_bank` | [8] PRG bank holding the object's metasprite data |
+| `$6160` | `obj_chr` | [8] CHR page / msprite_chr for the object |
+| `$61D0` | `obj_hdr0E` | [8] metasprite header byte $0E |
+| `$61D8` | `obj_hdr0F` | [8] metasprite header byte $0F |
+| `$61E0` | `obj_hdr10` | [8] metasprite header byte $10 |
+| `$61E8` | `obj_hdr11` | [8] metasprite header byte $11 |
+| `$6500` | `map_grid` | 16x14 cell codes of the island (or maze), row-major |
+| `$6B00` | `map_grid_backup` | copy of map_grid while a minigame runs |
+| `$6C00` | `map_state_backup` | copy of $06DC-$06FE while a minigame runs |
 <!-- /ramtable -->

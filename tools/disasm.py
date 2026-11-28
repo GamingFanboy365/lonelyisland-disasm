@@ -728,7 +728,11 @@ def main():
     ap.add_argument('--rom', default=default_rom_path())
     ap.add_argument('--cdl', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cdl', 'coverage'))
     ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
+    ap.add_argument('--force', action='store_true', help='overwrite a frozen (hand-maintained) src/')
     a = ap.parse_args()
+    if os.path.exists(os.path.join(a.out, 'FROZEN')) and not a.force:
+        raise SystemExit(f'{a.out} is hand-maintained (see {a.out}/FROZEN); regenerate into another '
+                         'directory with --out to compare, or pass --force to overwrite your edits')
     header, prg = load_rom(a.rom)
     cdl = open(a.cdl + '.cdl', 'rb').read()
     idx = open(a.cdl + '.idx').read().splitlines()
@@ -746,7 +750,7 @@ def main():
             f.write(f'{nm:<16} = ${addr:04X}\n')
 
     with open(os.path.join(a.out, 'ram.inc'), 'w') as f:
-        f.write('; RAM variables (from data/symbols/*.sym).  See docs/RAM.md.\n\n')
+        f.write('; RAM variables.  See docs/RAM.md.\n\n')
         for addr, nm in sorted(r.ram_sym.items()):
             c = r.sym_comment.get(('ram', addr))
             f.write(f'{nm:<24} = ${addr:04X}' + (f'  ; {c}' if c else '') + '\n')

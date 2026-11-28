@@ -37,6 +37,7 @@ raised the label percentage (and the disassembly score) without new knowledge._
 | 100% | 3 | Byte-identical rebuild from source (tools/build.py) |
 | 100% | 2 | Opcode descrambling; descrambled ROM verified frame-identical |
 | 100% | 1 | Trace-driven code/data separation tooling |
+| 100% | 1 | Every label and RAM address named; source frozen as hand-maintained |
 
 ## Documentation
 

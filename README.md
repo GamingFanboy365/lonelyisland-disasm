@@ -105,10 +105,11 @@ Apply a patch to a clean dump with:
 python3 tools/ips.py apply rom/Lonely_Island.nes build/lonely_island_descrambled.ips out.nes
 ```
 
-To regenerate the source after adding symbols or coverage:
+The source in `src/` is hand-maintained: edit it directly, then check and refresh the
+reports:
 
 ```bash
-python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py && python3 tools/ramdoc.py
+python3 tools/build.py && python3 tools/status.py && python3 tools/ramdoc.py
 ```
 
 ## Documentation
@@ -133,10 +134,10 @@ MediaWiki articles based on these documents are in [`wiki/`](wiki/) (game, techn
 ## Repository layout
 
 ```
-src/            generated ca65 source: bankNN.s, main.s, hardware.inc, ram.inc, linker config
-data/symbols/   names and comments for RAM and ROM locations (engine, graphics, sound, ...)
-data/           code-pointer tables and entry points declared by analysis, milestones,
-                the measured NES palette
+src/            ca65 source (hand-maintained): bankNN.s, main.s, hardware.inc, ram.inc, linker config
+data/symbols/   how names were assigned during the analysis (engine, graphics, sound, ...)
+data/           regions, code-pointer tables and entry points declared by analysis,
+                milestones, the measured NES palette
 cdl/            code/data log recorded from emulator traces (coverage.cdl + coverage.idx)
 tools/          disassembler, build, trace reducer, graphics renderer/converter, reports
 docs/           documentation (see above); docs/images holds screenshots and diagrams
@@ -155,9 +156,10 @@ emulator trace  ──►  code/data log  ──►  tools/disasm.py  ──► 
    from savestates inside each minigame) while a CPU trace streams into
    `tools/trace_cdl.c`, which records which bytes ran as code, which were read as data,
    and which ROM bank every access hit.
-2. `tools/disasm.py` turns that into source: traced code, plus code found by static
-   analysis and a careful linear sweep, plus declared tables and entry points; names come
-   from `data/symbols/`.
+2. `tools/disasm.py` turned that into source: traced code, plus code found by static
+   analysis and a careful linear sweep, plus declared regions, tables and entry points,
+   with names from `data/symbols/`.  Once every label and RAM address had a name, the
+   source was frozen and is now edited directly.
 3. `tools/build.py` assembles the plain 6502, re-scrambles every opcode it finds in the
    assembler listing, and checks the result against your dump.
 
@@ -196,11 +198,9 @@ Full list with evidence levels: [`docs/UNUSED.md`](docs/UNUSED.md).
 
 ## Contributing
 
-* Add names to `data/symbols/*.sym` (`ram $0030 name ; comment` or
-  `rom $1E191 Name ; comment`, with ROM offsets), regenerate, and make sure
-  `tools/build.py` still prints `OK`.
+* Edit `src/` directly (labels and comments in `bankNN.s`, RAM names in `ram.inc`) and
+  make sure `tools/build.py` still prints `OK`.
 * Write findings into `docs/`; mark guesses as guesses.
-* Never hand-edit `src/*.s` while it is generated.
 * Do not copy code or text from GPL emulator sources (see licensing below).
 
 ## Licensing and credits

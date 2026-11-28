@@ -1,4 +1,4 @@
-; RAM variables (from data/symbols/*.sym).  See docs/RAM.md.
+; RAM variables (authoritative list of RAM names).  See docs/RAM.md.
 
 ptr0                     = $0000  ; pointer lo; Mul8 multiplicand; MemFill fill byte; UploadNametable PPU address lo; ReadPadsRaw pad 1 raw
 ptr0_hi                  = $0001  ; pointer hi; Mul8 multiplier; UploadNametable PPU address hi; ReadPadsRaw pad 2 raw

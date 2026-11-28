@@ -9,11 +9,14 @@
                                                                                     build/lonely_island_descrambled.ips
 ```
 
-Nothing in `src/` is written by hand yet: it is regenerated from the ROM, the coverage
-log and the symbol files.  Analysis results are added as **symbols**
-(`data/symbols/*.sym`) and **documentation** (`docs/`), so regenerating never loses
-work.  When the disassembly is complete enough, `src/` will be frozen and edited
-directly (and `tools/disasm.py` retired).
+**`src/` is hand-maintained.**  It was produced by this pipeline — the ROM, the
+coverage log and the analysis files in `data/` (symbols, regions, code-pointer tables,
+entry points) — and then frozen (`src/FROZEN`).  Edit the source directly; the build
+still verifies that it assembles to your ROM byte for byte.  `tools/disasm.py` will not
+overwrite a frozen `src/`; it remains useful to regenerate into another directory and
+compare (`python3 tools/disasm.py --out /tmp/regen && diff -r src /tmp/regen`), e.g.
+after recording new coverage.  `data/symbols/` documents how the names were assigned;
+`src/ram.inc` and the labels in `src/*.s` are now the authoritative names.
 
 ## 1. Requirements
 
@@ -127,23 +130,23 @@ cmp a.txt b.txt
 | `tools/status.py` | `docs/STATUS.md` — completion percentages |
 | `tools/unused.py` | `docs/generated/unused_cpu.md` — orphan code, unreached code, padding, unread data |
 
-## 7. Adding knowledge
+## 7. Working on the source
 
 1. Read the code in `src/`, run experiments in the emulator.
-2. Add names to a `data/symbols/<topic>.sym` file.  Declare code-pointer tables the
-   trace only partly exercised in `data/code_pointers.txt` (so their unused entries'
-   targets are disassembled — and descrambled — too), unreferenced code in
-   `data/code_entries.txt`, and known data blocks in `data/regions.txt`:
-   ```
-   ram $0030 prg_bank_8000      ; current $8000 bank
-   rom $1E191 ApplyPrg8000      ; ROM offset = bank * $2000 + (CPU address - bank base)
-   ```
-   A RAM symbol can give its size at the start of its comment — `[8]`, `256-byte`,
-   `16-bit` (or `... ([2])` / `(16-bit)` at the end) — and accesses inside it are then
-   written as `name+offset` (e.g. `oam_buffer+4`, `game_rng+1`).
-3. `python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py && python3 tools/ramdoc.py`
-   (`ramdoc.py` regenerates the symbol tables in `docs/RAM.md`)
+2. Rename labels and add comments directly in `src/bankNN.s`; RAM names live in
+   `src/ram.inc`.  A rename must be applied to every reference (labels are global
+   across the banks, which are all assembled as one unit through `src/main.s`).
+3. Check: `python3 tools/build.py` (must print `OK: matches`), then
+   `python3 tools/status.py && python3 tools/ramdoc.py` to refresh `docs/STATUS.md`,
+   the README table and the RAM tables in `docs/RAM.md`.
 4. Write what you learned in `docs/`.
+
+How the generated source was shaped, for reference: a RAM symbol could give its size
+at the start of its comment (`[8]`, `256-byte`, `16-bit`, or `... ([2])` at the end), and
+accesses inside it were written as `name+offset` (`oam_buffer+4`, `game_rng+1`);
+code-pointer tables only partly exercised by the trace were declared in
+`data/code_pointers.txt`, unreferenced code in `data/code_entries.txt`, and known data
+blocks in `data/regions.txt`.
 
 ## 8. Licensing hygiene
 

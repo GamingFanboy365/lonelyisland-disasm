@@ -3,6 +3,7 @@
 disasm | 3 | 100 | Byte-identical rebuild from source (tools/build.py)
 disasm | 2 | 100 | Opcode descrambling; descrambled ROM verified frame-identical
 disasm | 1 | 100 | Trace-driven code/data separation tooling
+disasm | 1 | 100 | Every label and RAM address named; source frozen as hand-maintained
 docs | 2 | 100 | VT03 hardware reference (docs/VT03.md)
 docs | 2 | 100 | Engine and RAM map (docs/game/engine.md, docs/RAM.md)
 docs | 2 | 100 | Game flow and minigames (docs/game/gameflow.md)

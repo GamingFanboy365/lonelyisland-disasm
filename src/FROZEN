@@ -1,0 +1,8 @@
+This directory is hand-maintained source.
+
+It was produced by tools/disasm.py from the ROM, the emulator coverage log (cdl/)
+and the analysis files in data/ (symbols, regions, code pointers, entry points),
+then frozen on 2026-11-28.  Edit the .s/.inc files directly from now on.
+
+tools/disasm.py refuses to overwrite this directory.  To compare against a fresh
+generation:  python3 tools/disasm.py --out /tmp/regen   (then diff -r src /tmp/regen)
