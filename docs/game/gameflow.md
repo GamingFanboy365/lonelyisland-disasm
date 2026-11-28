@@ -122,9 +122,11 @@ loop once per frame until `scene_done` (`$0662`) = 1.
 
 ### Leaving a location (`RunnerExit`, `ShapesExit`, `JankenExit`, `MazeExit`, `BellsExit`)
 
-Every minigame ends through `CheckSceneEnd` (bank 11 `$BD5F`): once `stage_won`
-(`$06DA`) or `stage_lost` (`$06DB`) is set, it freezes input and waits `scene_wait_seconds`
-(2 s) before setting `scene_done`.  The exit code then:
+The four bank-11 minigames end through `CheckSceneEnd` (bank 11 `$BD5F`): once
+`stage_won` (`$06DA`) or `stage_lost` (`$06DB`) is set, it freezes input and waits
+(2 s after a loss; `scene_wait_seconds` after a win, normally 2) before setting
+`scene_done`.  The runner uses its own `RunnerCheckEnd` instead (3 s after a loss, 2 s
+after a win; see [runner.md](runner.md)).  The exit code then:
 
 1. copies `stage_won/stage_lost` to `$6060/$6061`,
 2. runs `InitMapVars` (clears `$0600-$06FF` again),
@@ -317,15 +319,16 @@ janken hands are erased.  `QueueTileRectAttr` (`$BC41`) also queues the attribut
   (`RunnerCheckLeftEdge`: at x ≤ `$0C` the game is lost only when a wall, collision
   class 2, is at the penguin's feet; otherwise x is clamped), falling into the water
   (y ≥ `$E0`, `RunnerCheckFall`; it requests sound `$16` and then `$13` in the same
-  frame, so only `$13` plays), or touching a monkey (`RunnerCheckMonkeyHit`).  Monkeys appear at fixed camera positions
-  (`RunnerSpawnMonkey`: camera page 2 and page 7 + `$60`), two behaviours
+  frame, so only `$13` plays), or touching a monkey (`RunnerCheckMonkeyHit`).
+  Monkeys appear at fixed camera positions (`RunnerSpawnMonkey`: camera page 2 and
+  page 7 + `$60`), two behaviours
   (`$06B4` = 1 or 2, handlers `$B6CA`/`$B73E`).
 * Bananas float at fixed camera positions (`RunnerSpawnBananas`, up to 4 at a time);
   touching one removes it with sound `$12`.  They do not count anything *(apparently
   decoration / leftover scoring)*.
 * **Win**: when the camera reaches page `$0B` (the scroll engine has stopped at the
-  map's right end, not because of runner code) the d-pad is ignored
-  and the penguin walks right by itself to x ≥ `$C8` → `stage_won`, sound `$13`.  The
+  map's right end, not because of runner code) the d-pad is ignored and the penguin
+  walks right by itself to x ≥ `$C8` → `stage_won`, sound `$13`.  The
   course is therefore about 11 screens (~47 s) long.
 * Details, RAM and collision rules: [runner.md](runner.md).
 
@@ -407,7 +410,7 @@ janken hands are erased.  `QueueTileRectAttr` (`$BC41`) also queues the attribut
 * **Lose** also when the 60-second timer runs out.
 
 ```
-maze grid (9 = strawberry, 8 = cage, 7 = goal square); rows 0-13, columns 0-15
+maze grid (9 = strawberry, 8 = cage, 7 = goal square); rows 0-11 (12-13 are empty)
    . . . . . . . . . . . . . . . .
    . 1 1 1 1 9 1 1 1 1 1 1 1 1 9 .
    . 1 . . . . . . . . . . . . 1 .
@@ -521,7 +524,12 @@ Winning (append to the matching `NAVn`):
 * **runner** (win at ~3180; found by a search over 40-frame input segments):
   `241-279:Right;241-248:A;281-319:Right;290-298:A;321-359:Right;330-338:A;361-399:Right;370-378:A;401-439:Right;430-438:A;721-759:Right;750-758:A;801-839:Right;830-838:A;881-919:Left;921-959:Right;940-948:A;1001-1039:Right;1030-1038:A;1100-1119:Right;1121-1159:Right;1140-1148:A;1161-1199:Right;1190-1198:A;1641-1679:Right;1670-1678:A;1681-1719:Right+A;1940-1959:Right;1980-1999:Right;2001-2039:Right;2010-2018:A;2041-2079:Right;2060-2068:A;2081-2119:Right+A;2121-2159:Right;2150-2158:A;2241-2279:Right;2270-2278:A;2281-2300:Right;2340-2359:Right;2361-2399:Right;2390-2398:A;2401-2439:Right+A;2620-2639:Right;2641-2679:Right;2660-2668:A;2761-2799:Right;2780-2788:A;2801-2839:Right+A;3041-3079:Right+A;3081-3119:Right;3110-3118:A`
 * **janken** (win at ~1840): `600:Up;760:Up;1040:Left;1310:Up;1580:Down`
-* **maze**: not recorded yet (the maze was won interactively during the analysis; a script is still to be written)
+* **maze** (win at 2404, back on the map with the smiling face at ~2530; recorded with a
+  small search that holds one direction until the target square or strawberry is
+  reached and retries with longer waits when a monkey is hit; it collects the bottom
+  strawberry first, goes round the outer ring, waits frames 1087-1631 at square `$BD`
+  for the bottom monkey, then does the inner part):
+  `440-498:Right;499-554:Left;555-698:Up;699-887:Right;928-1070:Down;1071-1086:Left;1632-1673:Left;1674-1701:Up;1702-1787:Left;1788-1789:Up;1790-1918:Right;2059-2144:Up;2145-2273:Left;2274-2302:Down;2303-2332:Right;2333-2360:Down;2361-2389:Right;2390-2404:Up`
 * **bells** (win at ~2050): `615:Right;621:Right;627:A;1172:A;1817:Right;1823:Right;1829:A`
 
 Because the games are deterministic, the win scripts only work with exactly these
