@@ -121,9 +121,9 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 10 | `$8C85-$8C8D` | 9 | `$14C85` | `SndEndNoise` |
 | 10 | `$8C9E-$8CAA` | 13 | `$14C9E` | `L10_8C9E` |
 | 10 | `$8CF7-$8D08` | 18 | `$14CF7` | `SndDrumSfx` |
-| 11 | `$A001-$A0FC` | 252 | `$16001` |  |
+| 11 | `$A001-$A0FC` | 252 | `$16001` | `ShapesFrameUpdate` |
 | 11 | `$A107-$A19D` | 151 | `$16107` | `L11_A107` |
-| 11 | `$A19F-$A8F7` | 1881 | `$1619F` | `L11_A19F` |
+| 11 | `$A19F-$A8F7` | 1881 | `$1619F` | `ShapesTakeNext` |
 | 11 | `$B29F-$B2DC` | 62 | `$1729F` |  |
 | 11 | `$B3A8-$B3AA` | 3 | `$173A8` |  |
 | 11 | `$B4BE-$B4CD` | 16 | `$174BE` | `L11_B4BE` |
@@ -147,7 +147,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 11 | `$BF56-$BF61` | 12 | `$17F56` |  |
 | 11 | `$BF6A-$BFA3` | 58 | `$17F6A` |  |
 | 14 | `$C5EE-$C5F0` | 3 | `$1C5EE` |  |
-| 14 | `$C6EE-$C6FB` | 14 | `$1C6EE` | `LC6EE` |
+| 14 | `$C6EE-$C6FB` | 14 | `$1C6EE` | `IslandMapExit` |
 | 14 | `$C7F0-$C7F7` | 8 | `$1C7F0` |  |
 | 14 | `$C800-$CA34` | 565 | `$1C800` |  |
 | 14 | `$CB19-$CB20` | 8 | `$1CB19` |  |
@@ -157,11 +157,11 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 14 | `$CB77-$CB79` | 3 | `$1CB77` |  |
 | 14 | `$CCE1-$CCE8` | 8 | `$1CCE1` |  |
 | 14 | `$CD0A-$CD2F` | 38 | `$1CD0A` |  |
-| 14 | `$D046-$D048` | 3 | `$1D046` | `LD046` |
+| 14 | `$D046-$D048` | 3 | `$1D046` | `CellEmpty` |
 | 14 | `$D054-$D072` | 31 | `$1D054` | `LD054` |
-| 14 | `$D0A4-$D0C0` | 29 | `$1D0A4` | `LD0A4` |
-| 14 | `$D0DE-$D0FA` | 29 | `$1D0DE` | `LD0DE` |
-| 14 | `$D135-$D137` | 3 | `$1D135` | `LD135` |
+| 14 | `$D0A4-$D0C0` | 29 | `$1D0A4` | `CellShapesHouse` |
+| 14 | `$D0DE-$D0FA` | 29 | `$1D0DE` | `CellJankenHouse` |
+| 14 | `$D135-$D137` | 3 | `$1D135` | `CellVolcano` |
 | 14 | `$D4B0-$D4B8` | 9 | `$1D4B0` |  |
 | 15 | `$E001-$E027` | 39 | `$1E001` | `SoftStackInit` |
 | 15 | `$E039-$E06C` | 52 | `$1E039` | `MemCopy` |

@@ -262,42 +262,42 @@
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 L06_B000:
-	ldy $0606
+	ldy loop_index
 	lda $06AE,y
 	beq L06_B014
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$02
-	sta $0620,y
+	sta walker_x_tmp,y
 	jmp L06_B01D
 L06_B014:
-	lda $06F9,y
+	lda walker_x,y
 	clc
 	adc #$01
-	sta $0620,y
+	sta walker_x_tmp,y
 L06_B01D:
-	lda $06FB,y
-	sta $0622,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	lda cam_y
 	clc
-	adc $0622,y
+	adc walker_y_tmp,y
 	sta $12
 	lda #$00
 	sta $13
-	ldy $0606
+	ldy loop_index
 	lda cam_x
 	clc
-	adc $0620,y
+	adc walker_x_tmp,y
 	sta $14
 	lda $8F
 	adc #$00
 	sta $15
 	jsr GetMapAttrAt
-	ldy $0606
+	ldy loop_index
 	sta $06AB,y
 	rts
 L06_B04A:
-	ldy $0606
+	ldy loop_index
 	lda $061A,y
 	cmp #$01
 	bne L06_B06A
@@ -306,12 +306,12 @@ L06_B04A:
 	bne L06_B0C2
 	lda $06BA
 	beq L06_B06A
-	ldy $0606
+	ldy loop_index
 	lda $06E5,y
 	cmp #$04
 	bcc L06_B0C2
 L06_B06A:
-	ldy $0606
+	ldy loop_index
 	lda $06AB,y
 	jsr JumpTableDispatch
 	.word L06_B0C3
@@ -320,11 +320,11 @@ L06_B06A:
 	.word L06_B1DE
 	.word L06_B27B
 L06_B07D:
-	ldy $0606
+	ldy loop_index
 	lda $06AB,y
 	cmp #$00
 	beq L06_B0C2
-	ldy $0606
+	ldy loop_index
 	lda $061A,y
 	cmp #$01
 	bne L06_B0C2
@@ -337,7 +337,7 @@ L06_B07D:
 	sta $06D8
 	sta $06E5,y
 	sta $0604,y
-	lda $0606
+	lda loop_index
 	bne L06_B0C2
 	lda #$00
 	sta $06AE,y
@@ -349,17 +349,17 @@ L06_B07D:
 L06_B0C2:
 	rts
 L06_B0C3:
-	ldy $0606
+	ldy loop_index
 	lda $061A,y
 	cmp #$01
 	bne L06_B0D0
 	jmp L06_B0F0
 L06_B0D0:
-	ldy $0606
+	ldy loop_index
 	lda $061A,y
 	cmp #$01
 	beq L06_B0F0
-	ldy $0606
+	ldy loop_index
 	lda #$01
 	sta $061A,y
 	lda #$01
@@ -372,65 +372,65 @@ L06_B0F0:
 	sta $06D8
 	jmp L06_B07D
 L06_B0F8:
-	lda $0606
+	lda loop_index
 	beq L06_B100
 	jmp L06_B180
 L06_B100:
-	ldy $0606
+	ldy loop_index
 	lda $06AE,y
 	beq L06_B119
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$03
-	sta $06F9,y
+	sta walker_x,y
 	lda #$00
 	sta $06AE,y
 	jmp L06_B12F
 L06_B119:
-	ldy $0606
+	ldy loop_index
 	lda $06B0,y
 	beq L06_B12F
-	lda $06F9,y
+	lda walker_x,y
 	clc
 	adc #$01
-	sta $06F9,y
+	sta walker_x,y
 	lda #$00
 	sta $06B0,y
 L06_B12F:
 	lda #$00
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 	sta $066B
 	lda #$00
 	sta $06D8
-	lda $0606
+	lda loop_index
 	bne L06_B180
 	lda #$00
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	jsr L06_BED3
 	lda $063B
-	sta $06FB,y
-	lda $06FB,y
+	sta walker_y,y
+	lda walker_y,y
 	sta $0608
 	lda $06AB
 	sta $0609
-	lda $06FB,y
+	lda walker_y,y
 	sec
 	sbc #$08
-	sta $06FB,y
+	sta walker_y,y
 	jsr L06_B000
 	lda $06AB
 	cmp #$01
 	beq L06_B180
 	lda $0608
-	sta $06FB,y
+	sta walker_y,y
 	lda $0609
 	sta $06AB
 L06_B180:
 	jmp L06_B07D
 L06_B183:
-	lda $0606
+	lda loop_index
 	beq L06_B19E
 	lda #$01
 	sta $061B
@@ -441,29 +441,29 @@ L06_B183:
 	sta $06E6
 	jmp L06_B1CE
 L06_B19E:
-	ldy $0606
-	lda $06F9,y
+	ldy loop_index
+	lda walker_x,y
 	sec
 	sbc #$01
-	sta $06F9,y
-	ldy $0606
+	sta walker_x,y
+	ldy loop_index
 	lda $06AE,y
 	beq L06_B1CE
-	lda $06F9,y
+	lda walker_x,y
 	cmp $0C
 	beq L06_B1C9
-	lda $06F9,y
+	lda walker_x,y
 	cmp $0C
 	bcc L06_B1C9
-	lda $06F9,y
+	lda walker_x,y
 	clc
 	adc #$01
-	sta $06F9,y
+	sta walker_x,y
 L06_B1C9:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta $06AE,y
 L06_B1CE:
-	ldy $0606
+	ldy loop_index
 	lda $06B0,y
 	beq L06_B1DB
 	lda #$00
@@ -475,7 +475,7 @@ L06_B1DE:  ; (not seen executing; reached by static analysis)
 	cmp #$01
 	bne L06_B22B
 	jsr L06_BED3
-	lda $0620,y
+	lda walker_x_tmp,y
 	sec
 	sbc $063A
 	sta $0602
@@ -483,12 +483,12 @@ L06_B1DE:  ; (not seen executing; reached by static analysis)
 	cmp #$04
 	bcc L06_B21E
 	lda $063B
-	cmp $0622
+	cmp walker_y_tmp
 	bne L06_B20E
 	lda $063B
 	sec
 	sbc $0602
-	sta $0622
+	sta walker_y_tmp
 	jmp L06_B22B
 L06_B20E:  ; (not seen executing; reached by static analysis)
 	lda $063B
@@ -496,7 +496,7 @@ L06_B20E:  ; (not seen executing; reached by static analysis)
 	sbc #$08
 	clc
 	adc $0602
-	sta $0622,y
+	sta walker_y_tmp,y
 	jmp L06_B22B
 L06_B21E:  ; (not seen executing; reached by static analysis)
 	lda $063B
@@ -504,39 +504,39 @@ L06_B21E:  ; (not seen executing; reached by static analysis)
 	adc #$08
 	sec
 	sbc $0602
-	sta $0622,y
+	sta walker_y_tmp,y
 L06_B22B:  ; (not seen executing; reached by static analysis)
-	ldy $0606
-	lda $06FB,y
+	ldy loop_index
+	lda walker_y,y
 	sec
 	sbc #$01
-	sta $06FB,y
-	ldy $0606
+	sta walker_y,y
+	ldy loop_index
 	lda $06AE,y
 	beq L06_B259
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$03
-	sta $06F9,y
-	lda $06FB,y
+	sta walker_x,y
+	lda walker_y,y
 	clc
 	adc #$03
-	sta $06FB,y
+	sta walker_y,y
 	lda #$00
 	sta $06AE,y
 	jmp L06_B278
 L06_B259:  ; (not seen executing; reached by static analysis)
-	ldy $0606
+	ldy loop_index
 	lda $06B0,y
 	beq L06_B278
-	lda $06FB,y
+	lda walker_y,y
 	sec
 	sbc #$01
-	sta $06FB,y
-	lda $06F9,y
+	sta walker_y,y
+	lda walker_x,y
 	clc
 	adc #$01
-	sta $06F9,y
+	sta walker_x,y
 	lda #$00
 	sta $06B0,y
 L06_B278:  ; (not seen executing; reached by static analysis)
@@ -546,7 +546,7 @@ L06_B27B:  ; (not seen executing; reached by static analysis)
 	cmp #$01
 	bne L06_B2C5
 	jsr L06_BED3
-	lda $0620,y
+	lda walker_x_tmp,y
 	sec
 	sbc $063A
 	sta $0602
@@ -554,64 +554,65 @@ L06_B27B:  ; (not seen executing; reached by static analysis)
 	cmp #$04
 	bcs L06_B2BB
 	lda $063B
-	cmp $0622,y
+	cmp walker_y_tmp,y
 	beq L06_B2AE
 	lda $063B
 	clc
 	adc #$08
 	sec
 	sbc $0602
-	sta $0622,y
+	sta walker_y_tmp,y
 	jmp L06_B2B8
 L06_B2AE:  ; (not seen executing; reached by static analysis)
 	lda $063B
 	sec
 	sbc $0602
-	sta $0622,y
+	sta walker_y_tmp,y
 L06_B2B8:  ; (not seen executing; reached by static analysis)
 	jmp L06_B2C5
 L06_B2BB:  ; (not seen executing; reached by static analysis)
 	lda $063B
 	clc
 	adc $0602
-	sta $0622,y
+	sta walker_y_tmp,y
 L06_B2C5:  ; (not seen executing; reached by static analysis)
-	ldy $0606
-	lda $06FB,y
+	ldy loop_index
+	lda walker_y,y
 	clc
 	adc #$01
-	sta $06FB,y
-	ldy $0606
+	sta walker_y,y
+	ldy loop_index
 	lda $06AE,y
 	beq L06_B2F3
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$03
-	sta $06F9,y
-	lda $06FB,y
+	sta walker_x,y
+	lda walker_y,y
 	sec
 	sbc #$03
-	sta $06FB,y
+	sta walker_y,y
 	lda #$00
 	sta $06AE,y
 	jmp L06_B312
 L06_B2F3:  ; (not seen executing; reached by static analysis)
-	ldy $0606
+	ldy loop_index
 	lda $06B0,y
 	beq L06_B312
-	lda $06FB,y
+	lda walker_y,y
 	clc
 	adc #$01
-	sta $06FB,y
-	lda $06F9,y
+	sta walker_y,y
+	lda walker_x,y
 	clc
 	adc #$01
-	sta $06F9,y
+	sta walker_x,y
 	lda #$00
 	sta $06B0,y
 L06_B312:  ; (not seen executing; reached by static analysis)
 	jmp L06_B07D
-L06_B315:
+; Left/Right walk
+RunnerReadDpad:
 	lda $8F
 	cmp #$0B
 	bcc L06_B31E
@@ -650,17 +651,17 @@ L06_B35F:
 	rts
 L06_B360:
 	lda $5002
-	lda $0606
+	lda loop_index
 	pha
 	lda #$00
-	sta $0606
+	sta loop_index
 L06_B36C:
 	lda $06B2
 	cmp #$03
 	bcs L06_B388
 	jsr L06_B392
 	jsr L06_B000
-	ldy $0606
+	ldy loop_index
 	lda $06AB,y
 	bne L06_B388
 	clc
@@ -670,52 +671,52 @@ L06_B388:
 	lda #$00
 	sta $06B2
 	pla
-	sta $0606
+	sta loop_index
 	rts
 L06_B392:
 	lda $06B2
 	cmp #$00
 	bne L06_B3A8
-	ldy $0606
-	lda $0622,y
+	ldy loop_index
+	lda walker_y_tmp,y
 	sec
 	sbc #$08
-	sta $0622,y
+	sta walker_y_tmp,y
 	jmp L06_B3CE
 L06_B3A8:
 	lda $06B2
 	cmp #$01
 	bne L06_B3BB
-	ldy $0606
-	lda $0622,y
-	sta $0622,y
+	ldy loop_index
+	lda walker_y_tmp,y
+	sta walker_y_tmp,y
 	jmp L06_B3CE
 L06_B3BB:
 	lda $06B2
 	cmp #$02
 	bne L06_B3CE
-	ldy $0606
-	lda $0622,y
+	ldy loop_index
+	lda walker_y_tmp,y
 	clc
 	adc #$08
-	sta $0622,y
+	sta walker_y_tmp,y
 L06_B3CE:
 	rts
 L06_B3CF:
 	lda $8F
 	cmp #$0B
 	bcs L06_B424
-	ldy $0606
+	ldy loop_index
 	lda $061A,y
 	cmp #$01
 	beq L06_B424
-	lda $0606
+	lda loop_index
 	bne L06_B421
 	lda $06D8
 	cmp #$01
 	beq L06_B421
 	lda pad1_held
-	ldy $0606
+	ldy loop_index
 	and #$80
 	beq L06_B421
 	lda #$00
@@ -725,7 +726,7 @@ L06_B3CF:
 	sta $061A,y
 	lda $0696
 	sta $06E5,y
-	lda $0606
+	lda loop_index
 	bne L06_B424
 	lda #$00
 	sta $06B0
@@ -738,21 +739,21 @@ L06_B3CF:
 L06_B421:
 	jmp L06_B533
 L06_B424:
-	lda $0606
+	lda loop_index
 	beq L06_B435
-	lda $0620,y
+	lda walker_x_tmp,y
 	sec
 	sbc scroll_dx
-	sta $0620,y
+	sta walker_x_tmp,y
 	jmp L06_B491
 L06_B435:
 	lda pad1_held
 	and #$02
 	beq L06_B459
-	lda $0620
+	lda walker_x_tmp
 	sec
 	sbc scroll_dx
-	sta $0620
+	sta walker_x_tmp
 	lda #$01
 	sta $06AE
 	sta $06C1
@@ -765,12 +766,12 @@ L06_B459:
 	lda pad1_held
 	and #$01
 	beq L06_B485
-	ldy $0606
-	lda $0620,y
+	ldy loop_index
+	lda walker_x_tmp,y
 	clc
 	adc scroll_dx
-	sta $0620,y
-	lda $0606
+	sta walker_x_tmp,y
+	lda loop_index
 	bne L06_B491
 	lda #$00
 	sta $06AE
@@ -781,29 +782,29 @@ L06_B459:
 	sta $06F0
 	jmp L06_B491
 L06_B485:
-	ldy $0606
-	lda $0620,y
+	ldy loop_index
+	lda walker_x_tmp,y
 	clc
 	adc scroll_dx
-	sta $0620,y
+	sta walker_x_tmp,y
 L06_B491:
-	ldy $0606
-	lda $0620,y
+	ldy loop_index
+	lda walker_x_tmp,y
 	sec
 	sbc scroll_dx
-	sta $0620,y
-	ldy $0606
+	sta walker_x_tmp,y
+	ldy loop_index
 	lda $06D5,y
 	cmp #$00
 	bne L06_B4F8
-	ldy $0606
-	lda $0622,y
+	ldy loop_index
+	lda walker_y_tmp,y
 	sec
 	sbc $06E5,y
-	sta $0622,y
+	sta walker_y_tmp,y
 	lda $06E5,y
 	beq L06_B4E3
-	ldy $0606
+	ldy loop_index
 	lda $0604,y
 	clc
 	adc #$01
@@ -811,7 +812,7 @@ L06_B491:
 	lda $0604,y
 	cmp #$04
 	bcc L06_B4F5
-	ldy $0606
+	ldy loop_index
 	lda $06E5,y
 	sec
 	sbc #$01
@@ -821,7 +822,7 @@ L06_B491:
 	sta $0604,y
 	jmp L06_B4F5
 L06_B4E3:
-	ldy $0606
+	ldy loop_index
 	lda #$01
 	sta $06D5,y
 	lda #$00
@@ -831,12 +832,12 @@ L06_B4E3:
 L06_B4F5:
 	jmp L06_B533
 L06_B4F8:
-	ldy $0606
-	lda $0622,y
+	ldy loop_index
+	lda walker_y_tmp,y
 	clc
 	adc $06E5,y
-	sta $0622,y
-	ldy $0606
+	sta walker_y_tmp,y
+	ldy loop_index
 	lda $0604,y
 	clc
 	adc #$01
@@ -845,7 +846,7 @@ L06_B4F8:
 	cmp #$03
 	bcc L06_B533
 	jsr L06_B534
-	ldy $0606
+	ldy loop_index
 	lda $06E5,y
 	cmp #$06
 	bcs L06_B52E
@@ -859,52 +860,53 @@ L06_B52E:
 L06_B533:
 	rts
 L06_B534:
-	ldy $0606
+	ldy loop_index
 	lda $06AE,y
 	cmp #$01
 	bne L06_B54A
-	lda $0620,y
+	lda walker_x_tmp,y
 	sec
 	sbc #$01
-	sta $0620,y
+	sta walker_x_tmp,y
 	jmp L06_B55D
 L06_B54A:
-	ldy $0606
+	ldy loop_index
 	lda $06B0,y
 	cmp #$01
 	bne L06_B55D
-	lda $0620,y
+	lda walker_x_tmp,y
 	clc
 	adc #$01
-	sta $0620,y
+	sta walker_x_tmp,y
 L06_B55D:
 	lda #$00
 	sta $06AE,y
 	sta $06B0,y
 	rts
-L06_B566:
-	lda $06F9
+; pushed off the left edge by the scroll -> lose
+RunnerCheckLeftEdge:
+	lda walker_x
 	cmp #$0C
 	beq L06_B574
-	lda $06F9
+	lda walker_x
 	cmp #$0C
 	bcs L06_B5A6
 L06_B574:
 	lda $06AB
 	cmp #$02
 	bne L06_B58F
-	lda $06F9
+	lda walker_x
 	cmp #$0D
 	bcs L06_B5CF
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	jmp L06_B5CF
 L06_B58F:
 	lda #$0C
-	sta $06F9
-	lda $0606
+	sta walker_x
+	lda loop_index
 	bne L06_B5CF
 	lda #$01
 	sta $06B8
@@ -912,13 +914,13 @@ L06_B58F:
 	sta $06B9
 	jmp L06_B5CF
 L06_B5A6:
-	ldy $0606
-	lda $06F9
+	ldy loop_index
+	lda walker_x
 	cmp #$F0
 	bcc L06_B5C7
 	lda #$F0
-	sta $06F9
-	lda $0606
+	sta walker_x
+	lda loop_index
 	bne L06_B5CF
 	lda #$00
 	sta $06B8
@@ -931,29 +933,31 @@ L06_B5C7:
 	sta $06B9
 L06_B5CF:
 	rts
-L06_B5D0:
-	lda $06FB
+; fell into the water (y >= $E0) -> lose
+RunnerCheckFall:
+	lda walker_y
 	cmp #$E0
 	bcc L06_B5FF
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L06_B5FF
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	lda #$01
 	sta $06C0
 	lda #$02
-	sta $067A
+	sta scene_wait_seconds
 	lda #$00
-	sta $0661
-	sta $0663
+	sta scene_seconds
+	sta scene_frames
 	lda #$13
 	sta sound_request
 L06_B5FF:
 	rts
-L06_B600:
+; monkeys appear at fixed scroll positions
+RunnerSpawnMonkey:
 	lda $06E3
 	cmp #$01
 	bne L06_B60A
@@ -1015,7 +1019,7 @@ L06_B677:  ; (not seen executing; reached by static analysis)
 	lda #$0A
 L06_B679:  ; (not seen executing; reached by static analysis)
 	sta $06E8
-	lda $06DB
+	lda stage_lost
 	bne L06_B6AC
 	lda $064C
 	clc
@@ -1053,62 +1057,62 @@ L06_B6C9:
 	rts
 L06_B6CA:  ; (not seen executing; reached by static analysis)
 	lda #$01
-	sta $0606
+	sta loop_index
 	sta $06AF
-	ldy $0606
-	lda $06F9,y
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
+	ldy loop_index
+	lda walker_x,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	jsr L06_B3CF
-	lda $0620,y
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
+	lda walker_x_tmp,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
 	lda #$01
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	lda $061A,y
 	bne L06_B706
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$02
-	sta $06F9,y
+	sta walker_x,y
 L06_B706:  ; (not seen executing; reached by static analysis)
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$08
-	sta $06F9,y
+	sta walker_x,y
 	jsr L06_B000
-	lda $06F9,y
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
+	lda walker_x,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	jsr L06_B04A
-	lda $0620,y
+	lda walker_x_tmp,y
 	clc
 	adc #$08
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
-	lda $0622,y
-	sta $06FB,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
+	lda walker_y_tmp,y
+	sta walker_y,y
 	lda #$00
-	sta $0606
+	sta loop_index
 	jmp L06_B7E5
 L06_B73E:  ; (not seen executing; reached by static analysis)
 	lda #$01
-	sta $0606
+	sta loop_index
 	lda #$00
 	sta $06AF
 	lda $061B
 	cmp #$01
 	beq L06_B787
 	lda #$02
-	sta $067A
-	jsr L06_BE19
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr RunnerTickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcs L06_B76B
 	lda $06FA
 	sec
@@ -1125,36 +1129,36 @@ L06_B76B:  ; (not seen executing; reached by static analysis)
 	lda #$06
 	sta $06E6
 	lda #$00
-	sta $0663
-	sta $0661
+	sta scene_frames
+	sta scene_seconds
 L06_B787:  ; (not seen executing; reached by static analysis)
-	ldy $0606
-	lda $06F9,y
+	ldy loop_index
+	lda walker_x,y
 	clc
 	adc scroll_dx
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	jsr L06_B3CF
-	ldy $0606
-	lda $0620,y
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
+	ldy loop_index
+	lda walker_x_tmp,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
 	lda #$01
-	sta $0606
+	sta loop_index
 	jsr L06_B000
-	lda $06F9,y
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
+	lda walker_x,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	jsr L06_B04A
-	lda $0620,y
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
+	lda walker_x_tmp,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
 	lda #$00
-	sta $0606
+	sta loop_index
 L06_B7D3:  ; (not seen executing; reached by static analysis)
 	jmp L06_B7E5
 L06_B7D6:
@@ -1182,7 +1186,8 @@ L06_B7F0:  ; (not seen executing; reached by static analysis)
 	sta $06B4
 L06_B802:
 	rts
-L06_B803:
+; bananas appear at fixed scroll positions
+RunnerSpawnBananas:
 	lda $8F
 	cmp #$00
 	bne L06_B82B
@@ -1572,7 +1577,7 @@ L06_BB55:
 	lda $06C4,y
 	cmp #$01
 	bne L06_BB89
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L06_BB79
 	lda $06B7
@@ -1601,13 +1606,13 @@ L06_BB89:
 	rts
 L06_BB98:
 	lda #$00
-	sta $0606
+	sta loop_index
 L06_BB9D:
-	ldy $0606
+	ldy loop_index
 	lda $06C4,y
 	cmp #$01
 	bne L06_BBBC
-	ldy $0606
+	ldy loop_index
 	lda $06C9,y
 	cmp #$01
 	bcs L06_BBBC
@@ -1617,25 +1622,25 @@ L06_BB9D:
 	sta $06CE,y
 L06_BBBC:
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$04
 	bcc L06_BB9D
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
 L06_BBCD:
-	lda $06F9,y
+	lda walker_x,y
 	sec
 	sbc #$08
 	sta $0655
-	lda $06F9,y
+	lda walker_x,y
 	clc
 	adc #$08
 	sta $0656
-	lda $06FB,y
+	lda walker_y,y
 	sta $0658
-	lda $06FB,y
+	lda walker_y,y
 	sec
 	sbc #$16
 	sta $0657
@@ -1681,19 +1686,20 @@ L06_BC22:
 	sbc #$10
 	sta $065B
 	rts
-L06_BC44:
+; touching the monkey -> lose
+RunnerCheckMonkeyHit:
 	lda #$00
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	lda $06E3,y
 	cmp #$01
 	beq L06_BC56
 	jmp L06_BC9A
 L06_BC56:  ; (not seen executing; reached by static analysis)
-	ldy $0606
+	ldy loop_index
 	jsr L06_BBCD
 L06_BC5C:  ; (not seen executing; reached by static analysis)
-	ldy $0606
+	ldy loop_index
 	jsr L06_BBEF
 	lda $0656
 	cmp $0659
@@ -1708,19 +1714,19 @@ L06_BC5C:  ; (not seen executing; reached by static analysis)
 	cmp $065B
 	bcc L06_BC8F
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	jmp L06_BC9A
 L06_BC8F:  ; (not seen executing; reached by static analysis)
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$01
 	bcc L06_BC5C
 L06_BC9A:
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $065B
 	sta $065C
 	sta $0659
@@ -1730,13 +1736,14 @@ L06_BC9A:
 	sta $0657
 	sta $0658
 	rts
-L06_BCB8:
+; touching a banana removes it (sound only, no score)
+RunnerCollectBananas:
 	ldy #$00
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	jsr L06_BBCD
 L06_BCC3:
-	ldy $0606
+	ldy loop_index
 	jsr L06_BC22
 	lda $0656
 	cmp $0659
@@ -1758,12 +1765,12 @@ L06_BCC3:
 	sta sound_request
 L06_BCF9:
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$05
 	bcc L06_BCC3
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $065B
 	sta $065C
 	sta $0659
@@ -1773,7 +1780,8 @@ L06_BCF9:
 	sta $0657
 	sta $0658
 	rts
-L06_BD22:
+; runner per-frame logic
+RunnerFrameUpdate:
 	jsr L06_BE6A
 	lda $8F
 	cmp #$0B
@@ -1785,26 +1793,26 @@ L06_BD2E:  ; (not seen executing; reached by static analysis)
 	bne L06_BD38
 	jmp L06_BDAE
 L06_BD38:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	cmp #$C8
 	bcc L06_BD6F
-	lda $06FB
+	lda walker_y
 	cmp #$A8
 	bcc L06_BD6F
 	lda #$02
 	sta $06F0
-	lda $06DA
+	lda stage_won
 	cmp #$01
 	bne L06_BD55
 	jmp L06_BDAE
 L06_BD55:  ; (not seen executing; reached by static analysis)
 	lda #$02
-	sta $067A
+	sta scene_wait_seconds
 	lda #$00
-	sta $0661
-	sta $0663
+	sta scene_seconds
+	sta scene_frames
 	lda #$01
-	sta $06DA
+	sta stage_won
 	lda #$13
 	sta sound_request
 	jmp L06_BDAE
@@ -1816,61 +1824,61 @@ L06_BD6F:  ; (not seen executing; reached by static analysis)
 	sta $06D8
 	lda #$01
 	sta $06B7
-	lda $06F9
+	lda walker_x
 	cmp #$C8
 	bcc L06_BD94
-	lda $06F9
+	lda walker_x
 	sec
 	sbc #$01
-	sta $06F9
+	sta walker_x
 	jmp L06_BD9D
 L06_BD94:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	clc
 	adc #$01
-	sta $06F9
+	sta walker_x
 L06_BD9D:  ; (not seen executing; reached by static analysis)
 	lda #$00
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	jsr L06_B360
 	jsr L06_B04A
 	jmp L06_BE0F
 L06_BDAE:
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	bne L06_BDB8
 	jmp L06_BE0F
 L06_BDB8:
-	lda $06DA
+	lda stage_won
 	cmp #$01
 	bne L06_BDC2
 	jmp L06_BE0F
 L06_BDC2:
-	jsr L06_B566
+	jsr RunnerCheckLeftEdge
 	jsr StartScrollRight
-	jsr L06_B315
+	jsr RunnerReadDpad
 	jsr UpdateScroll
 	lda #$00
-	sta $0606
-	ldy $0606
+	sta loop_index
+	ldy loop_index
 	jsr L06_B360
 	jsr L06_B04A
-	lda $06F9,y
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
+	lda walker_x,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
 	jsr L06_B3CF
-	lda $0620,y
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
-	jsr L06_B5D0
-	jsr L06_BC44
-	jsr L06_BCB8
-	jsr L06_B803
+	lda walker_x_tmp,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
+	jsr RunnerCheckFall
+	jsr RunnerCheckMonkeyHit
+	jsr RunnerCollectBananas
+	jsr RunnerSpawnBananas
 	jsr L06_B7E6
-	jsr L06_B600
+	jsr RunnerSpawnMonkey
 	jsr L06_B7D9
 	jsr L06_BB98
 L06_BE0F:
@@ -1878,21 +1886,22 @@ L06_BE0F:
 	jsr L06_B664
 	jsr L06_BB4C
 	rts
-L06_BE19:
-	lda $0661
-	cmp $067A
+; local copy of TickSeconds
+RunnerTickSeconds:
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L06_BE24
 	jmp L06_BE38
 L06_BE24:
 	clc
-	inc $0663
-	lda $0663
+	inc scene_frames
+	lda scene_frames
 	cmp #$3C
 	bcc L06_BE38
 	clc
-	inc $0661
+	inc scene_seconds
 	lda #$00
-	sta $0663
+	sta scene_frames
 L06_BE38:
 	rts
 L06_BE39:
@@ -1902,7 +1911,7 @@ L06_BE39:
 	lda $061A
 	cmp #$01
 	beq L06_BE4D
-	jsr LCD5E
+	jsr DrawPlayerSprite
 	jmp L06_BE64
 L06_BE4D:
 	lda $06C1
@@ -1913,41 +1922,41 @@ L06_BE4D:
 L06_BE59:
 	lda #$60
 L06_BE5B:
-	ldx $06F9
-	ldy $06FB
+	ldx walker_x
+	ldy walker_y
 	jsr DrawMetasprite
 L06_BE64:
 	lda #$00
 	sta $06C1
 	rts
 L06_BE6A:
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	bcc L06_BE8E
 	lda #$03
-	sta $067A
+	sta scene_wait_seconds
 	lda #$01
-	sta $0664
-	jsr L06_BE19
-	lda $0661
-	cmp $067A
+	sta input_frozen
+	jsr RunnerTickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L06_BE8B
 	lda #$01
-	sta $0662
+	sta scene_done
 L06_BE8B:
 	jmp L06_BEAA
 L06_BE8E:
-	lda $06DA
+	lda stage_won
 	cmp #$01
 	bcc L06_BEAA
 	lda #$01
-	sta $0664
-	jsr L06_BE19
-	lda $0661
-	cmp $067A
+	sta input_frozen
+	jsr RunnerTickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L06_BEAA
 	lda #$01
-	sta $0662
+	sta scene_done
 L06_BEAA:
 	rts
 L06_BEAB:
@@ -1976,17 +1985,17 @@ L06_BED3:
 	sta $063B
 	sta $0610
 	sta $0611
-	ldy $0606
-	lda $06F9,y
+	ldy loop_index
+	lda walker_x,y
 	jsr L06_BEAB
-	ldy $0606
+	ldy loop_index
 	sta $063A
 	lda $060C
 	sta $0610
-	ldy $0606
-	lda $06FB,y
+	ldy loop_index
+	lda walker_y,y
 	jsr L06_BEAB
-	ldy $0606
+	ldy loop_index
 	sta $063B
 	lda $060C
 	sta $0611

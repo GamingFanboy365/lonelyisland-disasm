@@ -32,22 +32,24 @@ NES** (distributed as an IPS patch for your own dump).
 
 ## The game
 
-Lonely Island is a small collection of minigames tied together by an island hub. You
-walk a penguin along the paths of the island map; each building leads to a minigame.
-Cleared stages change their building icons on the map; when every stage is cleared,
-the map shows **VICTORY** (right-hand picture above).
+Lonely Island is a small collection of minigames tied together by an island hub. There
+is no title screen: the game starts on the island map, where you walk a penguin (with a
+pink companion one step behind) along the paths. Walking onto one of the five houses
+starts its minigame. Winning turns the house into a smiling-face marker; losing sends you
+back to try again — there are no lives, no game over and no saving. When all five are
+cleared, a crossing appears over the pond; walk up to the volcano and **VICTORY** is
+shown, then the game starts over. Controls: d-pad and A.
 
-| | Minigame | |
-|---|---|---|
-| <img src="docs/images/bells.png" width="160"> | **Bells** — eight bells in a starry sky; a timer and a strawberry counter in the HUD | |
-| <img src="docs/images/janken.png" width="160"> | **Rock-paper-scissors** — a janken duel in the forest | |
-| <img src="docs/images/maze.png" width="160"> | **Maze** — a top-down maze of heart blocks with wandering creatures; timer and counter in the HUD | |
-| <img src="docs/images/runner.png" width="160"> | **Side-scroller** — a running stage along the coast, the only scrolling level | |
-| <img src="docs/images/shapes.png" width="160"> | **Shapes** — a house whose windows show shapes; timer in the HUD | |
+| | Minigame | Win | Lose |
+|---|---|---|---|
+| <img src="docs/images/shapes.png" width="160"> | **Shape house** — carry shapes to the matching windows | deliver 5 shapes | 60-second timer runs out |
+| <img src="docs/images/runner.png" width="160"> | **Runner** — an auto-scrolling platform course along the coast | reach the end | fall in the water, touch a monkey, or get pushed off the left edge |
+| <img src="docs/images/janken.png" width="160"> | **Janken** — rock-paper-scissors | first to 5 points | the opponent reaches 5 |
+| <img src="docs/images/maze.png" width="160"> | **Strawberry maze** — collect strawberries, avoid monkeys | 10 strawberries, then reach the cage | timer, or touch a monkey |
+| <img src="docs/images/bells.png" width="160"> | **Bell shell game** — find the penguin hidden under the bells | 3 rounds | 3 failed rounds, or the timer |
 
-Rules, controls, scoring, the map mechanics and how the ending is triggered are in
-[`docs/game/gameflow.md`](docs/game/gameflow.md) (being written; the minigame
-descriptions above are from playing it and may be refined there).
+Full rules, the map grid and movement, the ending, key RAM and emulator input scripts
+that reach every stage: [`docs/game/gameflow.md`](docs/game/gameflow.md).
 
 Technical facts at a glance:
 
@@ -65,10 +67,10 @@ Technical facts at a glance:
 <!-- status:begin -->
 | Area | Done |
 |---|---:|
-| Disassembly | 52.0% |
-| Documentation | 63.6% |
+| Disassembly | 54.2% |
+| Documentation | 81.8% |
 | NES conversion | 21.1% |
-| **Overall** | **45.6%** |
+| **Overall** | **52.4%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -116,7 +118,7 @@ python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
 | [`docs/VT03.md`](docs/VT03.md) | The VT03 / OneBus hardware as this game uses it: memory map, banking, video registers, the 4bpp tile and palette formats, sprite CHR extension, DMA, sound extensions, opcode scrambling, and a VT03 → MMC3 mapping table |
 | [`docs/game/engine.md`](docs/game/engine.md) | The engine in the fixed banks: start-up, frame loop and NMI handshake, VRAM queue, palette and OAM upload, controllers, metasprites, background loaders, banking conventions |
 | [`docs/RAM.md`](docs/RAM.md) | RAM map: zero page, `$0100-$07FF`, work RAM |
-| [`docs/game/gameflow.md`](docs/game/gameflow.md) | Game flow, the island map and every minigame *(in progress)* |
+| [`docs/game/gameflow.md`](docs/game/gameflow.md) | Game flow, the island map grid and movement, every minigame's rules and code, the ending, input scripts |
 | [`docs/game/graphics_data.md`](docs/game/graphics_data.md) | Palettes, screens, the scrolling map, metasprites, CHR banks, a ROM graphics map |
 | [`docs/game/sound.md`](docs/game/sound.md) | The sound driver: request API, music and effect data formats, song and effect tables |
 | [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md) | The plan for the standard-NES port: target mapper, stages and IPS patches, work items |

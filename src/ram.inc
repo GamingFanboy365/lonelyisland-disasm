@@ -137,3 +137,39 @@ snd_ch_decay             = $05BF  ; [2] release decay amount subtracted from env
 snd_echo_lo              = $05C1  ; [8] ring of the last 4 note periods for pulse 1 / pulse 2
 snd_echo_hi              = $05C9  ; [8]
 sound_request            = $05CD  ; $FF idle, $FE stop all, else sound/song number for bank 10
+game_rng                 = $0600  ; 16-bit ($0600/$0601) frame counter used as random source by the minigames
+loop_index               = $0606  ; scratch loop index / walker index (0 player, 1 follower)
+walker_x_tmp             = $0620  ; working copy of walker x ([2])
+walker_y_tmp             = $0622  ; working copy of walker y ([2])
+time_left                = $0631  ; HUD countdown in seconds (60 at start)
+strawberries             = $0632  ; per-minigame score shown in the HUD
+strawberries_redraw      = $0633  ; 1 = redraw the counter
+scene_seconds            = $0661  ; seconds counted by TickSeconds
+scene_done               = $0662  ; 1 = leave the current scene loop
+scene_frames             = $0663  ; frames within the current second
+input_frozen             = $0664  ; 1 = ignore the d-pad (entering a house, end of game)
+entering_location        = $0665  ; 1 = player stepped on a house cell
+step_pixels              = $0666  ; pixel size of one move step (16 on the map)
+scene_wait_seconds       = $067A  ; seconds TickSeconds counts to
+walk_speed               = $068D  ; pixels per frame while walking
+volcano_walk             = $06BB  ; 1 = auto-walk up to the volcano
+volcano_open             = $06BC  ; 1 = pond crossing drawn, path to volcano open
+all_cleared              = $06BD  ; 1 = all five locations cleared (this frame)
+victory                  = $06BF  ; 1 = VICTORY sprite shown, game restarts after 3 s
+stage_won                = $06DA  ; 1 = current minigame won
+stage_lost               = $06DB  ; 1 = current minigame lost (location is not marked cleared)
+location_id              = $06DC  ; 0-4: location being entered (also loop index on the map)
+walker_moving            = $06E9  ; [2] 1 = walker is stepping
+walker_target_px         = $06EB  ; [2] pixel coordinate the current step ends at
+walker_dir               = $06ED  ; [2] 0 none, 1 up, 2 down, 3 left, 4 right
+player_cell              = $06F4  ; [2] grid cell (row*16+col) of player / follower
+walker_x                 = $06F9  ; [2] x of player ($06F9) and follower ($06FA)
+walker_y                 = $06FB  ; [2] y of player ($06FB) and follower ($06FC)
+map_grid_size            = $06FD  ; bytes copied by LoadMapGrid ($E0)
+map_index                = $06FE  ; selects grid copy in MapGridTable/MazeGridTable; always 0
+water_anim_timer         = $06FF  ; frames until the next map colour swap (32)
+window_shapes            = $6000  ; [5] shape id per window (shape game)
+saved_result             = $6060  ; [2] stage_won/stage_lost kept across InitMapVars
+map_grid                 = $6500  ; 16x14 cell codes of the island (or maze), row-major
+map_grid_backup          = $6B00  ; copy of map_grid while a minigame runs
+map_state_backup         = $6C00  ; copy of $06DC-$06FE while a minigame runs

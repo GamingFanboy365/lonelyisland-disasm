@@ -15,26 +15,26 @@ SoftStackInit:  ; (not seen executing; found by linear sweep)
 SoftStackPush:  ; (not seen executing; found by linear sweep)
 	ldx soft_sp
 	dex
-	sta $0600,x
+	sta game_rng,x
 	stx soft_sp
 	rts
 ; pop A (via X) (unused)
 SoftStackPop:  ; (not seen executing; found by linear sweep)
 	ldx soft_sp
-	lda $0600,x
+	lda game_rng,x
 	inc soft_sp
 	rts
 ; push A (via Y) (unused)
 SoftStackPushY:  ; (not seen executing; found by linear sweep)
 	ldy soft_sp
 	dey
-	sta $0600,y
+	sta game_rng,y
 	sty soft_sp
 	rts
 ; pop A (via Y) (unused)
 SoftStackPopY:  ; (not seen executing; found by linear sweep)
 	ldy soft_sp
-	lda $0600,y
+	lda game_rng,y
 	inc soft_sp
 	rts
 ; rng_seed = rng_seed * 21 + 1
@@ -441,7 +441,6 @@ FlushColumnBuffer:
 	ora #$04
 	sta PPUCTRL
 	tsx
-LE2E1:
 	stx saved_sp
 	ldx #$1F
 	txs
@@ -746,7 +745,6 @@ LoadScrollMap:
 	pha
 	jsr LoadScrollMapData
 	pla
-LE4E3:
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	rts
@@ -1042,7 +1040,6 @@ LE6A2:
 	lda vt_videoctrl_shadow
 	and #$6D
 	ora #$04
-LE6E5:
 	ora screen_videoctrl
 	sta vt_videoctrl_shadow
 	sta VT_VIDEOCTRL
@@ -1311,7 +1308,6 @@ LE8A8:
 	sbc #$40
 	sta $04
 	lda $05
-LE8D6:
 	sbc #$00
 	sta $05
 	lda $01
@@ -1323,7 +1319,6 @@ LE8D6:
 	ora $00
 	asl a
 	asl a
-LE8E9:
 	asl a
 	asl a
 	tax
@@ -1436,7 +1431,6 @@ QueueAttributeRect:  ; (not seen executing; found by linear sweep)
 	pha
 	txa
 	pha
-LE991:  ; (not seen executing; found by linear sweep)
 	lda prg_bank_8000
 	pha
 	lda $05
@@ -1536,7 +1530,6 @@ LEA2A:  ; (not seen executing; found by linear sweep)
 	beq LEA34
 	lsr a
 	lsr a
-LEA30:  ; (not seen executing; found by linear sweep)
 	dey
 	jmp LEA2A
 LEA34:  ; (not seen executing; found by linear sweep)
@@ -2506,7 +2499,6 @@ LF0F4:
 	lda scroll_dx
 	cmp #$80
 	bcs LF114
-LF100:
 	lda scroll_x
 	clc
 	adc scroll_dx
@@ -2942,7 +2934,6 @@ LF3E7:  ; (not seen executing; reached by static analysis)
 	sta scroll_dx
 LF3F0:
 	lda scroll_dx
-LF3F2:
 	cmp #$80
 	bcc LF426
 	lda $69
@@ -3484,7 +3475,6 @@ GetMapAttrAt:
 DrawObjects:  ; (not seen executing; found by linear sweep)
 	lda nmi_flags
 	ora #$20
-LF785:  ; (not seen executing; found by linear sweep)
 	sta nmi_flags
 	ldx #$00
 	stx $16
@@ -3518,7 +3508,7 @@ LF7C2:  ; (not seen executing; found by linear sweep)
 	sta msprite_y
 	lda $6050,x
 	sta msprite_x
-	lda $6060,x
+	lda saved_result,x
 	sta msprite_attr
 	lda $6160,x
 	sta msprite_chr
@@ -3541,7 +3531,6 @@ DrawObject:  ; (not seen executing; found by linear sweep)
 	lda $6058,x
 	asl a
 	tay
-LF7F6:  ; (not seen executing; found by linear sweep)
 	lda $8001,y
 	sta $04
 	lda $8002,y
@@ -3902,7 +3891,6 @@ DrawMetaspriteById:
 	sta $05
 	bcc LFAAA
 	lda $8101,y
-LFAA3:  ; (not seen executing; reached by static analysis)
 	sta $04
 	lda $8102,y
 	sta $05
@@ -4022,7 +4010,6 @@ LFB77:
 	dex
 	bne LFB77
 	lda #$20
-LFB81:
 	sta PPUADDR
 	lda #$00
 	sta PPUADDR
@@ -4044,7 +4031,7 @@ LFB9E:
 	sta vram_queue,x
 	sta palette_buf,x
 	sta $0500,x
-	sta $0600,x
+	sta game_rng,x
 	sta $0700,x
 	inx
 	bne LFB9E

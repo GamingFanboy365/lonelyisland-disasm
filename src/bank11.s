@@ -6,44 +6,48 @@
 
 ; unaccessed: $A000-$A000 (1 bytes)
 	.byte $0B
-	lda $06DA
+; shape game per-frame logic
+ShapesFrameUpdate:  ; (not seen executing; found by linear sweep)
+	lda stage_won
 	cmp #$01
 	beq L11_A050
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L11_A050
-	jsr L11_BCD3
-	jsr L11_BE7C
-	jsr L11_BA54
-	lda $0664
+	jsr TickCounters
+	jsr AnimateHourglass
+	jsr UpdateCountdown
+	lda input_frozen
 	cmp #$01
 	beq L11_A049
-	jsr L11_A19F
+	jsr ShapesTakeNext
 	lda $0669
-	sta $0622
-	jsr L11_BDC5
-	lda $0622
+	sta walker_y_tmp
+	jsr UpdateJump
+	lda walker_y_tmp
 	sta $0669
-	jsr L11_A358
-	lda $06F9
-	sta $0620
-	jsr L11_A216
-	jsr L11_A28D
-	lda $0620
-	sta $06F9
+	jsr ShapesSetStep
+	lda walker_x
+	sta walker_x_tmp
+	jsr ShapesReadDpad
+	jsr ShapesStepX
+	lda walker_x_tmp
+	sta walker_x
 	sta $0668
 L11_A049:  ; (not seen executing; found by linear sweep)
 	lda $0676
 	cmp #$01
 	beq L11_A056
 L11_A050:  ; (not seen executing; found by linear sweep)
-	jsr LCD5E
+	jsr DrawPlayerSprite
 	jmp L11_A059
 L11_A056:  ; (not seen executing; found by linear sweep)
-	jsr L11_A301
+	jsr ShapesStunAnim
 L11_A059:  ; (not seen executing; found by linear sweep)
-	jsr L11_A268
+	jsr DrawHeldShape
 	rts
+; draw the shapes into the 5 windows
+DrawWindowShapes:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $066F
 	lda #$04
@@ -56,7 +60,7 @@ L11_A059:  ; (not seen executing; found by linear sweep)
 	sta $06E0
 L11_A076:  ; (not seen executing; found by linear sweep)
 	ldy $066F
-	lda $6000,y
+	lda window_shapes,y
 	tay
 	lda DDA62,y
 	ldy $066F
@@ -71,7 +75,7 @@ L11_A076:  ; (not seen executing; found by linear sweep)
 	sta $0672
 	lda #$02
 	sta $0673
-	jsr L11_BB80
+	jsr DrawTileRect
 	clc
 	inc $066F
 	lda $066F
@@ -80,74 +84,76 @@ L11_A076:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $066F
 	rts
-L11_A0B4:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+; player x -> window 0-4 ($066F)
+GetWindowIndex:  ; (not seen executing; reached by static analysis)
+	lda walker_x
 	cmp #$2C
 	bne L11_A0C3
 	lda #$00
 	sta $066F
 	jmp L11_A0FC
 L11_A0C3:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	cmp #$54
 	bne L11_A0D2
 	lda #$01
 	sta $066F
 	jmp L11_A0FC
 L11_A0D2:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	cmp #$7C
 	bne L11_A0E1
 	lda #$02
 	sta $066F
 	jmp L11_A0FC
 L11_A0E1:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	cmp #$A4
 	bne L11_A0F0
 	lda #$03
 	sta $066F
 	jmp L11_A0FC
 L11_A0F0:  ; (not seen executing; reached by static analysis)
-	lda $06F9
+	lda walker_x
 	cmp #$CC
 	bne L11_A0FC
 	lda #$04
 	sta $066F
 L11_A0FC:  ; (not seen executing; reached by static analysis)
 	rts
-L11_A0FD:
+; while jumping under a window: right shape scores, wrong one stuns
+CheckShapeDelivery:
 	lda $0698
 	cmp #$01
 	beq L11_A107
 	jmp L11_A19E
 L11_A107:  ; (not seen executing; reached by static analysis)
-	lda $0620
+	lda walker_x_tmp
 	cmp #$2C
 	bcs L11_A111
 	jmp L11_A19E
 L11_A111:  ; (not seen executing; reached by static analysis)
-	lda $0622
+	lda walker_y_tmp
 	cmp #$68
 	bcs L11_A11B
 	jmp L11_A19E
 L11_A11B:  ; (not seen executing; reached by static analysis)
-	jsr L11_A0B4
+	jsr GetWindowIndex
 	lda $0675
 	asl a
 	tay
-	lda DDB5E,y
+	lda ShapePermTable,y
 	sta $02
 	lda DDB5F,y
 	sta $03
 	ldy $066F
-	lda $6000,y
+	lda window_shapes,y
 	sta $064A
 	ldy $0674
 	lda ($02),y
 	cmp $064A
 	beq L11_A15C
-	lda $0622
+	lda walker_y_tmp
 	cmp #$B6
 	bne L11_A159
 	lda #$00
@@ -163,9 +169,9 @@ L11_A15C:  ; (not seen executing; reached by static analysis)
 	lda #$17
 	sta sound_request
 	clc
-	inc $0632
+	inc strawberries
 	lda #$01
-	sta $0633
+	sta strawberries_redraw
 	lda #$00
 	sta $0668
 	sta $0669
@@ -177,9 +183,9 @@ L11_A15C:  ; (not seen executing; reached by static analysis)
 	sta $0670
 	sta $061A
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$0C
-	sta $06EB
+	sta walker_target_px
 	lda #$02
 	sta $06F0
 	lda #$01
@@ -188,8 +194,9 @@ L11_A15C:  ; (not seen executing; reached by static analysis)
 	sta $0604
 L11_A19E:
 	rts
-L11_A19F:  ; (not seen executing; found by linear sweep)
-	lda $06F9
+; at the left door: next shape from the permutation
+ShapesTakeNext:  ; (not seen executing; found by linear sweep)
+	lda walker_x
 	cmp #$0C
 	bne L11_A205
 	lda $0671
@@ -220,30 +227,33 @@ L11_A1BD:  ; (not seen executing; found by linear sweep)
 	lda #$05
 	sta $06E5
 	lda #$00
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 	sta $0671
 L11_A1F1:  ; (not seen executing; found by linear sweep)
 	lda $0669
-	sta $0622
-	jsr L11_BDC5
-	lda $0622
+	sta walker_y_tmp
+	jsr UpdateJump
+	lda walker_y_tmp
 	sta $0669
 	lda #$01
 	sta $06D8
 L11_A205:  ; (not seen executing; found by linear sweep)
 	rts
+; WindowShapesInit -> $6000-$6004
+InitWindowShapes:  ; (not seen executing; found by linear sweep)
 	ldy #$00
 L11_A208:  ; (not seen executing; found by linear sweep)
-	lda DDA5D,y
-	sta $6000,y
+	lda WindowShapesInit,y
+	sta window_shapes,y
 	clc
 	iny
 	tya
 	cmp #$05
 	bcc L11_A208
 	rts
-L11_A216:  ; (not seen executing; found by linear sweep)
+; Left/Right: step to the neighbouring window
+ShapesReadDpad:  ; (not seen executing; found by linear sweep)
 	lda $066B
 	cmp #$01
 	beq L11_A267
@@ -252,17 +262,17 @@ L11_A216:  ; (not seen executing; found by linear sweep)
 	bne L11_A246
 	lda #$02
 	sta $06F0
-	lda $06E9
+	lda walker_moving
 	cmp #$01
 	beq L11_A246
 	lda #$01
 	sta $06D8
 	lda #$03
-	sta $06ED
-	lda $0620
+	sta walker_dir
+	lda walker_x_tmp
 	sec
-	sbc $0666
-	sta $06EB
+	sbc step_pixels
+	sta walker_target_px
 	jmp L11_A267
 L11_A246:  ; (not seen executing; found by linear sweep)
 	lda pad1_held
@@ -274,21 +284,22 @@ L11_A246:  ; (not seen executing; found by linear sweep)
 	cmp #$01
 	beq L11_A267
 	lda #$04
-	sta $06ED
-	lda $0620
+	sta walker_dir
+	lda walker_x_tmp
 	clc
-	adc $0666
-	sta $06EB
+	adc step_pixels
+	sta walker_target_px
 L11_A267:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A268:  ; (not seen executing; found by linear sweep)
+; draw the shape carried above the player
+DrawHeldShape:  ; (not seen executing; found by linear sweep)
 	lda $0670
 	cmp #$01
 	bcc L11_A28C
 	lda $0675
 	asl a
 	tay
-	lda DDAEE,y
+	lda ShapeSpriteTable,y
 	sta $04
 	lda DDAEF,y
 	sta $05
@@ -299,64 +310,68 @@ L11_A268:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetasprite
 L11_A28C:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A28D:  ; (not seen executing; found by linear sweep)
-	lda $06ED
+; move toward the target window x
+ShapesStepX:  ; (not seen executing; found by linear sweep)
+	lda walker_dir
 	cmp #$03
 	bne L11_A2BE
 	lda #$01
 	sta $066B
 	sta $06D8
-	lda $0620
+	lda walker_x_tmp
 	sec
 	sbc #$01
-	sta $0620
-	lda $0620
-	cmp $06EB
+	sta walker_x_tmp
+	lda walker_x_tmp
+	cmp walker_target_px
 	beq L11_A2B0
 	jmp L11_A2BB
 L11_A2B0:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $06ED
+	sta walker_dir
 	sta $066B
 	sta $06D8
 L11_A2BB:  ; (not seen executing; found by linear sweep)
 	jmp L11_A2E9
 L11_A2BE:  ; (not seen executing; found by linear sweep)
-	lda $06ED
+	lda walker_dir
 	cmp #$04
 	bne L11_A2E9
 	lda #$01
 	sta $066B
 	sta $06D8
-	lda $0620
+	lda walker_x_tmp
 	clc
 	adc #$01
-	sta $0620
-	lda $0620
-	cmp $06EB
+	sta walker_x_tmp
+	lda walker_x_tmp
+	cmp walker_target_px
 	bne L11_A2E9
 	lda #$00
-	sta $06ED
+	sta walker_dir
 	sta $066B
 	sta $06D8
 L11_A2E9:  ; (not seen executing; found by linear sweep)
 	rts
-	lda $06DA
+; 5 strawberries -> win
+CheckShapesWin:  ; (not seen executing; found by linear sweep)
+	lda stage_won
 	bne L11_A300
-	lda $0632
+	lda strawberries
 	cmp #$05
 	bcc L11_A300
 	lda #$01
-	sta $06DA
+	sta stage_won
 	lda #$16
 	sta sound_request
 L11_A300:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A301:  ; (not seen executing; found by linear sweep)
+; wrong-shape stun animation
+ShapesStunAnim:  ; (not seen executing; found by linear sweep)
 	lda #$01
-	sta $0664
+	sta input_frozen
 	sta $06D8
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 	lda $0624
 	clc
@@ -377,46 +392,47 @@ L11_A301:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $0626
 	sta $0676
-	sta $0664
+	sta input_frozen
 	sta $06D8
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 L11_A348:  ; (not seen executing; found by linear sweep)
 	ldy $0626
 	lda DDA30,y
-	ldx $06F9
-	ldy $06FB
+	ldx walker_x
+	ldy walker_y
 	jsr DrawMetasprite
 	rts
-L11_A358:  ; (not seen executing; found by linear sweep)
+; choose step size (32 px from the door, 40 px between windows)
+ShapesSetStep:  ; (not seen executing; found by linear sweep)
 	lda $0671
 	cmp #$01
 	beq L11_A3A3
-	lda $06F9
+	lda walker_x
 	cmp #$2C
 	bcs L11_A376
 	lda #$20
-	sta $0666
+	sta step_pixels
 	lda #$01
-	sta $06E9
+	sta walker_moving
 	sta $06D8
 	jmp L11_A3A3
 L11_A376:  ; (not seen executing; found by linear sweep)
-	lda $06F9
+	lda walker_x
 	cmp #$2C
 	beq L11_A385
 	lda #$00
-	sta $06E9
+	sta walker_moving
 	jmp L11_A38A
 L11_A385:  ; (not seen executing; found by linear sweep)
 	lda #$01
-	sta $06E9
+	sta walker_moving
 L11_A38A:  ; (not seen executing; found by linear sweep)
-	lda $06F9
+	lda walker_x
 	cmp #$CC
 	bcs L11_A39E
 	lda #$28
-	sta $0666
+	sta step_pixels
 	lda #$00
 	sta $06EA
 	jmp L11_A3A3
@@ -425,27 +441,30 @@ L11_A39E:  ; (not seen executing; found by linear sweep)
 	sta $06EA
 L11_A3A3:  ; (not seen executing; found by linear sweep)
 	rts
-	jsr L11_BD5F
-	lda $06DA
+; janken per-frame logic
+JankenFrameUpdate:  ; (not seen executing; found by linear sweep)
+	jsr CheckSceneEnd
+	lda stage_won
 	cmp #$01
 	beq L11_A3D0
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L11_A3D0
-	jsr L11_A3D4
-	jsr L11_A527
-	jsr L11_A412
-	jsr L11_A614
+	jsr JankenReadPad
+	jsr JankenRoundTimer
+	jsr JankenDrawHands
+	jsr JankenJudge
 	jsr L11_A846
-	jsr L11_A567
+	jsr JankenEndRound
 	jsr L11_A775
-	jsr L11_A86A
-	jsr L11_A8C2
+	jsr JankenDrawScore
+	jsr CheckJankenWin
 L11_A3D0:  ; (not seen executing; found by linear sweep)
-	jsr L11_A723
+	jsr JankenDrawPlayers
 	rts
-L11_A3D4:  ; (not seen executing; found by linear sweep)
-	lda $0664
+; Up=rock Down=paper Left/Right=scissors
+JankenReadPad:  ; (not seen executing; found by linear sweep)
+	lda input_frozen
 	cmp #$01
 	beq L11_A40E
 	lda pad1_new
@@ -472,18 +491,19 @@ L11_A3FF:  ; (not seen executing; found by linear sweep)
 	lda #$02
 	sta $067B
 	clc
-	inc $0600
+	inc game_rng
 L11_A40E:  ; (not seen executing; found by linear sweep)
-	jsr L11_BCD3
+	jsr TickCounters
 	rts
-L11_A412:  ; (not seen executing; found by linear sweep)
+; show both hands on the boards
+JankenDrawHands:  ; (not seen executing; found by linear sweep)
 	lda $0681
 	cmp #$01
 	beq L11_A41C
 	jmp L11_A4DC
 L11_A41C:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$06
 	sta $06DF
 	lda #$02
@@ -493,7 +513,7 @@ L11_A41C:  ; (not seen executing; found by linear sweep)
 	lda #$03
 	sta $0673
 L11_A435:  ; (not seen executing; found by linear sweep)
-	lda $0606
+	lda loop_index
 	cmp #$00
 	bne L11_A449
 	lda #$42
@@ -507,7 +527,7 @@ L11_A449:  ; (not seen executing; found by linear sweep)
 	lda #$01
 	sta $06E2
 L11_A453:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $067B,y
 	cmp #$00
 	bne L11_A470
@@ -515,11 +535,11 @@ L11_A453:  ; (not seen executing; found by linear sweep)
 	sta $06DD
 	lda #$04
 	sta $06DE
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
 L11_A470:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $067B,y
 	cmp #$01
 	bne L11_A48D
@@ -527,11 +547,11 @@ L11_A470:  ; (not seen executing; found by linear sweep)
 	sta $06DD
 	lda #$04
 	sta $06DE
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
 L11_A48D:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $067B,y
 	cmp #$02
 	bne L11_A4AA
@@ -539,11 +559,11 @@ L11_A48D:  ; (not seen executing; found by linear sweep)
 	sta $06DD
 	lda #$05
 	sta $06DE
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 	jmp L11_A4C4
 L11_A4AA:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $067B,y
 	cmp #$03
 	bne L11_A4C4
@@ -551,12 +571,12 @@ L11_A4AA:  ; (not seen executing; found by linear sweep)
 	sta $06DD
 	lda #$05
 	sta $06DE
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 L11_A4C4:  ; (not seen executing; found by linear sweep)
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcs L11_A4DC
 	lda #$01
@@ -566,24 +586,25 @@ L11_A4C4:  ; (not seen executing; found by linear sweep)
 	jmp L11_A435
 L11_A4DC:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $0681
 	rts
-L11_A4E5:  ; (not seen executing; found by linear sweep)
+; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
+JankenCpuChoice:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $064A
 	sta $064B
 	sta $063A
 	sta $063B
-	lda $0600
+	lda game_rng
 	and #$01
 	cmp #$00
 	beq L11_A503
 	clc
-	inc $0600
+	inc game_rng
 	inc $0601
 L11_A503:  ; (not seen executing; found by linear sweep)
-	lda $0600
+	lda game_rng
 	asl a
 	asl a
 	sta $063A
@@ -599,43 +620,45 @@ L11_A503:  ; (not seen executing; found by linear sweep)
 	sta $063A
 	sta $063B
 	rts
-L11_A527:  ; (not seen executing; found by linear sweep)
+; resolve a round every 3 seconds
+JankenRoundTimer:  ; (not seen executing; found by linear sweep)
 	lda $0680
 	cmp #$00
 	bne L11_A566
 	lda #$03
-	sta $067A
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_A566
-	jsr L11_A4E5
+	jsr JankenCpuChoice
 	lda #$00
-	sta $0661
-	sta $0663
+	sta scene_seconds
+	sta scene_frames
 	sta $0624
 	sta $0625
 	sta $0626
 	sta $0627
 	lda #$01
-	sta $0664
+	sta input_frozen
 	sta $0680
 	sta $0681
 	sta $067D
 	sta $0682
 L11_A566:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A567:  ; (not seen executing; found by linear sweep)
+; add the round point, clear the boards
+JankenEndRound:  ; (not seen executing; found by linear sweep)
 	lda $0683
 	cmp #$01
 	beq L11_A571
 	jmp L11_A60E
 L11_A571:  ; (not seen executing; found by linear sweep)
 	lda #$01
-	sta $067A
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcs L11_A584
 	jmp L11_A60E
 L11_A584:  ; (not seen executing; found by linear sweep)
@@ -653,9 +676,9 @@ L11_A592:  ; (not seen executing; found by linear sweep)
 	inc $0685
 L11_A59D:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0661
-	sta $0663
-	sta $0664
+	sta scene_seconds
+	sta scene_frames
+	sta input_frozen
 	sta $067E
 	sta $067F
 	sta $067D
@@ -677,7 +700,7 @@ L11_A59D:  ; (not seen executing; found by linear sweep)
 	sta $06DF
 	lda #$02
 	sta $06E0
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 	lda #$01
 	sta $0672
@@ -693,12 +716,13 @@ L11_A59D:  ; (not seen executing; found by linear sweep)
 	sta $06DF
 	lda #$02
 	sta $06E0
-	jsr L11_BB80
+	jsr DrawTileRect
 L11_A60E:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $0682
 	rts
-L11_A614:  ; (not seen executing; found by linear sweep)
+; compare hands -> $067E (player) / $067F (opponent) point
+JankenJudge:  ; (not seen executing; found by linear sweep)
 	lda $0682
 	cmp #$01
 	beq L11_A61E
@@ -820,14 +844,15 @@ L11_A713:  ; (not seen executing; found by linear sweep)
 	sta $06E8
 L11_A722:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A723:  ; (not seen executing; found by linear sweep)
+; draw penguin and opponent (with cheer/sad animation)
+JankenDrawPlayers:  ; (not seen executing; found by linear sweep)
 	lda $067D
 	cmp #$01
 	bcs L11_A738
 	lda #$03
 	sta $06E7
 	sta $06E8
-	jsr LCD46
+	jsr DrawWalkers
 	jmp L11_A73E
 L11_A738:  ; (not seen executing; found by linear sweep)
 	jsr L11_A73F
@@ -836,7 +861,7 @@ L11_A73E:  ; (not seen executing; found by linear sweep)
 	rts
 L11_A73F:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda $067D
 	cmp #$01
 	beq L11_A74E
@@ -851,8 +876,8 @@ L11_A74E:  ; (not seen executing; found by linear sweep)
 	sta $0624
 L11_A75E:  ; (not seen executing; found by linear sweep)
 	lda #$18
-	ldx $06F9
-	ldy $06FB
+	ldx walker_x
+	ldy walker_y
 	jsr DrawMetasprite
 	lda #$31
 	ldx $06FA
@@ -869,9 +894,9 @@ L11_A77F:  ; (not seen executing; found by linear sweep)
 	lda #$01
 	sta $0683
 	lda #$00
-	sta $0606
+	sta loop_index
 L11_A789:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $0624,y
 	clc
 	adc #$01
@@ -890,7 +915,7 @@ L11_A789:  ; (not seen executing; found by linear sweep)
 	bne L11_A7CE
 	lda #$01
 	sta $0686
-	ldy $0606
+	ldy loop_index
 	lda $067E,y
 	cmp #$01
 	bne L11_A7C9
@@ -902,12 +927,12 @@ L11_A7C9:  ; (not seen executing; found by linear sweep)
 	sta $0626,y
 L11_A7CE:  ; (not seen executing; found by linear sweep)
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_A789
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda $067E
 	cmp $067F
 	bne L11_A7EE
@@ -918,32 +943,32 @@ L11_A7EE:  ; (not seen executing; found by linear sweep)
 	lda $067E
 	cmp #$01
 	bne L11_A802
-	ldy $0606
+	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA6C,y
 	jmp L11_A80C
 L11_A802:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA6F,y
 L11_A80C:  ; (not seen executing; found by linear sweep)
-	ldx $06F9
-	ldy $06FB
+	ldx walker_x
+	ldy walker_y
 	jsr DrawMetasprite
 	clc
-	inc $0606
+	inc loop_index
 	lda $067F
 	cmp #$01
 	bne L11_A82D
-	ldy $0606
+	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA74,y
 	jmp L11_A837
 L11_A82D:  ; (not seen executing; found by linear sweep)
-	ldy $0606
+	ldy loop_index
 	lda $0626,y
 	tay
 	lda DDA77,y
@@ -953,26 +978,27 @@ L11_A837:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetasprite
 L11_A840:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
 L11_A846:  ; (not seen executing; found by linear sweep)
 	lda $067D
 	cmp #$01
 	bne L11_A869
 	lda #$02
-	sta $067A
-	jsr L11_BD15
-	lda $0663
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_frames
 	cmp #$20
 	bcc L11_A869
 	lda #$02
 	sta $067D
 	lda #$00
-	sta $0661
-	sta $0663
+	sta scene_seconds
+	sta scene_frames
 L11_A869:  ; (not seen executing; found by linear sweep)
 	rts
-L11_A86A:  ; (not seen executing; found by linear sweep)
+; add a strawberry to the winner's row
+JankenDrawScore:  ; (not seen executing; found by linear sweep)
 	lda $0686
 	cmp #$01
 	beq L11_A874
@@ -994,28 +1020,29 @@ L11_A874:  ; (not seen executing; found by linear sweep)
 	cmp #$01
 	bne L11_A8A9
 	ldy $0684
-	lda DDA7C,y
+	lda JankenPlayerScoreX,y
 	sta $06E1
-	jsr L11_BB80
+	jsr DrawTileRect
 	jmp L11_A8BC
 L11_A8A9:  ; (not seen executing; found by linear sweep)
 	lda $067F
 	cmp #$01
 	bne L11_A8BC
 	ldy $0685
-	lda DDA81,y
+	lda JankenCpuScoreX,y
 	sta $06E1
-	jsr L11_BB80
+	jsr DrawTileRect
 L11_A8BC:  ; (not seen executing; found by linear sweep)
 	lda #$00
 	sta $0686
 	rts
-L11_A8C2:  ; (not seen executing; found by linear sweep)
+; 5 points: player wins / loses
+CheckJankenWin:  ; (not seen executing; found by linear sweep)
 	lda $0684
 	cmp #$05
 	bcc L11_A8DE
 	lda #$01
-	sta $06DA
+	sta stage_won
 	lda #$13
 	sta sound_request
 	lda #$03
@@ -1027,7 +1054,7 @@ L11_A8DE:  ; (not seen executing; found by linear sweep)
 	cmp #$05
 	bcc L11_A8F7
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	lda #$03
@@ -1042,30 +1069,30 @@ L11_A8F8:
 	jmp L11_A96E
 L11_A902:
 	lda #$01
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$05
-	sta $068D
+	sta walk_speed
 L11_A914:
 	lda #$00
-	sta $0620
-	sta $0622
+	sta walker_x_tmp
+	sta walker_y_tmp
 	sta $0621
 	sta $0623
-	ldy $0606
+	ldy loop_index
 	lda $0687,y
-	sta $0620,y
+	sta walker_x_tmp,y
 	lda $0689,y
-	sta $0622,y
-	jsr LD238
-	ldy $0606
-	lda $0620,y
+	sta walker_y_tmp,y
+	jsr StepWalker
+	ldy loop_index
+	lda walker_x_tmp,y
 	sta $0687,y
-	lda $0622,y
+	lda walker_y_tmp,y
 	sta $0689,y
-	lda $0606
+	lda loop_index
 	bne L11_A953
 	lda #$52
 	ldx $0687
@@ -1078,64 +1105,65 @@ L11_A953:
 L11_A95B:
 	jsr DrawMetasprite
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_A914
 	lda #$00
-	sta $0606
+	sta loop_index
 L11_A96E:
 	rts
-L11_A96F:
+; new round: pick hiding bell + swap pair from RandomMod8
+BellsHideFriend:
 	lda $0691
 	cmp #$01
 	beq L11_A979
 	jmp L11_AA2E
 L11_A979:
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $069A
 	sta $06B6
 L11_A984:
-	jsr L11_AA37
-	ldy $0606
+	jsr RandomMod8
+	ldy loop_index
 	sta $068B,y
 	tay
-	lda DDA8E,y
-	ldy $0606
+	lda BellY,y
+	ldy loop_index
 	sta $0689,y
-	ldy $0606
+	ldy loop_index
 	lda $068B,y
 	tay
-	lda DDA86,y
-	ldy $0606
+	lda BellX,y
+	ldy loop_index
 	sta $0687,y
-	lda $0606
+	lda loop_index
 	cmp #$01
 	bne L11_A9CF
 	lda $068B
 	cmp $068C
 	bne L11_A9CF
 	clc
-	inc $0600
-	lda $0600
+	inc game_rng
+	lda game_rng
 	clc
 	adc $0601
-	sta $0600
+	sta game_rng
 	lda $0601
 	adc #$00
 	sta $0601
 	jmp L11_A984
 L11_A9CF:
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcs L11_A9EF
-	lda $0600
+	lda game_rng
 	clc
 	adc $0601
-	sta $0600
+	sta game_rng
 	lda $0601
 	adc #$00
 	sta $0601
@@ -1148,13 +1176,13 @@ L11_A9EF:
 	sta $069D
 	ldy $068B
 	lda DDA96,y
-	sta $06EB
-	lda DDA8E,y
-	sta $06FB
+	sta walker_target_px
+	lda BellY,y
+	sta walker_y
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$08
-	sta $06F9
+	sta walker_x
 	lda #$03
 	sta $06F0
 	sta $06E7
@@ -1168,10 +1196,11 @@ L11_AA22:
 	sta $0699
 L11_AA2E:
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $0691
 	rts
-L11_AA37:
+; frame-counter based number 0-7
+RandomMod8:
 	lda #$00
 	sta $064A
 	sta $064B
@@ -1181,13 +1210,13 @@ L11_AA37:
 	sta $0615
 	lda #$08
 	sta $063A
-	lda $0600
+	lda game_rng
 	and #$01
 	bne L11_AA5B
 	clc
 	inc $0601
 L11_AA5B:
-	lda $0600
+	lda game_rng
 	asl a
 	asl a
 	asl a
@@ -1196,7 +1225,7 @@ L11_AA5B:
 	lsr a
 	lsr a
 	clc
-	adc $0600
+	adc game_rng
 	sta $064A
 	lda #$00
 	sta $0614
@@ -1227,26 +1256,26 @@ L11_AAA2:
 	cmp #$01
 	beq L11_AAE4
 	lda #$01
-	sta $068D
-	sta $06E9
+	sta walk_speed
+	sta walker_moving
 	sta $06EA
 	lda #$00
-	sta $0606
-	ldy $0606
-	lda $06F9,y
-	sta $0620,y
-	lda $06FB,y
-	sta $0622,y
-	jsr LD238
-	ldy $0606
-	lda $0620,y
-	sta $06F9,y
-	lda $0622,y
-	sta $06FB,y
+	sta loop_index
+	ldy loop_index
+	lda walker_x,y
+	sta walker_x_tmp,y
+	lda walker_y,y
+	sta walker_y_tmp,y
+	jsr StepWalker
+	ldy loop_index
+	lda walker_x_tmp,y
+	sta walker_x,y
+	lda walker_y_tmp,y
+	sta walker_y,y
 	lda $06A5
 	cmp #$01
 	beq L11_AAE4
-	jsr LCD5E
+	jsr DrawPlayerSprite
 L11_AAE4:
 	rts
 L11_AAE5:
@@ -1327,7 +1356,7 @@ L11_AB91:
 	rts
 L11_AB92:
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda $068F
 	jsr JumpTableDispatch
 	.word L11_ABB0
@@ -1350,13 +1379,13 @@ L11_ABB3:
 	lda $06A9
 	clc
 	adc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0610
 	sec
 	sbc #$10
 	sta $06EC
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$03
 	sta $06EE
 	jmp L11_AC2B
@@ -1365,11 +1394,11 @@ L11_ABD9:
 	cmp #$02
 	bne L11_ABF9
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AC2B
@@ -1378,11 +1407,11 @@ L11_ABF9:
 	cmp #$03
 	bne L11_AC19
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$04
 	sta $06EE
 	jmp L11_AC2B
@@ -1405,13 +1434,13 @@ L11_AC33:
 	lda $06A9
 	clc
 	adc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0610
 	sec
 	sbc #$10
 	sta $06EC
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$03
 	sta $06EE
 	jmp L11_ACAB
@@ -1420,11 +1449,11 @@ L11_AC59:
 	cmp #$02
 	bne L11_AC79
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_ACAB
@@ -1433,11 +1462,11 @@ L11_AC79:
 	cmp #$03
 	bne L11_AC99
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$04
 	sta $06EE
 	jmp L11_ACAB
@@ -1460,13 +1489,13 @@ L11_ACB3:
 	lda $06AA
 	clc
 	adc #$20
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	sec
 	sbc #$20
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AD2B
@@ -1475,11 +1504,11 @@ L11_ACD9:
 	cmp #$02
 	bne L11_ACF9
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$04
 	sta $06EE
 	jmp L11_AD2B
@@ -1488,11 +1517,11 @@ L11_ACF9:
 	cmp #$03
 	bne L11_AD19
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_AD2B
@@ -1515,13 +1544,13 @@ L11_AD33:
 	lda $06AA
 	sec
 	sbc #$20
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	clc
 	adc #$20
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_ADAB
@@ -1530,11 +1559,11 @@ L11_AD59:
 	cmp #$02
 	bne L11_AD79
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$03
 	sta $06EE
 	jmp L11_ADAB
@@ -1543,11 +1572,11 @@ L11_AD79:
 	cmp #$03
 	bne L11_AD99
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_ADAB
@@ -1570,13 +1599,13 @@ L11_ADB3:
 	lda $06AA
 	clc
 	adc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	sec
 	sbc #$10
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AE2B
@@ -1585,11 +1614,11 @@ L11_ADD9:
 	cmp #$02
 	bne L11_ADF9
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$03
 	sta $06EE
 	jmp L11_AE2B
@@ -1598,11 +1627,11 @@ L11_ADF9:
 	cmp #$03
 	bne L11_AE19
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AE2B
@@ -1625,13 +1654,13 @@ L11_AE33:
 	lda $06AA
 	sec
 	sbc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	clc
 	adc #$10
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_AEAB
@@ -1640,11 +1669,11 @@ L11_AE59:
 	cmp #$02
 	bne L11_AE79
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$04
 	sta $06EE
 	jmp L11_AEAB
@@ -1653,11 +1682,11 @@ L11_AE79:
 	cmp #$03
 	bne L11_AE99
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_AEAB
@@ -1680,13 +1709,13 @@ L11_AEB3:
 	lda $06AA
 	clc
 	adc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	sec
 	sbc #$10
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AF2B
@@ -1695,11 +1724,11 @@ L11_AED9:
 	cmp #$02
 	bne L11_AEF9
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	lda #$04
 	sta $06EE
 	jmp L11_AF2B
@@ -1708,11 +1737,11 @@ L11_AEF9:
 	cmp #$03
 	bne L11_AF19
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$02
-	sta $06ED
+	sta walker_dir
 	lda #$01
 	sta $06EE
 	jmp L11_AF2B
@@ -1735,13 +1764,13 @@ L11_AF33:
 	lda $06AA
 	sec
 	sbc #$10
-	sta $06EB
+	sta walker_target_px
 	lda $0611
 	clc
 	adc #$10
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_AFAE
@@ -1750,11 +1779,11 @@ L11_AF59:
 	cmp #$02
 	bne L11_AF79
 	lda $0610
-	sta $06EB
+	sta walker_target_px
 	lda $06A9
 	sta $06EC
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	lda #$03
 	sta $06EE
 	jmp L11_AFAE
@@ -1763,11 +1792,11 @@ L11_AF79:
 	cmp #$03
 	bne L11_AF99
 	lda $0611
-	sta $06EB
+	sta walker_target_px
 	lda $06AA
 	sta $06EC
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$02
 	sta $06EE
 	jmp L11_AFAE
@@ -1802,7 +1831,7 @@ L11_AFB6:
 	sta $06DF
 	lda #$02
 	sta $06E0
-	jsr L11_BB80
+	jsr DrawTileRect
 	rts
 L11_AFE5:
 	tay
@@ -1820,7 +1849,7 @@ L11_AFE5:
 	sta $06DF
 	lda #$02
 	sta $06E0
-	jsr L11_BB80
+	jsr DrawTileRect
 	rts
 L11_B010:
 	lda $06A1
@@ -1832,7 +1861,7 @@ L11_B01A:
 	cmp #$00
 	beq L11_B094
 	ldy $068B
-	lda $06F9
+	lda walker_x
 	cmp DDA96,y
 	bcc L11_B094
 	lda #$01
@@ -1841,10 +1870,10 @@ L11_B01A:
 	lda $068B
 	jsr L11_AFB6
 	lda #$01
-	sta $067A
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcs L11_B04D
 	jmp L11_B094
 L11_B04D:
@@ -1852,7 +1881,7 @@ L11_B04D:
 	sta $061A
 	lda #$00
 	sta $069C
-	lda $06FB
+	lda walker_y
 	sec
 	sbc #$18
 	sta $0697
@@ -1861,21 +1890,21 @@ L11_B04D:
 	lda #$00
 	sta $0604
 	ldy $068B
-	lda DDA86,y
-	cmp $06F9
+	lda BellX,y
+	cmp walker_x
 	bcc L11_B086
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	ldy $068B
-	lda DDA86,y
-	sta $06EB
+	lda BellX,y
+	sta walker_target_px
 	jmp L11_B094
 L11_B086:
 	lda #$03
-	sta $06ED
+	sta walker_dir
 	ldy $068B
-	lda DDA86,y
-	sta $06EB
+	lda BellX,y
+	sta walker_target_px
 L11_B094:
 	rts
 L11_B095:
@@ -1883,8 +1912,8 @@ L11_B095:
 	cmp #$01
 	bne L11_B0B2
 	ldy $068B
-	lda DDA86,y
-	cmp $06F9
+	lda BellX,y
+	cmp walker_x
 	bne L11_B0B2
 	lda #$01
 	sta $0699
@@ -1894,7 +1923,7 @@ L11_B0B2:
 	rts
 L11_B0B3:
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$08
 	sta $06DD
 	lda #$04
@@ -1904,7 +1933,7 @@ L11_B0B3:
 	lda #$02
 	sta $06E0
 L11_B0CC:
-	ldy $0606
+	ldy loop_index
 	lda $068B,y
 	tay
 	lda DDA9E,y
@@ -1916,18 +1945,18 @@ L11_B0CC:
 	lda #$03
 	sta $0673
 	jsr EndFrame
-	jsr L11_BB80
+	jsr DrawTileRect
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_B0CC
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
 L11_B100:
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$04
 	sta $06DF
 	lda #$02
@@ -1935,7 +1964,7 @@ L11_B100:
 	jsr L11_A8F8
 	jsr EndFrame
 L11_B115:
-	ldy $0606
+	ldy loop_index
 	lda $068B,y
 	tay
 	lda DDA9E,y
@@ -1948,15 +1977,15 @@ L11_B115:
 	sta $0672
 	lda #$03
 	sta $0673
-	jsr L11_BB80
+	jsr DrawTileRect
 	jsr EndFrame
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_B115
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
 L11_B14F:
 	lda $068B
@@ -1980,26 +2009,26 @@ L11_B16F:
 	lda #$01
 	sta $066B
 	lda #$00
-	sta $0622
-	lda $06FB
-	sta $0622
-	jsr L11_BDC5
-	lda $0622
-	sta $06FB
+	sta walker_y_tmp
+	lda walker_y
+	sta walker_y_tmp
+	jsr UpdateJump
+	lda walker_y_tmp
+	sta walker_y
 	lda #$00
-	sta $0620
-	sta $0622
-	lda $06F9
-	sta $0620
-	lda $06FB
-	sta $0622
-	jsr LD238
-	lda $0620
-	sta $06F9
-	lda $0622
-	sta $06FB
+	sta walker_x_tmp
+	sta walker_y_tmp
+	lda walker_x
+	sta walker_x_tmp
+	lda walker_y
+	sta walker_y_tmp
+	jsr StepWalker
+	lda walker_x_tmp
+	sta walker_x
+	lda walker_y_tmp
+	sta walker_y
 L11_B1B2:
-	lda $06FB
+	lda walker_y
 	cmp $0697
 	bne L11_B1FB
 	lda $06A8
@@ -2008,16 +2037,16 @@ L11_B1B2:
 	lda #$01
 	sta $066B
 	lda #$02
-	sta $067A
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_B1FB
 	lda $069D
 	jsr L11_AFE5
 	lda #$00
-	sta $0661
-	sta $0663
+	sta scene_seconds
+	sta scene_frames
 	lda #$00
 	sta $06A8
 	lda #$04
@@ -2034,8 +2063,8 @@ L11_B1FC:
 	cmp #$01
 	bne L11_B20E
 	lda #$04
-	ldx $06F9
-	ldy $06FB
+	ldx walker_x
+	ldy walker_y
 	jsr DrawMetasprite
 L11_B20E:
 	rts
@@ -2054,8 +2083,8 @@ L11_B20F:
 	lda #$00
 	sta $069A
 	sta $0690
-	sta $06EB
-	sta $06ED
+	sta walker_target_px
+	sta walker_dir
 	jmp L11_B27B
 L11_B23C:
 	lda #$01
@@ -2067,15 +2096,15 @@ L11_B23C:
 	sta $0694
 	sta $069B
 	sta $0691
-	sta $06ED
-	sta $06F9
-	sta $06FB
+	sta walker_dir
+	sta walker_x
+	sta walker_y
 	sta $061A
-	sta $06EB
+	sta walker_target_px
 	sta $0697
 	sta $06D5
-	sta $0663
-	sta $0661
+	sta scene_frames
+	sta scene_seconds
 	sta $0694
 	sta $0693
 	lda #$01
@@ -2128,7 +2157,8 @@ L11_B2C9:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetasprite
 L11_B2DC:  ; (not seen executing; found by linear sweep)
 	rts
-L11_B2DD:
+; d-pad presses move the bell cursor (+-1, +-4)
+BellsMoveCursor:
 	lda $066B
 	cmp #$01
 	beq L11_B33B
@@ -2176,7 +2206,8 @@ L11_B325:
 	sta $069E
 L11_B33B:
 	rts
-L11_B33C:
+; A: compare cursor bell with the hiding bell
+BellsCheckPick:
 	lda $06B6
 	bne L11_B37B
 	lda $06D8
@@ -2329,7 +2360,8 @@ L11_B467:
 	jsr DrawMetasprite
 L11_B48A:
 	rts
-L11_B48B:
+; count wins (3 = clear) and failed rounds (3 = lose)
+BellsRoundResult:
 	lda $067E
 	cmp #$01
 	bne L11_B4CE
@@ -2338,9 +2370,9 @@ L11_B48B:
 	clc
 	inc $06A4
 	lda $06A4
-	sta $0632
+	sta strawberries
 	lda #$01
-	sta $0633
+	sta strawberries_redraw
 	lda $06A4
 	cmp #$03
 	bcs L11_B4BE
@@ -2352,7 +2384,7 @@ L11_B48B:
 	jmp L11_B534
 L11_B4BE:  ; (not seen executing; reached by static analysis)
 	lda #$01
-	sta $06DA
+	sta stage_won
 	lda #$13
 	sta sound_request
 	jsr L11_B535
@@ -2382,7 +2414,7 @@ L11_B4CE:
 	cmp #$03
 	bcc L11_B51A
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	jmp L11_B534
@@ -2403,18 +2435,18 @@ L11_B534:
 	rts
 L11_B535:
 	lda #$00
-	sta $0606
+	sta loop_index
 L11_B53A:
-	ldy $0606
+	ldy loop_index
 	lda #$00
 	sta $0687,y
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$1B
 	bcc L11_B53A
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$01
 	sta $069C
 	lda #$01
@@ -2437,34 +2469,34 @@ L11_B57D:
 	sta $0695
 	sta $066B
 	lda #$01
-	sta $068D
+	sta walk_speed
 	sta $06B6
 	ldy $069D
-	lda DDA8E,y
+	lda BellY,y
 	sec
 	sbc #$18
-	sta $06FB
-	lda DDA86,y
-	sta $06F9
+	sta walker_y
+	lda BellX,y
+	sta walker_x
 	ldy $069D
 	lda DDA96,y
-	sta $06EB
+	sta walker_target_px
 	ldy $069D
-	lda DDA8E,y
+	lda BellY,y
 	sta $0697
 	lda #$02
 	sta $06E5
 	lda #$00
 	sta $0604
-	lda $06F9
-	cmp $06EB
+	lda walker_x
+	cmp walker_target_px
 	bcs L11_B5CE
 	lda #$04
-	sta $06ED
+	sta walker_dir
 	jmp L11_B5D3
 L11_B5CE:
 	lda #$03
-	sta $06ED
+	sta walker_dir
 L11_B5D3:
 	lda #$01
 	sta $06A2
@@ -2474,21 +2506,22 @@ L11_B5D3:
 	sta $0624
 	sta $0625
 	rts
-L11_B5E7:
-	jsr L11_BD5F
-	lda $06DA
+; bell game per-frame logic
+BellsFrameUpdate:
+	jsr CheckSceneEnd
+	lda stage_won
 	cmp #$01
 	beq L11_B641
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L11_B641
 	lda #$02
 	sta $06DF
 	sta $06E0
-	jsr L11_BE7C
-	jsr L11_B9B3
-	jsr L11_BA54
-	jsr L11_A96F
+	jsr AnimateHourglass
+	jsr DrawStrawberryCount
+	jsr UpdateCountdown
+	jsr BellsHideFriend
 	lda $069B
 	cmp #$01
 	beq L11_B61F
@@ -2502,71 +2535,73 @@ L11_B61F:
 	cmp #$01
 	bne L11_B63E
 	jsr L11_B27C
-	jsr L11_B2DD
+	jsr BellsMoveCursor
 	jsr L11_B28C
-	jsr L11_B33C
+	jsr BellsCheckPick
 	jsr L11_B37C
 	jsr L11_B3E6
-	jsr L11_B48B
+	jsr BellsRoundResult
 L11_B63E:
 	jsr L11_B16F
 L11_B641:
 	rts
-L11_B642:
-	lda $06F9
-	sta $0620
-	lda $06FB
-	sta $0622
+; map movement engine reused in the maze
+MazeMovePlayer:
+	lda walker_x
+	sta walker_x_tmp
+	lda walker_y
+	sta walker_y_tmp
 	lda $0602
 	sta $06F7
-	jsr LCDF2
-	jsr LCFE1
-	lda $0620
-	sta $06F9
-	lda $0622
-	sta $06FB
+	jsr ReadMapDpad
+	jsr CheckTargetCell
+	lda walker_x_tmp
+	sta walker_x
+	lda walker_y_tmp
+	sta walker_y
 	rts
-L11_B667:
+; 3 monkeys patrol between fixed x limits
+MazeMoveMonkeys:
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$00
 	sta $02
 	sta $03
 L11_B672:
-	ldy $0606
+	ldy loop_index
 	lda $0644,y
 	sta $0621
 	lda $0641,y
 	sta $064E
-	lda $0606
+	lda loop_index
 	asl a
 	tay
-	lda DDA51,y
+	lda MonkeyPatrolTable,y
 	sta $02
 	lda DDA52,y
 	sta $03
-	ldy $0606
+	ldy loop_index
 	lda $064F,y
 	tay
 	lda ($02),y
 	sta $06EC
 	jsr L11_B6B9
-	ldy $0606
+	ldy loop_index
 	lda $0621
 	sta $0644,y
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$03
 	bcc L11_B672
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
 L11_B6B9:
 	lda $064E
 	cmp #$00
 	bne L11_B713
-	ldy $0606
+	ldy loop_index
 	lda $0652,y
 	clc
 	adc #$01
@@ -2587,10 +2622,10 @@ L11_B6D7:
 	bcs L11_B6F0
 	jmp L11_B772
 L11_B6F0:
-	ldy $0606
+	ldy loop_index
 	lda #$01
 	sta $0641,y
-	ldy $0606
+	ldy loop_index
 	lda $064F,y
 	clc
 	adc #$01
@@ -2607,7 +2642,7 @@ L11_B713:
 	beq L11_B71D
 	jmp L11_B772
 L11_B71D:
-	ldy $0606
+	ldy loop_index
 	lda $0652,y
 	clc
 	adc #$01
@@ -2631,7 +2666,7 @@ L11_B734:
 	bcc L11_B755
 	jmp L11_B772
 L11_B755:
-	ldy $0606
+	ldy loop_index
 	lda #$00
 	sta $0641,y
 	lda $064F,y
@@ -2645,11 +2680,12 @@ L11_B755:
 	sta $064F,y
 L11_B772:
 	rts
-L11_B773:
-	lda $06FE
+; MazeGridTable[map_index] -> map_grid
+LoadMazeGrid:
+	lda map_index
 	asl a
 	tay
-	lda DDDAE,y
+	lda MazeGridTable,y
 	sta $06
 	lda DDDAF,y
 	sta $07
@@ -2658,13 +2694,14 @@ L11_B773:
 	tay
 L11_B786:
 	lda ($06),y
-	sta $6500,y
+	sta map_grid,y
 	iny
 	tya
-	cmp $06FD
+	cmp map_grid_size
 	bcc L11_B786
 	rts
-L11_B793:
+; draw a strawberry on every code-9 square
+DrawMazeStrawberries:
 	lda #$98
 	sta $06DD
 	lda #$03
@@ -2677,23 +2714,23 @@ L11_B793:
 	sta $0608
 	lda #$00
 	sta $0609
-	sta $0606
+	sta loop_index
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $0604
 L11_B7BC:
-	ldy $0606
-	lda $6500,y
+	ldy loop_index
+	lda map_grid,y
 	cmp #$09
 	bne L11_B7C9
-	jsr L11_BC1F
+	jsr QueueTileRect
 L11_B7C9:
 	clc
 	inc $0604
 	clc
-	inc $0606
-	lda $0606
-	cmp $06FD
+	inc loop_index
+	lda loop_index
+	cmp map_grid_size
 	beq L11_B823
 	lda $0604
 	cmp #$10
@@ -2727,14 +2764,15 @@ L11_B820:
 	jmp L11_B7BC
 L11_B823:
 	rts
-L11_B824:
+; erase the strawberry, mark its square as path
+PickStrawberryCell:
 	lda $06E1
 	sta $0628
 	lda $06E2
 	sta $0629
-	lda $06F4
+	lda player_cell
 	sta $0610
-	lda $06ED
+	lda walker_dir
 	cmp #$01
 	bne L11_B860
 	lda $06E1
@@ -2746,13 +2784,13 @@ L11_B824:
 	sbc #$00
 	sta $06E2
 	sta $06DE
-	lda $06F4
+	lda player_cell
 	sec
 	sbc #$10
-	sta $06F4
+	sta player_cell
 	jmp L11_B8DB
 L11_B860:
-	lda $06ED
+	lda walker_dir
 	cmp #$02
 	bne L11_B88A
 	lda $06E1
@@ -2764,13 +2802,13 @@ L11_B860:
 	adc #$00
 	sta $06E2
 	sta $06DE
-	lda $06F4
+	lda player_cell
 	clc
 	adc #$10
-	sta $06F4
+	sta player_cell
 	jmp L11_B8DB
 L11_B88A:
-	lda $06ED
+	lda walker_dir
 	cmp #$03
 	bne L11_B8B4
 	lda $06E1
@@ -2782,13 +2820,13 @@ L11_B88A:
 	sbc #$00
 	sta $06E2
 	sta $06DE
-	lda $06F4
+	lda player_cell
 	sec
 	sbc #$01
-	sta $06F4
+	sta player_cell
 	jmp L11_B8DB
 L11_B8B4:
-	lda $06ED
+	lda walker_dir
 	cmp #$04
 	bne L11_B8DB
 	lda $06E1
@@ -2800,29 +2838,30 @@ L11_B8B4:
 	adc #$00
 	sta $06E2
 	sta $06DE
-	lda $06F4
+	lda player_cell
 	clc
 	adc #$01
-	sta $06F4
+	sta player_cell
 L11_B8DB:
 	rts
-L11_B8DC:
-	lda $06DB
+; touching a monkey -> lose
+MazeCheckMonkeyHit:
+	lda stage_lost
 	bne L11_B93F
 	lda #$00
-	sta $0606
-	lda $06F9
+	sta loop_index
+	lda walker_x
 	sta $065D
-	lda $06FB
+	lda walker_y
 	sta $065E
-	jsr LD16D
+	jsr SetPlayerHitbox
 L11_B8F5:
-	ldy $0606
+	ldy loop_index
 	lda $0644,y
 	sta $065F
 	lda $0647,y
 	sta $0660
-	jsr LD14B
+	jsr SetEnemyHitbox
 	lda $0656
 	cmp $0659
 	bcc L11_B934
@@ -2836,24 +2875,25 @@ L11_B8F5:
 	cmp $065B
 	bcc L11_B934
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 	jmp L11_B93F
 L11_B934:
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$03
 	bcc L11_B8F5
 L11_B93F:
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
-L11_B945:
+; draw the 3 maze monkeys
+DrawMonkeys:
 	lda #$00
 	sta $0607
-	lda $06DB
+	lda stage_lost
 	cmp #$01
 	beq L11_B96F
 	inc $064C
@@ -2898,8 +2938,9 @@ L11_B98F:
 	cmp #$03
 	bcc L11_B96F
 	rts
-L11_B9B3:
-	lda $0633
+; HUD: 2-digit strawberry counter
+DrawStrawberryCount:
+	lda strawberries_redraw
 	cmp #$01
 	beq L11_B9BD
 	jmp L11_BA53
@@ -2920,10 +2961,10 @@ L11_B9BD:
 	sta $06E2
 	sta $06DE
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $062F
 	sta $0630
-	lda $0632
+	lda strawberries
 	sta $062F
 L11_B9F8:
 	lda $062F
@@ -2937,18 +2978,18 @@ L11_B9F8:
 	inc $0630
 	jmp L11_B9F8
 L11_BA0F:
-	ldy $0606
+	ldy loop_index
 	lda $062F,y
 	tay
-	lda DDA02,y
+	lda DigitMetatiles,y
 	sta $06DD
-	ldy $0606
+	ldy loop_index
 	lda DDA0C,y
 	sta $06E1
-	jsr L11_BC1F
+	jsr QueueTileRect
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_BA0F
 	lda $0638
@@ -2960,11 +3001,12 @@ L11_BA0F:
 	lda $063B
 	sta $06E0
 	lda #$00
-	sta $0606
-	sta $0633
+	sta loop_index
+	sta strawberries_redraw
 L11_BA53:
 	rts
-L11_BA54:
+; HUD timer: -1 per second, 0 -> lose
+UpdateCountdown:
 	lda $06D3
 	cmp #$3C
 	bcc L11_BA82
@@ -2973,16 +3015,16 @@ L11_BA54:
 	lda #$00
 	sta $06D3
 	sec
-	dec $0631
-	lda $0631
+	dec time_left
+	lda time_left
 	cmp #$00
 	bne L11_BA82
-	lda $06DB
+	lda stage_lost
 	beq L11_BA78
 	jmp L11_BB22
 L11_BA78:
 	lda #$01
-	sta $06DB
+	sta stage_lost
 	lda #$16
 	sta sound_request
 L11_BA82:
@@ -3000,10 +3042,10 @@ L11_BA8C:
 	lda $06E0
 	sta $060F
 	lda #$00
-	sta $0606
+	sta loop_index
 	sta $062F
 	sta $0630
-	lda $0631
+	lda time_left
 	sta $062F
 	lda #$03
 	sta $06DE
@@ -3024,18 +3066,18 @@ L11_BAC7:
 	inc $0630
 	jmp L11_BAC7
 L11_BADE:
-	ldy $0606
+	ldy loop_index
 	lda $062F,y
 	tay
-	lda DDA02,y
+	lda DigitMetatiles,y
 	sta $06DD
-	ldy $0606
+	ldy loop_index
 	lda DDA0E,y
 	sta $06E1
-	jsr L11_BC1F
+	jsr QueueTileRect
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$02
 	bcc L11_BADE
 	lda $060C
@@ -3048,10 +3090,11 @@ L11_BADE:
 	sta $06E0
 	lda #$00
 	sta $0636
-	sta $0606
+	sta loop_index
 L11_BB22:
 	rts
-L11_BB23:
+; draw the 16-tile HUD strip
+DrawHudBar:
 	lda #$02
 	sta $06DF
 	lda #$02
@@ -3065,18 +3108,18 @@ L11_BB23:
 	sta $06E1
 	lda #$03
 	sta $06E2
-	jsr L11_BC1F
+	jsr QueueTileRect
 	lda #$02
 	sta $0608
 	lda #$00
 	sta $0609
 	lda #$00
-	sta $0606
+	sta loop_index
 L11_BB56:
-	jsr L11_BC1F
+	jsr QueueTileRect
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$10
 	bcs L11_BB7A
 	lda $06E1
@@ -3089,9 +3132,10 @@ L11_BB56:
 	jmp L11_BB56
 L11_BB7A:
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
-L11_BB80:
+; queue a w x h block of nametable tiles
+DrawTileRect:
 	lda #$00
 	sta $063A
 	sta $063B
@@ -3099,7 +3143,7 @@ L11_BB80:
 	lda $0672
 	sta $064A
 L11_BB91:
-	jsr L11_BC1F
+	jsr QueueTileRect
 	sec
 	dec $0672
 	lda $0672
@@ -3161,7 +3205,8 @@ L11_BC13:
 	sta $063B
 	sta $064A
 	rts
-L11_BC1F:
+; QueueNametableRect with the $06DD-$06E2 arguments
+QueueTileRect:
 	lda $06DD
 	sta $04
 	lda $06DE
@@ -3203,28 +3248,31 @@ L11_BC1F:
 	sta $07
 	jsr QueueAttributeRect
 	rts
-L11_BC84:
+; $6B00 -> map_grid
+RestoreMapGrid:
 	ldy #$00
 L11_BC86:
-	lda $6B00,y
-	sta $6500,y
+	lda map_grid_backup,y
+	sta map_grid,y
 	clc
 	iny
 	tya
 	cmp #$FF
 	bne L11_BC86
 	rts
-L11_BC94:
+; $6C00 -> $06DC-$06FE
+RestoreMapState:
 	ldy #$00
 L11_BC96:
-	lda $6C00,y
-	sta $06DC,y
+	lda map_state_backup,y
+	sta location_id,y
 	iny
 	tya
 	cmp #$23
 	bne L11_BC96
 	rts
-L11_BCA3:
+; MemFill $0600-$06FF with 0
+ClearGameVars:
 	lda #$00
 	sta $00
 	lda #$00
@@ -3237,7 +3285,8 @@ L11_BCA3:
 	sta $07
 	jsr MemFill
 	rts
-L11_BCBB:
+; MemFill 1 KiB from $6500 with 0
+ClearMapGrid:
 	lda #$00
 	sta $00
 	lda #$00
@@ -3250,11 +3299,12 @@ L11_BCBB:
 	sta $07
 	jsr MemFill
 	rts
-L11_BCD3:
-	lda $0600
+; +1 on game_rng ($0600) and second_ticks ($06D3)
+TickCounters:
+	lda game_rng
 	clc
 	adc #$01
-	sta $0600
+	sta game_rng
 	lda #$00
 	adc $0601
 	sta $0601
@@ -3266,112 +3316,118 @@ L11_BCD3:
 	adc $06D4
 	sta $06D4
 	rts
-L11_BCF6:
+; $06DC-$06FE -> $6C00
+SaveMapState:
 	ldy #$00
 L11_BCF8:
-	lda $06DC,y
-	sta $6C00,y
+	lda location_id,y
+	sta map_state_backup,y
 	iny
 	tya
 	cmp #$23
 	bne L11_BCF8
 	rts
-L11_BD05:
+; map_grid -> $6B00
+SaveMapGrid:
 	ldy #$00
 L11_BD07:
-	lda $6500,y
-	sta $6B00,y
+	lda map_grid,y
+	sta map_grid_backup,y
 	clc
 	iny
 	tya
 	cmp #$FF
 	bne L11_BD07
 	rts
-L11_BD15:
-	lda $0661
-	cmp $067A
+; count seconds in $0661 (60 frames each) up to $067A
+TickSeconds:
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_BD20
 	jmp L11_BD34
 L11_BD20:
 	clc
-	inc $0663
-	lda $0663
+	inc scene_frames
+	lda scene_frames
 	cmp #$3C
 	bcc L11_BD34
 	clc
-	inc $0661
+	inc scene_seconds
 	lda #$00
-	sta $0663
+	sta scene_frames
 L11_BD34:
 	rts
-L11_BD35:
-	lda $06F9
+; 10 strawberries and standing in front of the cage -> win
+CheckMazeExit:
+	lda walker_x
 	cmp #$78
 	bne L11_BD5E
-	lda $06FB
+	lda walker_y
 	cmp #$70
 	bne L11_BD5E
-	lda $0632
+	lda strawberries
 	cmp #$0A
 	bcc L11_BD5E
-	lda $06DA
+	lda stage_won
 	bne L11_BD5E
 	lda #$01
-	sta $06DA
+	sta stage_won
 	lda #$16
 	sta sound_request
 	lda #$01
 	sta $06F0
 L11_BD5E:
 	rts
-L11_BD5F:
-	lda $06DB
+; after win/lose/ending wait $067A seconds, then set scene_done
+CheckSceneEnd:
+	lda stage_lost
 	cmp #$01
 	bcc L11_BD83
 	lda #$02
-	sta $067A
+	sta scene_wait_seconds
 	lda #$01
-	sta $0664
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta input_frozen
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_BD80
 	lda #$01
-	sta $0662
+	sta scene_done
 L11_BD80:
 	jmp L11_BDC4
 L11_BD83:
-	lda $06DA
+	lda stage_won
 	cmp #$01
 	bcc L11_BDA2
 	lda #$01
-	sta $0664
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta input_frozen
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_BD9F
 	lda #$01
-	sta $0662
+	sta scene_done
 L11_BD9F:  ; (not seen executing; reached by static analysis)
 	jmp L11_BDC4
 L11_BDA2:
-	lda $06BF
+	lda victory
 	beq L11_BDC4
 	lda #$01
-	sta $0664
+	sta input_frozen
 	lda #$03
-	sta $067A
-	jsr L11_BD15
-	lda $0661
-	cmp $067A
+	sta scene_wait_seconds
+	jsr TickSeconds
+	lda scene_seconds
+	cmp scene_wait_seconds
 	bcc L11_BDC1
 	lda #$01
-	sta $0662
+	sta scene_done
 L11_BDC1:  ; (not seen executing; reached by static analysis)
 	jmp L11_BDC4
 L11_BDC4:
 	rts
-L11_BDC5:
+; A: jump (shape game; also runner logic in bank 6)
+UpdateJump:
 	lda $066B
 	bne L11_BDEE
 	lda $06D8
@@ -3383,7 +3439,7 @@ L11_BDC5:
 	lda #$01
 	sta $061A
 	sta $06D8
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 	sta $066B
 	lda $0696
@@ -3397,10 +3453,10 @@ L11_BDF8:
 	lda $06D5
 	cmp #$00
 	bne L11_BE30
-	lda $0622
+	lda walker_y_tmp
 	sec
 	sbc $06E5
-	sta $0622
+	sta walker_y_tmp
 	lda $06E5
 	cmp #$00
 	bne L11_BE13
@@ -3420,12 +3476,12 @@ L11_BE28:
 	sta $06D5
 	jmp L11_BE7B
 L11_BE30:
-	lda $0622
+	lda walker_y_tmp
 	clc
 	adc $06E5
-	sta $0622
-	jsr L11_A0FD
-	lda $0622
+	sta walker_y_tmp
+	jsr CheckShapeDelivery
+	lda walker_y_tmp
 	cmp $0697
 	bcs L11_BE5B
 	inc $0604
@@ -3441,18 +3497,19 @@ L11_BE58:
 L11_BE5B:
 	lda $5000
 	lda $0697
-	sta $0622
+	sta walker_y_tmp
 	lda #$00
 	sta $0604
 	sta $06D5
 	sta $061A
 	sta $06D8
 	sta $066B
-	sta $06E9
+	sta walker_moving
 	sta $06EA
 L11_BE7B:
 	rts
-L11_BE7C:
+; HUD hourglass animation (every 9 frames)
+AnimateHourglass:
 	lda $0635
 	cmp #$09
 	bcc L11_BE91
@@ -3484,39 +3541,41 @@ L11_BEBD:
 	ldy $062C
 	lda DD9FB,y
 	sta $06DD
-	jsr L11_BC1F
+	jsr QueueTileRect
 	lda $062A
 	sta $06E1
 	lda $062B
 	sta $06E2
 L11_BED5:
 	rts
-L11_BED6:
+; all 5 location cells == 1 -> $06BD
+CheckAllCleared:
 	lda #$00
-	sta $0606
+	sta loop_index
 L11_BEDB:
-	ldy $0606
-	lda DDBD2,y
+	ldy loop_index
+	lda LocationCells,y
 	tay
-	lda $6500,y
+	lda map_grid,y
 	cmp #$01
 	bne L11_BEF9
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$05
 	bcc L11_BEDB
 	lda #$01
-	sta $06BD
+	sta all_cleared
 L11_BEF9:
 	lda #$00
-	sta $0606
+	sta loop_index
 	rts
-L11_BEFF:
-	lda $06BD
+; draw the pond crossing, open cells $8D,$7D,$6D
+OpenVolcanoPath:
+	lda all_cleared
 	beq L11_BF49
 	lda #$00
-	sta $0606
+	sta loop_index
 	lda #$1A
 	sta $06DD
 	lda #$01
@@ -3525,62 +3584,64 @@ L11_BEFF:
 	sta $06DF
 	sta $06E0
 L11_BF1B:  ; (not seen executing; reached by static analysis)
-	ldy $0606
-	lda DDBE1,y
+	ldy loop_index
+	lda BridgeTilesLo,y
 	sta $06E1
-	lda DDBE4,y
+	lda BridgeTilesHi,y
 	sta $06E2
-	jsr L11_BC1F
-	ldy $0606
-	lda DDBE7,y
+	jsr QueueTileRect
+	ldy loop_index
+	lda BridgeCells,y
 	tay
 	lda #$01
-	sta $6500,y
+	sta map_grid,y
 	clc
-	inc $0606
-	lda $0606
+	inc loop_index
+	lda loop_index
 	cmp #$03
 	bcc L11_BF1B
 	lda #$01
-	sta $06BC
+	sta volcano_open
 L11_BF49:
 	lda #$00
-	sta $06BD
+	sta all_cleared
 	rts
-L11_BF4F:
-	lda $06BC
+; player on cell $8D after opening -> auto walk
+CheckVolcanoPath:
+	lda volcano_open
 	cmp #$01
 	bne L11_BF62
-	lda $06F4
+	lda player_cell
 	cmp #$8D
 	bne L11_BF62
 	lda #$01
-	sta $06BB
+	sta volcano_walk
 L11_BF62:
 	rts
-L11_BF63:
-	lda $06BB
+; walk up to the volcano, then start the VICTORY ending
+WalkToVolcano:
+	lda volcano_walk
 	cmp #$01
 	bne L11_BFA4
 	lda #$00
 	sta $06F0
 	lda #$01
-	sta $06ED
+	sta walker_dir
 	lda #$38
-	sta $06EB
+	sta walker_target_px
 	lda #$48
 	sta $06EC
-	lda $06FB
+	lda walker_y
 	cmp #$39
 	bcs L11_BFA4
 	lda #$01
-	sta $06BF
+	sta victory
 	lda #$13
 	sta sound_request
 	lda #$00
-	sta $06BB
+	sta volcano_walk
 	lda #$00
-	sta $06ED
+	sta walker_dir
 	sta $06EE
 	lda #$01
 	sta $06F0

@@ -430,7 +430,11 @@ class Rom:
                 while o < hi - 1 and o not in self.owner and (o + 1) not in self.owner:
                     a = self.prg[o] | self.prg[o + 1] << 8
                     t = self.resolve(o if b not in FIXED else o, a) if a >= 0x8000 else None
-                    if t is None or t not in self.code or not self.cdl[o] & F_DATA:
+                    # the target must be a real entry point (jumped to / called, or a
+                    # named routine), not merely somewhere inside code: byte tables can
+                    # look like addresses by accident (e.g. $C8,$C8 -> $C8C8)
+                    if t is None or t not in self.code or not self.cdl[o] & F_DATA or \
+                            not (self.cdl[t] & (F_CALL | F_INDIRECT) or t in self.rom_sym):
                         break
                     run.append((o, t))
                     o += 2
