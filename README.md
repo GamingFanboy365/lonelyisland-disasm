@@ -68,9 +68,9 @@ Technical facts at a glance:
 | Area | Done |
 |---|---:|
 | Disassembly | 54.2% |
-| Documentation | 81.8% |
+| Documentation | 90.9% |
 | NES conversion | 21.1% |
-| **Overall** | **52.4%** |
+| **Overall** | **55.4%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -123,6 +123,7 @@ python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
 | [`docs/game/sound.md`](docs/game/sound.md) | The sound driver: request API, music and effect data formats, song and effect tables |
 | [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md) | The plan for the standard-NES port: target mapper, stages and IPS patches, work items |
 | [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) | How the disassembly is produced and verified; how to add knowledge; licensing hygiene |
+| [`docs/UNUSED.md`](docs/UNUSED.md) | Unused code, data, graphics and palettes, development leftovers — with how sure we are |
 | [`docs/STATUS.md`](docs/STATUS.md) | Detailed progress measurements |
 | [`docs/generated/unused_cpu.md`](docs/generated/unused_cpu.md) | Machine-generated list of orphan code, unreached code, padding and unread data |
 
@@ -182,11 +183,15 @@ Plan, measurements and open problems: [`docs/NES_CONVERSION.md`](docs/NES_CONVER
 
 ## Unused content
 
-Findings so far include a multicart launcher stub left in the fixed bank, complete
-sine/cosine/arctangent tables nothing reads, a full DMC sample-playback path that is
-never used, spare recoloured sprite palettes, and graphics banks padded with copies of
-tiles from other banks. See the "Unused / curiosities" sections of the documents above
-and [`docs/generated/unused_cpu.md`](docs/generated/unused_cpu.md).
+Highlights: a complete **multicart launcher** left in the fixed bank (with the game
+still reading the boot parameters it would have passed), **sine/cosine/arctangent
+tables** nothing reads, a full **DMC sample player** whose sample table points into code,
+an unused **object system** with per-object palettes and hitboxes, spare recoloured
+**sprite palettes**, duplicate map grids selected by a variable that is never set, and
+reads of unmapped addresses that look like development-hardware hooks.  Leftover tiles in
+the graphics banks turned out to be copies, not lost artwork.
+
+Full list with evidence levels: [`docs/UNUSED.md`](docs/UNUSED.md).
 
 ## Contributing
 

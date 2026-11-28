@@ -494,5 +494,7 @@ The driver itself is documented separately.
 * Bank 6 compares against `$0C` (`L06_B19E`), which no code writes (always 0 after reset).
 * Unreachable tail of `MainLoop` (`$FC01-$FC0E`) and a stray `RTS` at `$FC35` after
   `JMP (nmi_vector)` and at `$FCC2` after `JMP (irq_vector)`.
-* `$C000-$C2FF` (bank 14) holds 768 bytes of what look like 2bpp tile bitmaps. They are
-  never read (the graphics documentation may identify them).
+* `$C000-$C2BF` (bank 14) is never read by the CPU, but it is not unused: it holds 22
+  4bpp **sprite** characters (penguin poses and the ending's "VICTORY" text) that the
+  PPU fetches through sprite slot 5 — see
+  [`graphics_data.md`](graphics_data.md) §5.
