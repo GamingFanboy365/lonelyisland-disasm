@@ -75,7 +75,7 @@ branches inside routines that do run.
 | Write-only variables | `$0678`, `$0692`, `$06D7` | set by the game code, never read |
 | Bell swap type 0 | bell game swap table | a swap type the shuffler can never choose |
 | Unused map cell codes 2-6 | `$D054-$D060` | jump straight back to the dispatcher |
-| Padding | banks 6 and 7 | 3 KiB at `$A400-$AFFF` and ~3.9 KiB at `$90AB-$9FFF` filled with `$00` |
+| Padding | all code banks | `$00` fill: bank 6 `$A400-$AFFF` (3 KiB) and `$BF0C-$BFFF`, bank 7 `$90AB-$9FFF` (~3.9 KiB), bank 10 `$945C-$9FFF` (~2.9 KiB), bank 11 `$BFA5-$BFFF`, bank 14 `$DF62-$DFFF`, and 584 bytes in the fixed bank 15 at `$FD8C-$FFD3` |
 
 ## 4. Unused graphics and palettes
 

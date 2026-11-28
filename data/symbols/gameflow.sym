@@ -350,7 +350,6 @@ rom $1DB4A ShapeList12          ; shape metasprite ids for permutation 12
 rom $1DB4F ShapeList13          ; shape metasprite ids for permutation 13
 rom $1DB54 ShapeList14          ; shape metasprite ids for permutation 14
 rom $1DB59 ShapeList15          ; shape metasprite ids for permutation 15
-rom $1DA57 MonkeyPatrol0         ; (right, left) x limits of maze monkey 0
 rom $1DA59 MonkeyPatrol1         ; (right, left) x limits of maze monkey 1
 rom $1DA5B MonkeyPatrol2         ; (right, left) x limits of maze monkey 2
 ram $060D saved_cursor_hi       ; bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem)

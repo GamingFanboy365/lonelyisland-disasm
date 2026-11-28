@@ -83,8 +83,10 @@ def main():
     _, prg = load_rom(default_rom_path())
     static_code_bytes = 0
     code_traced = code_static = 0
+    code_bytes = set()
     for o in ops:
         n = MODES_LEN[OPCODES[swap56(prg[o])][1]]
+        code_bytes.update(range(o, o + n))
         if cdl[o] & 1:
             code_traced += 1
         else:
@@ -95,7 +97,26 @@ def main():
     region_bytes = 0
     for (a, b, kind, name, comment) in load_regions():
         region_bytes += sum(1 for o in range(a, b + 1) if not cdl[o])
-    identified = gfx_bytes + cpu_flag_bytes + static_code_bytes + region_bytes
+    # filler: runs of $00 or $FF (4+ bytes) not covered by anything above
+    in_region = set()
+    for (a, b, kind, name, comment) in load_regions():
+        in_region.update(range(a, b + 1))
+    filler_bytes = 0
+    for b in banks:
+        if b in gfx:
+            continue
+        o = b * BANK_SIZE
+        while o < (b + 1) * BANK_SIZE:
+            if cdl[o] or o in code_bytes or o in in_region:
+                o += 1
+                continue
+            st = o
+            while o < (b + 1) * BANK_SIZE and not cdl[o] and o not in code_bytes and o not in in_region:
+                o += 1
+            run = prg[st:o]
+            if len(run) >= 4 and (run.count(0) == len(run) or run.count(0xFF) == len(run)):
+                filler_bytes += len(run)
+    identified = gfx_bytes + cpu_flag_bytes + static_code_bytes + region_bytes + filler_bytes
     # RAM symbols
     ram_named = set()
     for fn in os.listdir(os.path.join(ROOT, 'data', 'symbols')):
@@ -145,6 +166,7 @@ def main():
            f'| &nbsp;&nbsp;code/data bytes seen in traces | {cpu_flag_bytes:,} bytes |',
            f'| &nbsp;&nbsp;code found by static analysis (never seen executing) | {static_code_bytes:,} bytes |',
            f'| &nbsp;&nbsp;documented data/graphics/filler regions not read in play (`data/regions.txt`) | {region_bytes:,} bytes |',
+           f'| &nbsp;&nbsp;other filler ($00/$FF runs of 4+ bytes) | {filler_bytes:,} bytes |',
            f'| &nbsp;&nbsp;still unidentified (never used in our play-throughs, not recognisable as code) | {total - identified:,} bytes |',
            f'| Instructions seen executing | {code_traced:,} / {instr:,} = **{m["traced"]:.1f}%** (rest found by static analysis / linear sweep) |',
            f'| Global labels with meaningful names (routine entries, tables, data; loop/branch targets inside a routine are local `@` labels and not counted) | {named:,} / {labels:,} = **{m["labels"]:.1f}%** |',

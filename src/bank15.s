@@ -4392,7 +4392,7 @@ MulticartBankSwitch:  ; (not seen executing; found by linear sweep)
 	ldx #$FF
 	txs
 	jmp (ResetVectorWord)
-; unaccessed: $FD8C-$FFD3 (584 bytes)
+; ---- pad: $FD8C-$FFD3 (584 bytes) -- zero fill in the fixed bank before Reset (free space for the NES port)  [data/regions.txt]
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

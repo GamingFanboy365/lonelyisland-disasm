@@ -26,3 +26,6 @@
 1DAEE 1DB0D words ShapeSpriteTable  ; 16 pointers to 5-entry shape metasprite lists
 1DBEA 1DBED words MapGridTable      ; 2 pointers: island grid and its unused copy
 1DDAE 1DDB1 words MazeGridTable     ; 2 pointers: maze grid and its unused copy
+1DA5D 1DAED data                    ; minigame tables: windows/shapes, janken frames and scores, bell positions/tiles/frames (gameflow.md §4)
+1DB0E 1DBE9 data                    ; minigame tables: shape lists and permutations, location cells, bridge/overlay tiles (gameflow.md §3-4)
+1FD8C 1FFD3 pad                     ; zero fill in the fixed bank before Reset (free space for the NES port)

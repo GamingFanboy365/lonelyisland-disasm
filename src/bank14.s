@@ -1987,11 +1987,11 @@ MonkeyFramesRight:
 ; ---- words: $DA51-$DA56 (6 bytes) -- 3 pointers to the maze monkeys' x limits  [data/regions.txt]
 ; 3 pointers to (right,left) x limits of the maze monkeys
 MonkeyPatrolTable:
-	.word MonkeyPatrol0
+	.word MonkeyPatrolLimits
 	.word MonkeyPatrol1
 	.word MonkeyPatrol2
-; (right, left) x limits of maze monkey 0
-MonkeyPatrol0:
+; 3 x (right, left) x limits: $E8/$C8, $3B/$18, $B8/$78
+MonkeyPatrolLimits:
 	.byte $E8,$C8
 ; (right, left) x limits of maze monkey 1
 MonkeyPatrol1:
@@ -1999,6 +1999,7 @@ MonkeyPatrol1:
 ; (right, left) x limits of maze monkey 2
 MonkeyPatrol2:
 	.byte $B8,$78
+; ---- data: $DA5D-$DAED (145 bytes) -- minigame tables: windows/shapes, janken frames and scores, bell positions/tiles/frames (gameflow.md §4)  [data/regions.txt]
 ; shape id shown in each of the 5 windows (3,4,0,2,1)
 WindowShapesInit:
 	.byte $03,$04,$00,$02,$01
@@ -2044,12 +2045,10 @@ BellTileHi:
 ; per bell: cursor x (= BellX)
 BellCursorX:
 	.byte $20,$60,$A0,$E0,$20,$60,$A0
-; unaccessed: $DAB5-$DAB5 (1 bytes)
 	.byte $E0
 ; per bell: cursor y ($68 top row, $C8 bottom row)
 BellCursorY:
 	.byte $68,$68,$68,$68,$C8,$C8,$C8
-; unaccessed: $DABD-$DABD (1 bytes)
 	.byte $C8
 ; 16 metasprite ids ($12/$13 alternating) shown on a right pick
 BellsPickRightFrames:
@@ -2079,84 +2078,66 @@ ShapeSpriteTable:
 	.word ShapeList13
 	.word ShapeList14
 	.word ShapeList15
+; ---- data: $DB0E-$DBE9 (220 bytes) -- minigame tables: shape lists and permutations, location cells, bridge/overlay tiles (gameflow.md §3-4)  [data/regions.txt]
 ; shape metasprite ids for permutation 0
 ShapeList00:
-; unaccessed: $DB0E-$DB12 (5 bytes)
 	.byte $48,$49,$4A,$4B,$4C
 ; shape metasprite ids for permutation 1
 ShapeList01:
-; unaccessed: $DB13-$DB17 (5 bytes)
 	.byte $48,$4A,$49,$4B,$4C
 ; shape metasprite ids for permutation 2
 ShapeList02:
-; unaccessed: $DB18-$DB1C (5 bytes)
 	.byte $48,$4B,$4A,$49,$4C
 ; shape metasprite ids for permutation 3
 ShapeList03:
-; unaccessed: $DB1D-$DB21 (5 bytes)
 	.byte $48,$4C,$4A,$4B,$49
 ; shape metasprite ids for permutation 4
 ShapeList04:
-; unaccessed: $DB22-$DB26 (5 bytes)
 	.byte $49,$48,$4A,$4B,$4C
 ; shape metasprite ids for permutation 5
 ShapeList05:
 	.byte $49,$4A,$48,$4B,$4C
 ; shape metasprite ids for permutation 6
 ShapeList06:
-; unaccessed: $DB2C-$DB30 (5 bytes)
 	.byte $49,$4B,$4A,$48,$4C
 ; shape metasprite ids for permutation 7
 ShapeList07:
-; unaccessed: $DB31-$DB35 (5 bytes)
 	.byte $49,$4C,$4A,$4B,$48
 ; shape metasprite ids for permutation 8
 ShapeList08:
-; unaccessed: $DB36-$DB3A (5 bytes)
 	.byte $4A,$49,$48,$4B,$4C
 ; shape metasprite ids for permutation 9
 ShapeList09:
-; unaccessed: $DB3B-$DB3F (5 bytes)
 	.byte $4A,$48,$49,$4B,$4C
 ; shape metasprite ids for permutation 10
 ShapeList10:
-; unaccessed: $DB40-$DB44 (5 bytes)
 	.byte $4A,$48,$4B,$49,$4C
 ; shape metasprite ids for permutation 11
 ShapeList11:
-; unaccessed: $DB45-$DB49 (5 bytes)
 	.byte $4A,$49,$4C,$4B,$48
 ; shape metasprite ids for permutation 12
 ShapeList12:
-; unaccessed: $DB4A-$DB4E (5 bytes)
 	.byte $4B,$4A,$48,$4C,$49
 ; shape metasprite ids for permutation 13
 ShapeList13:
-; unaccessed: $DB4F-$DB53 (5 bytes)
 	.byte $4B,$49,$4C,$48,$4A
 ; shape metasprite ids for permutation 14
 ShapeList14:
-; unaccessed: $DB54-$DB58 (5 bytes)
 	.byte $4C,$4A,$48,$4B,$49
 ; shape metasprite ids for permutation 15
 ShapeList15:
-; unaccessed: $DB59-$DB5D (5 bytes)
 	.byte $4C,$49,$4A,$4B,$48
 ; 16 pointers to 5-byte shape orders; one is chosen at entry
 ShapePermTable:
-; unaccessed: $DB5E-$DB5E (1 bytes)
 	.byte $7E
 ; ShapePermTable+1
 ShapePermTableHi:
-; unaccessed: $DB5F-$DB67 (9 bytes)
 	.byte $DB,$83,$DB,$88,$DB,$8D,$DB,$92,$DB
 	.byte $97,$DB
-; unaccessed: $DB6A-$DB96 (45 bytes)
 	.byte $9C,$DB,$A1,$DB,$A6,$DB,$AB,$DB,$B0,$DB,$B5,$DB,$BA,$DB,$BF,$DB
 	.byte $C4,$DB,$C9,$DB,$00,$01,$02,$03,$04,$00,$02,$01,$03,$04,$00,$03
 	.byte $02,$01,$04,$00,$04,$02,$03,$01,$01,$00,$02,$03,$04
 	.byte $01,$02,$00,$03,$04
-; unaccessed: $DB9C-$DBCD (50 bytes)
 	.byte $01,$03,$02,$00,$04,$01,$04,$02,$03,$00,$02,$01,$00,$03,$04,$02
 	.byte $00,$01,$03,$04,$02,$00,$03,$01,$04,$02,$01,$04,$03,$00,$03,$02
 	.byte $00,$04,$01,$03,$01,$04,$00,$02,$04,$02,$00,$03,$01,$04,$01,$02

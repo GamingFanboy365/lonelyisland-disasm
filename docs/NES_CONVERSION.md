@@ -72,12 +72,12 @@ lose paths) shrinks that risk; see `docs/generated/unused_cpu.md` for what has n
   so the per-frame `$4103` write just becomes MMC3 `$E000`; no raster timing to port.
 * `$4034` VT DMA: the palette upload becomes a 32-byte `$2007` loop in vblank (fits
   easily: ~200 CPU cycles).
-* Free space for the longer routines: `docs/generated/unused_cpu.md` lists ~7.6 KiB of
-  `$00` padding, almost all in switchable banks 6 (`$A400-$AFFF`, 3 KiB) and 7
-  (`$90AB-$9FFF`, ~3.9 KiB).  The fixed banks 14/15 have **no** padding; the only spare
-  bytes there are the orphan routines at `$E165-$E190` (44 bytes) and `$E510-$E520`
-  (17 bytes), enough for short trampolines into a switchable bank.  The NES build can
-  also simply grow PRG-ROM to 256 KiB and add a fresh bank for port code.
+* Free space for the longer routines: the fixed banks have **742 bytes** of zero fill —
+  584 at `$FD8C-$FFD3` (bank 15, just before `Reset`) and 158 at `$DF62-$DFFF` (bank 14)
+  — plus the orphan routines at `$E165-$E190` (44 bytes) and `$E510-$E520` (17 bytes).
+  The switchable banks add about 7 KiB more (bank 6 `$A400-$AFFF`, bank 7 `$90AB-$9FFF`,
+  the end of bank 10 `$945C-$9FFF`).  The NES build can also grow PRG-ROM to 256 KiB and
+  add a fresh bank for port code.
 
 ### 3.3 Palettes: 16 colours → 3 + backdrop
 A VT03 4bpp palette has 15 colours + backdrop **per tile**.  An NES background tile has

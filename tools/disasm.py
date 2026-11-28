@@ -79,7 +79,10 @@ def load_symbols(directory):
             if name in seen and seen[name] != (kind, addr):
                 raise SystemExit(f'{fn}:{ln}: duplicate symbol {name}')
             seen[name] = (kind, addr)
-            (ram if kind == 'ram' else rom)[addr] = name
+            table = ram if kind == 'ram' else rom
+            if addr in table and table[addr] != name:
+                raise SystemExit(f'{fn}:{ln}: ${addr:04X} is already named {table[addr]}')
+            table[addr] = name
             if comment.strip():
                 com[(kind, addr)] = comment.strip()
             if kind == 'ram':

@@ -260,10 +260,6 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 
 | Bank | CPU range | Bytes | ROM offset | Label |
 |---:|---|---:|---|---|
-| 14 | `$DB0E-$DB26` | 25 | `$1DB0E` |  |
-| 14 | `$DB2C-$DB67` | 60 | `$1DB2C` |  |
-| 14 | `$DB6A-$DB96` | 45 | `$1DB6A` |  |
-| 14 | `$DB9C-$DBCD` | 50 | `$1DB9C` |  |
 
 ## Documented data never read in play (parts of regions in `data/regions.txt`)
 
@@ -361,6 +357,10 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 10 | `$93E6-$9FFF` | 3098 | `$153E6` |  |
 | 14 | `$C000-$C2FF` | 768 | `$1C000` |  |
 | 14 | `$D4BA-$D9FA` | 1345 | `$1D4BA` |  |
+| 14 | `$DB0E-$DB26` | 25 | `$1DB0E` |  |
+| 14 | `$DB2C-$DB67` | 60 | `$1DB2C` |  |
+| 14 | `$DB6A-$DB96` | 45 | `$1DB6A` |  |
+| 14 | `$DB9C-$DBCD` | 50 | `$1DB9C` |  |
 | 14 | `$DCCE-$DDAD` | 224 | `$1DCCE` |  |
 | 14 | `$DE92-$DFFF` | 366 | `$1DE92` |  |
 
