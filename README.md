@@ -68,9 +68,9 @@ Technical facts at a glance:
 | Area | Done |
 |---|---:|
 | Disassembly | 57.9% |
-| Documentation | 90.9% |
+| Documentation | 100.0% |
 | NES conversion | 21.1% |
-| **Overall** | **56.6%** |
+| **Overall** | **59.7%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -127,7 +127,7 @@ python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
 | [`docs/STATUS.md`](docs/STATUS.md) | Detailed progress measurements |
 | [`docs/generated/unused_cpu.md`](docs/generated/unused_cpu.md) | Machine-generated list of orphan code, unreached code, padding and unread data |
 
-MediaWiki articles based on these documents will live in `wiki/`.
+MediaWiki articles based on these documents are in [`wiki/`](wiki/) (game, technical information, unused content, NES conversion, VT03), with a list of the images to upload.
 
 ## Repository layout
 

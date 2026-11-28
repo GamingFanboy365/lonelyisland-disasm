@@ -1,0 +1,118 @@
+''This page is titled '''Lonely Island/Technical information'''. Technical description of [[Lonely Island]], based on its disassembly. Addresses are CPU addresses unless marked "ROM" (offset into the 128 KiB program ROM, without the 16-byte header).''
+
+== Cartridge ==
+{| class="wikitable"
+! Field !! Value
+|-
+| Hardware || [[VT03]] (OneBus)
+|-
+| ROM || 128 KiB, holding program code, data and graphics on one bus
+|-
+| Header || NES 2.0, mapper 256, submapper 15, VT03 console type, 8 KiB work RAM, NTSC
+|-
+| Work RAM || 8 KiB at <code>$6000-$7FFF</code>, cleared at reset, no battery
+|-
+| Opcode scrambling || bits 5 and 6 of every opcode byte swapped
+|}
+
+== ROM layout ==
+The ROM is sixteen 8 KiB banks.
+{| class="wikitable"
+! Banks !! Contents
+|-
+| 0-4 || Background tiles (one 256-tile set per screen), 4 bits per pixel
+|-
+| 5 || Static screen data (raw nametables); data only, never executed
+|-
+| 6 || Runner minigame code (runs at <code>$A000</code>); screen data read at <code>$8000</code>
+|-
+| 7 || Metasprite table and sprite palette
+|-
+| 8 || Background tiles for the scrolling level
+|-
+| 9 || Scrolling-level data (metatiles, map, collision); graphics
+|-
+| 10 || Sound driver and music/effect data
+|-
+| 11 || Minigame code (shape house, janken, maze, bells) and the ending
+|-
+| 12-13 || Sprite tiles, 4 bits per pixel
+|-
+| 14 || Fixed at <code>$C000</code>: game flow, island map, screen tables, 22 sprite characters
+|-
+| 15 || Fixed at <code>$E000</code>: engine (start-up, NMI, loaders, helpers)
+|}
+
+== Program structure ==
+<pre>
+Reset ($FFD4) -> Init ($FB41) -> MainLoop ($FBEC) -> GameLoop ($C5D0, never returns)
+</pre>
+<code>GameLoop</code> resets the game state, then runs the island map. Each minigame is entered from the map and returns to it. After the ending, <code>GameLoop</code> starts over.
+
+Every mode loop does the same each frame:
+# clear the sprite buffer;
+# read the controllers;
+# run the game logic;
+# end the frame (<code>EndFrame</code>): mark the frame ready and wait for vertical blank.
+
+The NMI handler uploads graphics only for frames marked ready, so slow frames do not show half-finished screens. It always runs the sound driver, in bank 10.
+
+Other engine features:
+* '''Background updates''' go through a 256-byte ring buffer at <code>$0300</code>.
+* '''The palette''' is 128 bytes at <code>$0400</code>, copied to the picture chip each frame by the VT03's DMA.
+* '''Controllers''' are read twice per frame and the result discarded on a mismatch. New presses are at <code>$34/$35</code>, held buttons at <code>$36/$37</code>.
+* '''Banking:''' the bank numbers for the two switchable windows are kept in RAM (<code>$30</code>, <code>$31</code>). Code switches banks itself; there is no far-call helper.
+
+== Graphics ==
+* All backgrounds and sprites use 4 bits per pixel (16 colours per tile), but each screen draws with a ''single'' 15-colour background palette. Attribute bytes are always 0.
+* There is one sprite palette for the whole game.
+* '''Static screens''' (the island map and four minigames) are stored as raw, uncompressed 1 KiB nametables, each with a 12-byte header that selects its tile bank and palette.
+* '''The runner''' uses a scrolling-map engine: 12 screens of 16×15 metatiles; each metatile is 4 tiles plus a palette byte.
+* '''Sprites''' are drawn from 99 metasprite definitions. Sprite attribute bits 2-4, unused on a NES, select one of eight 64-character pages through the VT03's sprite graphics extension.
+
+== Sound ==
+A custom driver in bank 10, called every frame from the NMI. Game code requests a sound by writing a number to <code>$05CD</code>.
+
+* It uses six logical channels: three for music, an unused drum channel, and two for sound effects.
+* Only the NES pulse 1, pulse 2 and triangle channels produce sound; the VT03's extra sound hardware is never used.
+* There is one music track, 26.6 seconds long and looping.
+* Its pitch table is for NTSC.
+
+== Key RAM ==
+{| class="wikitable"
+! Address !! Use
+|-
+| <code>$18-$1B</code> || PPU control/mask and scroll shadows
+|-
+| <code>$26-$28</code> || frame counter
+|-
+| <code>$30/$31</code> || current program banks for <code>$8000</code>/<code>$A000</code>
+|-
+| <code>$34-$37</code> || controller: new presses, held buttons
+|-
+| <code>$0200</code> || sprite buffer (OAM)
+|-
+| <code>$0300</code> || background update queue
+|-
+| <code>$0400</code> || palette (128 bytes)
+|-
+| <code>$05CD</code> || sound request
+|-
+| <code>$0600/$0601</code> || random source for the minigames (a frame counter)
+|-
+| <code>$0631</code> || time left in the current minigame
+|-
+| <code>$0632</code> || strawberries (score of the current minigame)
+|-
+| <code>$06BF</code> || "VICTORY" flag
+|-
+| <code>$6500</code> || the walkable map grid (16 × 14 squares)
+|}
+The complete RAM map is in the disassembly's <code>docs/RAM.md</code>.
+
+== See also ==
+* [[VT03]]
+* [[Lonely Island/Unused content]]
+* [[Lonely Island/NES conversion]]
+
+[[Category:Lonely Island]]

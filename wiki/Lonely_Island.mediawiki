@@ -1,0 +1,94 @@
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:280px; font-size:90%;"
+|+ '''Lonely Island'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - island map.png|256px]]
+|-
+! Platform
+| VT03 "OneBus" famiclone (V.R. Technology)
+|-
+! Genre
+| Minigame collection
+|-
+! Players
+| 1
+|-
+! Developer / publisher
+| Unknown
+|-
+! Release
+| Unknown
+|-
+! ROM
+| 128 KiB; NES 2.0 mapper 256, submapper 15
+|-
+! CRC32
+| <code>4F9A5507</code>
+|}
+
+'''Lonely Island''' is a single-player minigame collection for the V.R. Technology [[VT03]] "OneBus" famiclone chip. The player guides a penguin around a small island; each of five houses on the island leads to a minigame, and clearing all five unlocks a path to the island's volcano, where the word "VICTORY" ends the game. Nothing is known about its developer, publisher or release; everything on this page comes from the game itself and from its disassembly.
+
+The game uses the VT03's enhanced graphics modes — 16-colour (4 bits per pixel) background and sprite tiles — and scrambles its program code so that it cannot run on, or be read by, ordinary hardware and tools.
+
+== Gameplay ==
+There is no title screen: the island map appears about one second after power-on and the player can move at once. The player controls a penguin, followed one square behind by a pink companion that has no gameplay role. Only the D-pad and the A button are used; there is no pause.
+
+The island is a grid of squares. Holding a direction walks square by square along the paths until the path ends. Walking onto a house starts its minigame after a short pause — no button press is needed. Each house has an icon beside it that hints at the game inside.
+
+* '''Winning''' a minigame replaces its house with a smiling-face marker, and it cannot be played again.
+* '''Losing''' returns the player to the map with the house unchanged; it can be retried any number of times.
+
+There are no lives, no game over, no score carried between minigames and no saving. The strawberry counter shown in several minigames only scores the current game.
+
+== Minigames ==
+{| class="wikitable"
+! Minigame !! Description !! To win !! The player loses when
+|-
+| '''Shape house''' || A house front with five windows, each showing a shape. The penguin brings shapes out one at a time and must jump under the window with the matching shape (D-pad left/right, A to jump). || Deliver all 5 shapes || The 60-second timer runs out
+|-
+| '''Runner''' || An automatically scrolling platform course along the coast — the game's only scrolling stage. Left/right to walk, A to jump. Bananas can be collected but do not count. || Reach the end of the course (about 11 screens) || Falling into the water, touching a monkey, or being pushed off the left edge by the scrolling
+|-
+| '''Janken''' || Rock-paper-scissors against the pink companion. A round is decided every three seconds; Up is rock, Down is paper, Left or Right is scissors. || First to 5 points || The opponent reaches 5 points
+|-
+| '''Strawberry maze''' || A maze of heart blocks with ten strawberries and three patrolling monkeys. The companion waits in a cage in the middle. || Collect 10 strawberries, then stand in front of the cage || Touching a monkey, or the 60-second timer
+|-
+| '''Bell shell game''' || A penguin hides under one of eight bells in a starry sky; the bells are then shuffled. Move the cursor and press A to lift a bell — three tries per round. || Win 3 rounds || Failing 3 rounds, or the 60-second timer
+|}
+
+== Ending ==
+When all five houses are cleared, a crossing appears over the pond on the right of the island, joining the path to the volcano. Walking up towards the volcano makes both penguins turn to face the player, a sound effect plays and the word "VICTORY" is shown over the island for about three seconds. The game then restarts from the beginning with every house restored. There are no credits.
+
+[[File:Lonely Island - ending.png|thumb|256px|The ending: "VICTORY" over the island]]
+
+== Audio ==
+The game has a single music track, which plays on the island map and in every minigame and restarts whenever the screen changes, plus a handful of sound effects. Although the VT03 has a second set of sound channels and a sample player, the game only uses the standard NES pulse and triangle channels.
+
+== Technical details ==
+''Main article: [[Lonely Island/Technical information]]''
+
+* '''Hardware:''' VT03 (NES-compatible CPU, sound and picture with 16-colour tiles). All graphics use 4 bits per pixel; each screen is drawn with a single 15-colour background palette.
+* '''Opcode scrambling:''' bits 5 and 6 of every instruction's opcode byte are swapped in the ROM. The VT03 unscrambles them as it runs; other hardware cannot. This is the scheme known as submapper 15 ("Jungletac").
+* '''Engine:''' the code is organised as a reusable engine — static-screen and scrolling-map loaders, a metasprite system, a background update queue — with more features than the game needs: support for multi-screen maps in every direction, a full object system and maths tables that nothing uses.
+* '''Origins:''' an unused routine left in the ROM is a multicart launcher, and the game's start-up code still reads the parameters it would pass, which suggests the game was built on a multicart template.
+
+== Unused content ==
+''Main article: [[Lonely Island/Unused content]]''
+
+The ROM contains, among other things, a complete multicart launcher, sine/cosine/arctangent tables, a DMC sample player whose sample table points into program code, an unused object system with per-object palettes and hitboxes, spare recoloured sprite palettes, and duplicate map grids that a never-set variable would select.
+
+== NES conversion ==
+''Main article: [[Lonely Island/NES conversion]]''
+
+A fan project is porting the game to a standard NES (MMC3 mapper), to be distributed as an IPS patch for the original ROM. Its first stage — a version of the ROM with the opcode scrambling removed — is complete.
+
+== See also ==
+* [[VT03]]
+* [[Lonely Island/Technical information]]
+* [[Lonely Island/Unused content]]
+* [[Lonely Island/NES conversion]]
+
+== External links ==
+* [https://github.com/GamingFanboy365/lonelyisland-disasm Lonely Island disassembly] — the rebuildable source, tools and full documentation this article is based on (CC0)
+
+[[Category:VT03 games]]
+[[Category:Famiclone games]]
+[[Category:Minigame collections]]

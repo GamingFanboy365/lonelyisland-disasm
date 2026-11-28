@@ -1,0 +1,73 @@
+''This page is titled '''Lonely Island/Unused content'''. It describes content left in the ROM of [[Lonely Island]] that the game never uses.''
+
+How sure each item is:
+* '''Proven''' — nothing in the ROM can reach it, or the only way to it depends on a value that is never set.
+* '''Guess''' — an interpretation, marked as such.
+
+Recorded play-throughs covered every minigame, winning and losing, and the ending.
+
+== Multicart launcher ==
+In the fixed program bank, at CPU <code>$FCF2</code>, sits a complete routine that nothing calls. It:
+# initialises the picture and sound hardware and fills the palette;
+# copies a 44-byte routine into the CPU stack page and jumps there;
+# that routine sets the VT03's outer-bank and banking registers from a 6-byte table, leaves three parameters at <code>$01FD-$01FF</code>, and restarts the program through the reset vector.
+
+The game's own start-up code reads exactly those three bytes as "boot parameters" — one of them is added to every graphics bank number the game selects — but the reset code clears the stack page first, so they are always zero.
+
+''Guess:'' the game was built on a multicart template, in which a menu program would tell each game where its program and graphics live. In this single-game cartridge the hand-off is a leftover.
+
+== Unused code ==
+{| class="wikitable"
+! What !! Address !! Notes
+|-
+| Object system || <code>$F781</code>, <code>$F85A</code>, <code>$F8C4</code> || Draws "objects" with per-object graphics loading, per-object sprite palettes and hitbox data stored in the sprite definitions. Every definition holds the same placeholder values.
+|-
+| Raster-split interrupt || <code>$FCC3</code> || A handler for splitting the screen mid-frame. Its enable flag is only ever set to 0.
+|-
+| Software stack || <code>$E001-$E027</code> || Push/pop routines for a stack in RAM page <code>$06</code>, which the game uses for ordinary variables instead.
+|-
+| State helpers || <code>$E165-$E190</code> || Six tiny routines that set or advance a two-byte state value that nothing else uses.
+|-
+| Sound helpers || <code>$E517</code>, <code>$E51D</code> || "Stop sound" and "play sound" wrappers; the game writes the sound request directly.
+|-
+| 8×8 sprite mode switch || <code>$E510</code> || The game always uses 8×16 sprites.
+|-
+| Random number generator || <code>RandomStep</code> || Advanced every frame, but its value is never read. The minigames use a plain frame counter instead.
+|-
+| Unreachable "stop sound" stubs || <code>$C800</code>, <code>$C94E</code>, <code>$CA2F</code>, <code>$CB29</code>, <code>$CCF1</code> || One after the end of each minigame routine.
+|}
+
+=== Sound driver ===
+* '''DMC sample player''' — a complete player for the NES delta-modulation sample channel with a 28-entry sample table. The entries point into program code in bank 14, so a "sample" would play code bytes. ''Guess:'' the table came with the sound driver from another game.
+* '''Drum track''' — a fourth music channel for drums, driving noise sounds 1-5 and samples. No music uses it.
+* '''Speed divider and pause''' — an alternative update entry point that the game never calls.
+* '''Commands''' — vibrato, echo, detune, subroutine calls and more are implemented but no sound data uses them.
+* '''Sound ids''' — most request numbers point past the end of the sound table, into the music data or at zero-page RAM. The single music track is the only valid music id.
+
+== Unused data ==
+* '''Sine, cosine and arctangent tables''' — 256 signed words each for sine and cosine (scaled by 256), and 257 bytes of arctangent in 1/256 turns, in bank 14. Nothing reads them.
+* '''Second island and maze grids''' — the map loader can pick between two grids using a variable that is never set. The second grids are byte-for-byte copies of the first. ''Guess:'' room for alternative layouts.
+* '''Empty screen slots''' — three of the twelve 1 KiB screen-data slots are reserved but empty.
+* '''Second-page tables''' — the screen, map and sprite loaders all support ids of 128 and above through second tables; none exist.
+* '''Bytes after the scrolling-map record''' — four bytes that look like pointers into the level data. ''Guess:'' the start of a second map.
+* '''Unused janken rule''' — the referee handles a fourth player hand that no button selects.
+* '''Unused map square types''' — square types 2-6 have handlers that do nothing.
+
+== Graphics and palettes ==
+* '''Leftover background tiles''' — four of the background tile banks end with tiles that no screen uses (10, 42, 156 and 137 tiles). Every one is an exact copy of the tile at the same position in another bank, so there is no hidden artwork. The banks were evidently made from a common template and then overwritten from the first tile up.
+[[File:Lonely Island - unused leftover tiles.png|thumb|none|400px|The leftover tiles (all duplicates of tiles used elsewhere)]]
+* '''Spare palettes''' — every screen draws with background palette 0 only, yet the janken and bell screens carry extra colours in palettes 1-2. Sprite palettes 1-3 hold three complete recoloured versions of the penguin palette that nothing selects.
+[[File:Lonely Island - unused palettes.png|thumb|none|400px|Palettes stored in the ROM but never displayed]]
+* '''Two-byte colours''' — every palette stores two bytes per colour, the second always zero. They would only matter in the VT03's 12-bit colour mode, which the game does not use.
+
+== Development leftovers ==
+* Three places read the unmapped addresses <code>$5000</code> and <code>$5002</code> and throw the value away. ''Guess:'' hooks for development hardware.
+* The first byte of several program banks is the bank's own number.
+* The runner minigame's bananas play a sound when collected but are not counted anywhere.
+* The volcano has its own map square type, whose handler does nothing; the ending is triggered by walking up the path instead.
+
+== Not unused ==
+The word "VICTORY" is stored as sprite graphics inside a program bank, where the CPU never reads it, so at first sight it looks unused. It is the ending, shown when all five minigames are cleared.
+
+[[Category:Lonely Island]]
+[[Category:Unused content]]

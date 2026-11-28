@@ -1,0 +1,62 @@
+''This page is titled '''Lonely Island/NES conversion'''. It describes the fan project to port [[Lonely Island]] from the [[VT03]] to a standard NES.''
+
+The goal is an '''IPS patch''' that turns a dump of the original ROM into one that runs on an unmodified NES or Famicom, and on any NES emulator. The patch is generated from the game's disassembly, so it distributes changes rather than the game.
+
+== Why it is feasible ==
+The VT03's built-in banking is a clone of Nintendo's MMC3 mapper, so the port targets the '''MMC3''' (iNES mapper 4) and the program structure stays as it is.
+
+{| class="wikitable"
+! VT03 feature used by the game !! Standard-NES equivalent
+|-
+| 8 KiB program banks at <code>$8000</code>/<code>$A000</code>, fixed banks at <code>$C000</code>/<code>$E000</code> || MMC3 registers R6/R7, same layout
+|-
+| Graphics bank registers || MMC3 R0-R5, same slot layout
+|-
+| Mirroring control || MMC3 <code>$A000</code>, same meaning
+|-
+| 8 KiB work RAM || MMC3 PRG-RAM
+|-
+| Scanline interrupt || not needed: the game never enables it
+|-
+| Sound || unchanged: the game only uses the standard NES channels
+|}
+
+== The hard part: colour ==
+A VT03 tile can use 15 colours plus the backdrop. An NES background tile gets 3 colours plus a shared backdrop, chosen per 16×16 area from four sub-palettes, which is at most 13 colours on screen. Sprites have the same limit.
+
+The project's converter finds, for each screen, the four NES sub-palettes and backdrop that reproduce the picture with the least visible error. It measures error in the CIELAB colour space, using the emulator's own NES palette, and then re-encodes every tile in 2 bits per pixel.
+
+On the island map:
+* 249 unique tiles, under the NES limit of 256;
+* a mean colour error of ΔE 2.75, with 6.9% of pixels visibly different.
+
+The losses are small saturated details such as the orange volcano and the red roofs. A weighting option keeps chosen colours at the cost of others.
+
+[[File:Lonely Island - NES conversion of the map.png|thumb|none|600px|Left: the VT03 original. Middle: the automatic NES conversion. Right: the sub-palette chosen for each 16×16 area.]]
+
+Other graphics work:
+* Each screen needs new attribute tables, since the game writes attribute 0 everywhere.
+* The scrolling level's metatiles already carry a palette byte that can hold the NES sub-palette.
+* Sprite graphics pages (the VT03 sprite extension) map one-to-one onto MMC3 1 KiB banks, except in janken, which shows five pages at once while MMC3 has four slots. Those sprites will be repacked per screen.
+* The converted graphics are estimated at about 64 KiB of CHR-ROM.
+
+== Stages ==
+{| class="wikitable"
+! Stage !! Result !! Status
+|-
+| 1 || The original ROM with its opcode scrambling removed (still a VT03 ROM). It plays frame-for-frame identically, including complete winning runs of the minigames, and runs on OneBus emulators that do not implement the scrambling. || Done
+|-
+| 2 || An MMC3 ROM with converted graphics that boots to the island map || Planned
+|-
+| 3 || Every minigame playable on a standard NES, tested on accurate emulators and hardware || Planned
+|}
+
+== See also ==
+* [[Lonely Island/Technical information]]
+* [[VT03]]
+
+== External links ==
+* [https://github.com/GamingFanboy365/lonelyisland-disasm Lonely Island disassembly] — <code>docs/NES_CONVERSION.md</code> has the detailed plan and current status
+
+[[Category:Lonely Island]]
+[[Category:Fan translations and ports]]

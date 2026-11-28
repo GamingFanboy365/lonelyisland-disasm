@@ -1,0 +1,59 @@
+The '''VT03''' is a system-on-chip by V.R. Technology (Taiwan) that integrates an NES-compatible CPU, sound and picture generator with extensions. It belongs to the '''OneBus''' family (VT02, VT03, VT09, VT32, VT369 and others) used in many plug-and-play consoles and famiclones. "OneBus" refers to the cartridge bus: program code and graphics share a single ROM, instead of the NES's separate program and character ROMs.
+
+This article describes the features as used by [[Lonely Island]]; the disassembly's <code>docs/VT03.md</code> has the full register-level reference.
+
+== Differences from the NES ==
+{| class="wikitable"
+! Feature !! NES !! VT03
+|-
+| Tile depth || 2 bits per pixel || 2 or 4 bits per pixel, set separately for background and sprites
+|-
+| Colours per background area / sprite || 3 + backdrop || 15 + backdrop
+|-
+| Palette RAM || 32 bytes || 128 bytes used in 4-bpp mode
+|-
+| Colours || 64 || 64, or 12-bit colour in an optional mode
+|-
+| Cartridge || separate program and graphics buses || one shared bus
+|-
+| Banking || in the cartridge (mapper) || built in, MMC3-compatible
+|-
+| Extra sound || — || a second set of pulse/triangle/noise channels and a PCM output
+|-
+| DMA || 256-byte sprite DMA || sprite DMA, or DMA of a chosen length to video memory
+|}
+
+== 4-bpp graphics ==
+A 16-colour tile is 32 bytes: an ordinary 16-byte NES tile holding bit planes 0 and 1, followed by a second one holding planes 2 and 3. In a normal NES tile viewer, each VT03 tile therefore shows up as two consecutive tiles.
+
+The picture chip forms the palette address from the pixel's four bits, the 2-bit attribute and whether it is a sprite pixel. The upper two pixel bits select one of four groups of palette entries spaced 32 bytes apart, so one 16-colour palette is spread over palette RAM in four groups of four.
+
+With the sprite extension enabled, sprite attribute bits 2-4 (unused on the NES) choose one of eight 64-character graphics pages for each sprite.
+
+== Banking ==
+The program ROM is mapped in four 8 KiB windows. Registers <code>$4107</code> and <code>$4108</code> select the banks at <code>$8000</code> and <code>$A000</code>. The last two banks of the selected range are normally fixed at <code>$C000</code> and <code>$E000</code>. Register <code>$410B</code> sets the size of that range, and outer-bank registers select a range on multicarts.
+
+The graphics bank registers <code>$2012-$2017</code> mirror the MMC3's six graphics registers. The chip also accepts MMC3-style register writes at <code>$8000-$FFFF</code>.
+
+== Opcode scrambling ==
+Some OneBus cartridges scramble the opcode (first byte) of every CPU instruction by swapping two or four of its bits. The chip unscrambles opcode fetches as it runs. It is not encryption: there is no key, only a fixed permutation. Emulators identify the variants by NES 2.0 submapper:
+
+{| class="wikitable"
+! Submapper !! Bits swapped !! Switch
+|-
+| 12 || 7↔6 and 2↔1 || <code>$411C</code> bit 6
+|-
+| 13 || 4↔1 || <code>$4169</code> bit 0
+|-
+| 14 || 7↔6 || <code>$411C</code> bit 6
+|-
+| 15 || 6↔5 || <code>$4169</code> bit 0
+|}
+
+[[Lonely Island]] uses submapper 15 and never switches the scrambling off.
+
+== See also ==
+* [[Lonely Island]]
+* [[Lonely Island/Technical information]]
+
+[[Category:Famiclone hardware]]
