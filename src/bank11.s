@@ -150,10 +150,10 @@ CheckShapeDelivery:
 	sta ptr1_hi
 	ldy window_index
 	lda window_shapes,y
-	sta game_tmp4
+	sta mg_scratch_lo
 	ldy shape_order_pos
 	lda (ptr1),y
-	cmp game_tmp4
+	cmp mg_scratch_lo
 	beq @LA15C
 	lda walker_y_tmp
 	cmp #$B6
@@ -303,7 +303,7 @@ DrawHeldShape:
 	tay
 	lda ShapeSpriteTable,y
 	sta ptr2
-	lda ShapeSpriteTableHi,y
+	lda ShapeSpriteTable+1,y
 	sta ptr2_hi
 	ldy shape_order_pos
 	lda (ptr2),y
@@ -594,8 +594,8 @@ JankenDrawHands:
 ; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
 JankenCpuChoice:
 	lda #$00
-	sta game_tmp4
-	sta game_tmp5
+	sta mg_scratch_lo
+	sta mg_scratch_hi
 	sta snap_x
 	sta snap_y
 	lda game_rng
@@ -617,8 +617,8 @@ JankenCpuChoice:
 	and #$03
 	sta $067C
 	lda #$00
-	sta game_tmp4
-	sta game_tmp5
+	sta mg_scratch_lo
+	sta mg_scratch_hi
 	sta snap_x
 	sta snap_y
 	rts
@@ -1208,8 +1208,8 @@ BellsHideFriend:
 ; frame-counter based number 0-7
 RandomMod8:
 	lda #$00
-	sta game_tmp4
-	sta game_tmp5
+	sta mg_scratch_lo
+	sta mg_scratch_hi
 	sta snap_x
 	sta snap_y
 	sta div_remainder
@@ -1226,19 +1226,19 @@ RandomMod8:
 	asl a
 	asl a
 	asl a
-	sta game_tmp5
+	sta mg_scratch_hi
 	lda $0601
 	lsr a
 	lsr a
 	clc
 	adc game_rng
-	sta game_tmp4
+	sta mg_scratch_lo
 	lda #$00
 	sta div_remainder
 	ldy #$10
 	clc
-	rol game_tmp4
-	rol game_tmp5
+	rol mg_scratch_lo
+	rol mg_scratch_hi
 @LAA7E:
 	rol div_remainder
 	bcs @LAA8B
@@ -1251,8 +1251,8 @@ RandomMod8:
 	sta div_remainder
 	sec
 @LAA95:
-	rol game_tmp4
-	rol game_tmp5
+	rol mg_scratch_lo
+	rol mg_scratch_hi
 	dey
 	bne @LAA7E
 	lda div_remainder
@@ -2615,7 +2615,7 @@ MazeMoveMonkeys:
 	tay
 	lda MonkeyPatrolTable,y
 	sta ptr1
-	lda MonkeyPatrolTableHi,y
+	lda MonkeyPatrolTable+1,y
 	sta ptr1_hi
 	ldy loop_index
 	lda monkey_limit_index,y
@@ -2634,7 +2634,7 @@ MazeMoveMonkeys:
 	lda #$00
 	sta loop_index
 	rts
-; move one maze monkey 1 px every step_period frames, turn at its patrol limits
+; move one maze monkey 1 px every walk_extra_interval frames, turn at its patrol limits
 MoveMonkey:
 	lda monkey_dir_tmp
 	cmp #$00
@@ -2725,7 +2725,7 @@ LoadMazeGrid:
 	tay
 	lda MazeGridTable,y
 	sta count
-	lda MazeGridTableHi,y
+	lda MazeGridTable+1,y
 	sta count_hi
 	lda #$00
 	tax
@@ -2949,9 +2949,9 @@ DrawMonkeys:
 @LB96F:
 	ldy monkey_draw_index
 	lda monkey_x,y
-	sta game_tmp4
+	sta mg_scratch_lo
 	lda monkey_y,y
-	sta game_tmp5
+	sta mg_scratch_hi
 	ldy monkey_draw_index
 	lda monkey_dir,y
 	cmp #$01
@@ -2963,12 +2963,12 @@ DrawMonkeys:
 @LB98F:
 	lda MonkeyAnimTable,y
 	sta ptr1
-	lda MonkeyAnimTableHi,y
+	lda MonkeyAnimTable+1,y
 	sta ptr1_hi
 	ldy monkey_anim_frame
 	lda (ptr1),y
-	ldx game_tmp4
-	ldy game_tmp5
+	ldx mg_scratch_lo
+	ldy mg_scratch_hi
 	jsr DrawMetasprite
 	clc
 	inc monkey_draw_index
@@ -3177,9 +3177,9 @@ DrawTileRect:
 	lda #$00
 	sta snap_x
 	sta snap_y
-	sta game_tmp4
+	sta mg_scratch_lo
 	lda rect_cols
-	sta game_tmp4
+	sta mg_scratch_lo
 @LBB91:
 	jsr QueueTileRect
 	sec
@@ -3234,14 +3234,14 @@ DrawTileRect:
 	lda $06DE
 	adc #$00
 	sta $06DE
-	lda game_tmp4
+	lda mg_scratch_lo
 	sta rect_cols
 	jmp @LBB91
 @LBC13:
 	lda #$00
 	sta snap_x
 	sta snap_y
-	sta game_tmp4
+	sta mg_scratch_lo
 	rts
 ; QueueNametableRect(src rect_src, dest nt_cursor, rect_w x rect_h)
 QueueTileRect:

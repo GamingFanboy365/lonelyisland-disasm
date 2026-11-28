@@ -74,9 +74,12 @@ offset it actually referred to (`XREF`) — this resolves cross-bank labels.
 4. **Labels** for every reference; names come from `data/symbols/*.sym`, otherwise
    `LC123` / `L06_A123` (code) or `DC123` / `D06_A123` (data).  Data words that point at
    code become `.word Label` tables.
-5. **Declared regions** (`data/regions.txt`): documented data blocks, pointer tables,
-   graphics that sit inside code banks (emitted as `.incbin` slices of your ROM) and
-   filler.  Code discovery never enters them.
+5. **Declared regions** (`data/regions.txt`): documented data blocks (`data`, or
+   `mixed` when they contain pointer tables), pointer tables (`words`, emitted as
+   `.word Label` with `Label+1` references), graphics that sit inside code banks
+   (`gfx`, emitted as `.incbin` slices of your ROM) and filler (`pad`).  Code discovery
+   never enters them, and pointer detection only runs in `mixed` regions — byte data
+   can look like addresses by accident.
 6. **Local labels**: an auto-named label that is only the target of branches/`JMP`s
    from inside its own routine (between the surrounding global labels) becomes a ca65
    cheap local label (`@L8A1A`), so only routine entries and data carry global names.

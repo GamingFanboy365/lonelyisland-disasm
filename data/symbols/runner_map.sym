@@ -135,3 +135,4 @@ ram $06C4 banana_active          ; [4] 1 = banana slot in use
 ram $06C9 banana_x               ; [4] screen x
 ram $06CE banana_y               ; [4] screen y
 ram $06E3 monkey_active          ; 1 = a monkey is on screen
+rom $1C6C6 MapLoopCheckDone     ; map loop: leave when scene_done = 1 (also where the dead ScrollMapTable page-2 path, ScrollMapTable+$100, happens to point)

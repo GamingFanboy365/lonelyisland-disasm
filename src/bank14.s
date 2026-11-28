@@ -202,7 +202,8 @@ IslandMapFrame:
 	jsr ApplyPrg8000
 	jsr CheckSceneEnd
 	lda scene_done
-LC6C6:
+; map loop: leave when scene_done = 1 (also where the dead ScrollMapTable page-2 path, ScrollMapTable+$100, happens to point)
+MapLoopCheckDone:
 	cmp #$01
 	beq IslandMapExit
 	jsr OpenVolcanoPath
@@ -989,7 +990,7 @@ DrawPlayerSprite:
 	tay
 	lda PlayerAnimTable,y
 	sta count
-	lda DDA11,y
+	lda PlayerAnimTable+1,y
 	sta count_hi
 	ldy player_anim_frame
 	lda (count),y
@@ -1020,7 +1021,7 @@ DrawFollowerSprite:
 	tay
 	lda FollowerAnimTable,y
 	sta ptr2
-	lda DDA29,y
+	lda FollowerAnimTable+1,y
 	sta ptr2_hi
 	ldy follower_anim_frame
 	lda (ptr2),y
@@ -1262,11 +1263,11 @@ CheckTargetCell:
 	jsr JumpTableDispatch
 	.word CellEmpty
 	.word CellPath
-	.word LD054
-	.word LD057
-	.word LD05A
-	.word LD05D
-	.word LD060
+	.word CellUnused2
+	.word CellUnused3
+	.word CellUnused4
+	.word CellUnused5
+	.word CellUnused6
 	.word CellPathAlt
 	.word CellBlocked
 	.word CellStrawberry
@@ -1299,18 +1300,23 @@ CellPath:
 	lda #$01
 	sta walker_moving,y
 	jmp CellHandlerReturn
-LD054:  ; (not seen executing; reached by static analysis)
+; map cell code 2: jmp back to the dispatcher (behaves as a wall)
+CellUnused2:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-LD057:  ; (not seen executing; reached by static analysis)
+; map cell code 3: as code 2
+CellUnused3:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-LD05A:  ; (not seen executing; reached by static analysis)
+; map cell code 4: as code 2
+CellUnused4:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-LD05D:  ; (not seen executing; reached by static analysis)
+; map cell code 5: as code 2
+CellUnused5:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-LD060:  ; (not seen executing; reached by static analysis)
+; map cell code 6: as code 2
+CellUnused6:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
 ; code 7: walkable (maze square in front of the cage)
-CellPathAlt:  ; (not seen executing; reached by static analysis)
+CellPathAlt:
 	lda #$01
 	sta walker_moving
 	jmp CellHandlerReturn
@@ -1509,7 +1515,7 @@ LoadMapGrid:
 	tay
 	lda MapGridTable,y
 	sta ptr2
-	lda DDBEB,y
+	lda MapGridTable+1,y
 	sta ptr2_hi
 	lda #$00
 	tax
@@ -1926,11 +1932,13 @@ StrawberryDigitCols:
 ; nametable offsets (lo) of the timer digits: ones, tens
 TimerDigitCols:
 	.byte $47,$46
+; ---- words: $DA10-$DA17 (8 bytes) -- 4 pointers (by facing) to the player's walk frame lists  [data/regions.txt]
 ; 4 pointers (by facing) to metasprite frame lists of the player
 PlayerAnimTable:
-	.byte $18
-DDA11:
-	.byte $DA,$1C,$DA,$20,$DA,$24,$DA
+	.word PlayerFramesUp
+	.word PlayerFramesDown
+	.word PlayerFramesLeft
+	.word PlayerFramesRight
 ; player walk metasprites, facing 0 (up): $19-$1C
 PlayerFramesUp:
 	.byte $19,$1A,$1B,$1C
@@ -1943,11 +1951,13 @@ PlayerFramesLeft:
 ; facing 3 (right): $00,$01,$02,$02 (3-frame cycle used)
 PlayerFramesRight:
 	.byte $00,$01,$02,$02
+; ---- words: $DA28-$DA2F (8 bytes) -- 4 pointers to the follower's walk frame lists  [data/regions.txt]
 ; 4 pointers to metasprite frame lists of the follower
 FollowerAnimTable:
-	.byte $35
-DDA29:
-	.byte $DA,$39,$DA,$3D,$DA,$41,$DA
+	.word FollowerFramesUp
+	.word FollowerFramesDown
+	.word FollowerFramesLeft
+	.word FollowerFramesRight
 ; 5 metasprite ids ($07-$0B) of the dizzy animation (shape game stun)
 ShapesStunFrames:
 	.byte $07,$08,$09,$0A,$0B
@@ -1963,26 +1973,32 @@ FollowerFramesLeft:
 ; facing 3: $1D,$1E,$1F,$1F
 FollowerFramesRight:
 	.byte $1D,$1E,$1F,$1F
+; ---- words: $DA45-$DA48 (4 bytes) -- 2 pointers: maze monkey frames moving left / right  [data/regions.txt]
 ; 2 pointers: maze monkey frames moving left, moving right
 MonkeyAnimTable:
-	.byte $49
-; MonkeyAnimTable+1
-MonkeyAnimTableHi:
-	.byte $DA,$4D,$DA
-DDA49:
+	.word MonkeyFramesLeft
+	.word MonkeyFramesRight
+; 4 metasprite ids $37-$3A, maze monkey moving left
+MonkeyFramesLeft:
 	.byte $37,$38,$39,$3A
 ; 4 metasprite ids $3B-$3E (the left-moving list at $1DA49 precedes it)
 MonkeyFramesRight:
 	.byte $3B,$3C,$3D,$3E
+; ---- words: $DA51-$DA56 (6 bytes) -- 3 pointers to the maze monkeys' x limits  [data/regions.txt]
 ; 3 pointers to (right,left) x limits of the maze monkeys
 MonkeyPatrolTable:
-	.byte $57
-; MonkeyPatrolTable+1
-MonkeyPatrolTableHi:
-	.byte $DA,$59,$DA,$5B,$DA
-; 3 x (right, left) x limits: $E8/$C8, $3B/$18, $B8/$78
-MonkeyPatrolLimits:
-	.byte $E8,$C8,$3B,$18,$B8,$78
+	.word MonkeyPatrol0
+	.word MonkeyPatrol1
+	.word MonkeyPatrol2
+; (right, left) x limits of maze monkey 0
+MonkeyPatrol0:
+	.byte $E8,$C8
+; (right, left) x limits of maze monkey 1
+MonkeyPatrol1:
+	.byte $3B,$18
+; (right, left) x limits of maze monkey 2
+MonkeyPatrol2:
+	.byte $B8,$78
 ; shape id shown in each of the 5 windows (3,4,0,2,1)
 WindowShapesInit:
 	.byte $03,$04,$00,$02,$01
@@ -2044,25 +2060,88 @@ BellsPickWrongFrames:
 ; 16 metasprite ids of the effect above an empty bell
 BellsMissFxFrames:
 	.byte $4D,$4E,$4F,$50,$51,$51,$51,$51,$51,$51,$51,$51,$51,$51,$51,$51
+; ---- words: $DAEE-$DB0D (32 bytes) -- 16 pointers to 5-entry shape metasprite lists  [data/regions.txt]
 ; 16 pointers to 5 metasprite ids (shapes in permutation order)
 ShapeSpriteTable:
-; unaccessed: $DAEE-$DAEE (1 bytes)
-	.byte $0E
-; ShapeSpriteTable+1
-ShapeSpriteTableHi:
-; unaccessed: $DAEF-$DAF7 (9 bytes)
-	.byte $DB,$13,$DB,$18,$DB,$1D,$DB,$22,$DB
-	.byte $27,$DB
-; unaccessed: $DAFA-$DB26 (45 bytes)
-	.byte $2C,$DB,$31,$DB,$36,$DB,$3B,$DB,$40,$DB,$45,$DB,$4A,$DB,$4F,$DB
-	.byte $54,$DB,$59,$DB,$48,$49,$4A,$4B,$4C,$48,$4A,$49,$4B,$4C,$48,$4B
-	.byte $4A,$49,$4C,$48,$4C,$4A,$4B,$49,$49,$48,$4A,$4B,$4C
+	.word ShapeList00
+	.word ShapeList01
+	.word ShapeList02
+	.word ShapeList03
+	.word ShapeList04
+	.word ShapeList05
+	.word ShapeList06
+	.word ShapeList07
+	.word ShapeList08
+	.word ShapeList09
+	.word ShapeList10
+	.word ShapeList11
+	.word ShapeList12
+	.word ShapeList13
+	.word ShapeList14
+	.word ShapeList15
+; shape metasprite ids for permutation 0
+ShapeList00:
+; unaccessed: $DB0E-$DB12 (5 bytes)
+	.byte $48,$49,$4A,$4B,$4C
+; shape metasprite ids for permutation 1
+ShapeList01:
+; unaccessed: $DB13-$DB17 (5 bytes)
+	.byte $48,$4A,$49,$4B,$4C
+; shape metasprite ids for permutation 2
+ShapeList02:
+; unaccessed: $DB18-$DB1C (5 bytes)
+	.byte $48,$4B,$4A,$49,$4C
+; shape metasprite ids for permutation 3
+ShapeList03:
+; unaccessed: $DB1D-$DB21 (5 bytes)
+	.byte $48,$4C,$4A,$4B,$49
+; shape metasprite ids for permutation 4
+ShapeList04:
+; unaccessed: $DB22-$DB26 (5 bytes)
+	.byte $49,$48,$4A,$4B,$4C
+; shape metasprite ids for permutation 5
+ShapeList05:
 	.byte $49,$4A,$48,$4B,$4C
-; unaccessed: $DB2C-$DB5D (50 bytes)
-	.byte $49,$4B,$4A,$48,$4C,$49,$4C,$4A,$4B,$48,$4A,$49,$48,$4B,$4C,$4A
-	.byte $48,$49,$4B,$4C,$4A,$48,$4B,$49,$4C,$4A,$49,$4C,$4B,$48,$4B,$4A
-	.byte $48,$4C,$49,$4B,$49,$4C,$48,$4A,$4C,$4A,$48,$4B,$49,$4C,$49,$4A
-	.byte $4B,$48
+; shape metasprite ids for permutation 6
+ShapeList06:
+; unaccessed: $DB2C-$DB30 (5 bytes)
+	.byte $49,$4B,$4A,$48,$4C
+; shape metasprite ids for permutation 7
+ShapeList07:
+; unaccessed: $DB31-$DB35 (5 bytes)
+	.byte $49,$4C,$4A,$4B,$48
+; shape metasprite ids for permutation 8
+ShapeList08:
+; unaccessed: $DB36-$DB3A (5 bytes)
+	.byte $4A,$49,$48,$4B,$4C
+; shape metasprite ids for permutation 9
+ShapeList09:
+; unaccessed: $DB3B-$DB3F (5 bytes)
+	.byte $4A,$48,$49,$4B,$4C
+; shape metasprite ids for permutation 10
+ShapeList10:
+; unaccessed: $DB40-$DB44 (5 bytes)
+	.byte $4A,$48,$4B,$49,$4C
+; shape metasprite ids for permutation 11
+ShapeList11:
+; unaccessed: $DB45-$DB49 (5 bytes)
+	.byte $4A,$49,$4C,$4B,$48
+; shape metasprite ids for permutation 12
+ShapeList12:
+; unaccessed: $DB4A-$DB4E (5 bytes)
+	.byte $4B,$4A,$48,$4C,$49
+; shape metasprite ids for permutation 13
+ShapeList13:
+; unaccessed: $DB4F-$DB53 (5 bytes)
+	.byte $4B,$49,$4C,$48,$4A
+; shape metasprite ids for permutation 14
+ShapeList14:
+; unaccessed: $DB54-$DB58 (5 bytes)
+	.byte $4C,$4A,$48,$4B,$49
+; shape metasprite ids for permutation 15
+ShapeList15:
+; unaccessed: $DB59-$DB5D (5 bytes)
+	.byte $4C,$49,$4A,$4B,$48
 ; 16 pointers to 5-byte shape orders; one is chosen at entry
 ShapePermTable:
 ; unaccessed: $DB5E-$DB5E (1 bytes)
@@ -2103,13 +2182,11 @@ BridgeTilesHi:
 ; grid cells opened at the end: $8D,$7D,$6D
 BridgeCells:
 	.byte $8D,$7D,$6D
+; ---- words: $DBEA-$DBED (4 bytes) -- 2 pointers: island grid and its unused copy  [data/regions.txt]
 ; 2 pointers (map_index): island grid and an identical copy
 MapGridTable:
-	.byte $EE
-DDBEB:
-	.byte $DB
-; unaccessed: $DBEC-$DBED (2 bytes)
-	.byte $CE,$DC
+	.word MapGridIsland
+	.word MapGridIslandCopy
 ; 16x14 island grid (cell codes 0/1/$0A-$0F)
 MapGridIsland:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -2143,14 +2220,11 @@ MapGridIslandCopy:
 	.byte $00,$00,$00,$00,$00,$00,$0E,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; ---- words: $DDAE-$DDB1 (4 bytes) -- 2 pointers: maze grid and its unused copy  [data/regions.txt]
 ; 2 pointers (map_index): maze grid and an identical copy
 MazeGridTable:
-	.byte $B2
-; MazeGridTable+1
-MazeGridTableHi:
-	.byte $DD
-; unaccessed: $DDB0-$DDB1 (2 bytes)
-	.byte $82,$DE
+	.word MazeGrid
+	.word MazeGridCopy
 ; 16x14 maze grid (1 path, 7/8 cage, 9 strawberry)
 MazeGrid:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -2184,7 +2258,6 @@ MazeGridCopy:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 ; ---- pad: $DF62-$DFFF (158 bytes) -- zero fill to the end of bank 14  [data/regions.txt]
-DDF62:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

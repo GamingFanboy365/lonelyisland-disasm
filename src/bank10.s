@@ -1849,7 +1849,7 @@ SndStub:
 @L8D15:
 	lda #$07
 	rts
-; ---- data: $8D18-$945B (1860 bytes) -- music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)  [data/regions.txt]
+; ---- mixed: $8D18-$945B (1860 bytes) -- music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)  [data/regions.txt]
 ; drum 0-B -> sound id (1-5 noise SFX, $37-$3B DMC)
 SndDrumMap:
 	.byte $01,$02,$03,$04,$05,$3A,$3A,$37,$38,$39,$3A,$3B

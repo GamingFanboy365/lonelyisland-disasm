@@ -284,7 +284,7 @@ strawberries_redraw      = $0633  ; 1 = redraw the counter
 step_active              = $0634  ; 1 while a map step is running (set by StepWalker, cleared by EndStep); CheckTargetCell skips the lookup
 hourglass_ticks          = $0635  ; frames since the last hourglass frame (incremented by the frame loops; 9 per frame)
 time_redraw              = $0636  ; 1 = redraw the timer digits
-counter_saved_nt         = $0638  ; [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in game_tmp2/3)
+counter_saved_nt         = $0638  ; [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in snap_x/snap_y ($063A/$063B))
 snap_x                   = $063A  ; RunnerSnapToCell: x & ~7
 snap_y                   = $063B  ; RunnerSnapToCell: y & ~7 (floor snapping)
 walk_extra_timer         = $063D  ; [2] frame counter for the extra 1-pixel step
@@ -293,8 +293,8 @@ walk_speed_off           = $0640  ; never set (0); 1 would skip the walk_speed p
 monkey_dir               = $0641  ; [3] maze monkey direction: 0 right, 1 left
 monkey_x                 = $0644  ; [3] maze monkey x (start $C8,$18,$78)
 monkey_y                 = $0647  ; [3] maze monkey y (fixed rows $60,$80,$C0)
-game_tmp4                = $064A  ; scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys)
-game_tmp5                = $064B  ; scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys)
+mg_scratch_lo            = $064A  ; scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys)
+mg_scratch_hi            = $064B  ; scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys)
 monkey_anim_timer        = $064C  ; frames until the next monkey animation frame
 monkey_anim_frame        = $064D  ; monkey animation frame 0-3
 monkey_dir_tmp           = $064E  ; MazeMoveMonkeys: direction of the monkey being moved

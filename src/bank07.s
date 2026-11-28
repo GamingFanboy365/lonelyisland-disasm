@@ -4,374 +4,659 @@
 
 .segment "BANK07"
 
-; ---- data: $8000-$90AA (4267 bytes) -- metasprite table, definitions and sprite palette (graphics_data.md §5)  [data/regions.txt]
-MetaspriteData:
+; ---- data: $8000-$8000 (1 bytes) -- bank number byte ($07)  [data/regions.txt]
+Bank07Id:
 	.byte $07
+; ---- words: $8001-$80C6 (198 bytes) -- 99 pointers to metasprite definitions (graphics_data.md §5)  [data/regions.txt]
 ; 99 words (bank 7, read at $8001; >= $80 would use $8101)
 MetaspriteTable:
-	.byte $C7
-D07_8002:
-	.byte $80,$F3,$80,$1F,$81,$4B,$81,$77,$81,$A3,$81,$CF,$81,$FB,$81,$27
-	.byte $82,$53,$82,$7F,$82,$AB,$82,$D7,$82,$03,$83,$2F,$83,$5B,$83,$87
-	.byte $83,$B3,$83,$D3,$83,$F3,$83
-	.byte $13,$84,$3F,$84,$6B,$84,$97,$84
-	.byte $C3,$84,$EF,$84,$1B,$85,$47,$85,$73,$85,$9F,$85,$CB,$85,$F7,$85
-	.byte $23,$86,$4F,$86,$7B,$86,$A7,$86
-	.byte $D3,$86,$FF,$86,$2B,$87,$57,$87,$83,$87,$AF,$87,$DB,$87
-	.byte $07,$88,$33,$88,$5F,$88,$8B,$88
-	.byte $B7,$88,$E3,$88
-	.byte $0F,$89
-	.byte $3B,$89,$67,$89
-	.byte $93,$89,$BF,$89,$EB,$89,$17,$8A,$43,$8A,$6F,$8A,$9B,$8A,$C7,$8A
-	.byte $F3,$8A,$1F,$8B,$4B,$8B,$77,$8B,$93,$8B,$AF,$8B,$CB,$8B
-	.byte $E7,$8B,$03,$8C,$1F,$8C,$3B,$8C
-	.byte $57,$8C,$73,$8C,$97,$8C,$BB,$8C,$E7,$8C,$0B,$8D,$37,$8D,$4F,$8D
-	.byte $6B,$8D,$83,$8D,$9B,$8D,$B7,$8D
-	.byte $FB,$8D,$1F,$8E,$37,$8E,$4F,$8E,$67,$8E
-	.byte $7F,$8E,$AB,$8E,$D7,$8E,$03,$8F,$2F,$8F,$5B,$8F,$87,$8F,$B3,$8F
-	.byte $DF,$8F,$0B,$90,$37,$90
+	.word MetaspriteDefs
+	.word Metasprite01
+	.word Metasprite02
+	.word Metasprite03
+	.word Metasprite04
+	.word Metasprite05
+	.word Metasprite06
+	.word Metasprite07
+	.word Metasprite08
+	.word Metasprite09
+	.word Metasprite0A
+	.word Metasprite0B
+	.word Metasprite0C
+	.word Metasprite0D
+	.word Metasprite0E
+	.word Metasprite0F
+	.word Metasprite10
+	.word Metasprite11
+	.word Metasprite12
+	.word Metasprite13
+	.word Metasprite14
+	.word Metasprite15
+	.word Metasprite16
+	.word Metasprite17
+	.word Metasprite18
+	.word Metasprite19
+	.word Metasprite1A
+	.word Metasprite1B
+	.word Metasprite1C
+	.word Metasprite1D
+	.word Metasprite1E
+	.word Metasprite1F
+	.word Metasprite20
+	.word Metasprite21
+	.word Metasprite22
+	.word Metasprite23
+	.word Metasprite24
+	.word Metasprite25
+	.word Metasprite26
+	.word Metasprite27
+	.word Metasprite28
+	.word Metasprite29
+	.word Metasprite2A
+	.word Metasprite2B
+	.word Metasprite2C
+	.word Metasprite2D
+	.word Metasprite2E
+	.word Metasprite2F
+	.word Metasprite30
+	.word Metasprite31
+	.word Metasprite32
+	.word Metasprite33
+	.word Metasprite34
+	.word Metasprite35
+	.word Metasprite36
+	.word Metasprite37
+	.word Metasprite38
+	.word Metasprite39
+	.word Metasprite3A
+	.word Metasprite3B
+	.word Metasprite3C
+	.word Metasprite3D
+	.word Metasprite3E
+	.word Metasprite3F
+	.word Metasprite40
+	.word Metasprite41
+	.word Metasprite42
+	.word Metasprite43
+	.word Metasprite44
+	.word Metasprite45
+	.word Metasprite46
+	.word Metasprite47
+	.word Metasprite48
+	.word Metasprite49
+	.word Metasprite4A
+	.word Metasprite4B
+	.word Metasprite4C
+	.word Metasprite4D
+	.word Metasprite4E
+	.word Metasprite4F
+	.word Metasprite50
+	.word Metasprite51
+	.word Metasprite52
+	.word Metasprite53
+	.word Metasprite54
+	.word Metasprite55
+	.word Metasprite56
+	.word Metasprite57
+	.word Metasprite58
+	.word Metasprite59
+	.word Metasprite5A
+	.word Metasprite5B
+	.word Metasprite5C
+	.word Metasprite5D
+	.word Metasprite5E
+	.word Metasprite5F
+	.word Metasprite60
+	.word Metasprite61
+	.word Metasprite62
+; ---- data: $80C7-$90AA (4068 bytes) -- metasprite definitions and the sprite palette (graphics_data.md §5)  [data/regions.txt]
 ; 20-byte header + 4 bytes per hardware sprite
 MetaspriteDefs:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$01,$00,$E1,$FC,$03,$00,$E1,$04,$05,$00,$F1,$F4,$07
 	.byte $00,$F1,$FC,$09,$00,$F1,$04,$0B,$00
+; metasprite id $01
+Metasprite01:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$0D,$00,$E1,$FC,$0F,$00,$E1,$04,$11,$00,$F1,$F4,$13
 	.byte $00,$F1,$FC,$15,$00,$F1,$04,$17,$00
+; metasprite id $02
+Metasprite02:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$01,$00,$E1,$FC,$19,$00,$E1,$04,$1B,$00,$F1,$F4,$1D
 	.byte $00,$F1,$FC,$1F,$00,$F1,$04,$21,$00
+; metasprite id $03
+Metasprite03:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$23,$00,$E1,$FC,$25,$00,$E1,$04,$27,$00,$F1,$F4,$29
 	.byte $00,$F1,$FC,$2B,$00,$F1,$04,$2D,$00
+; metasprite id $04
+Metasprite04:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2F,$00,$E1,$FC,$31,$00,$E1,$04,$2F,$40,$F1,$F4,$33
 	.byte $00,$F1,$FC,$35,$00,$F1,$04,$33,$40
+; metasprite id $05
+Metasprite05:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$27,$40,$E1,$FC,$25,$00,$E1,$04,$23,$40,$F1,$F4,$2D
 	.byte $40,$F1,$FC,$2B,$40,$F1,$04,$29,$40
+; metasprite id $06
+Metasprite06:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2F,$00,$E1,$FC,$31,$00,$E1,$04,$2F,$40,$F1,$F4,$33
 	.byte $00,$F1,$FC,$35,$00,$F1,$04,$33,$40
+; metasprite id $07
+Metasprite07:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$37,$00,$E1,$FC,$39,$00,$E1,$04,$3B,$00,$F1,$F4,$3D
 	.byte $00,$F1,$FC,$3F,$00,$F1,$04,$01,$04
+; metasprite id $08
+Metasprite08:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$04,$E1,$FC,$05,$04,$E1,$04,$07,$04,$F1,$F4,$09
 	.byte $04,$F1,$FC,$0B,$04,$F1,$04,$0D,$04
+; metasprite id $09
+Metasprite09:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$0F,$04,$E1,$FC,$11,$04,$E1,$04,$13,$04,$F1,$F4,$15
 	.byte $04,$F1,$FC,$17,$04,$F1,$04,$19,$04
+; metasprite id $0A
+Metasprite0A:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$04,$E1,$FC,$05,$04,$E1,$04,$07,$04,$F1,$F4,$09
 	.byte $04,$F1,$FC,$0B,$04,$F1,$04,$0D,$04
+; metasprite id $0B
+Metasprite0B:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$0F,$04,$E1,$FC,$11,$04,$E1,$04,$13,$04,$F1,$F4,$15
 	.byte $04,$F1,$FC,$17,$04,$F1,$04,$19,$04
+; metasprite id $0C
+Metasprite0C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1B,$04,$E1,$FC,$1D,$04,$E1,$04,$1F,$04,$F1,$F4,$21
 	.byte $04,$F1,$FC,$23,$04,$F1,$04,$25,$04
+; metasprite id $0D
+Metasprite0D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$27,$04,$E1,$FC,$29,$04,$E1,$04,$2B,$04,$F1,$F4,$2D
 	.byte $04,$F1,$FC,$2F,$04,$F1,$04,$31,$04
+; metasprite id $0E
+Metasprite0E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$05,$40,$E1,$FC,$03,$40,$E1,$04,$01,$40,$F1,$F4,$0B
 	.byte $40,$F1,$FC,$09,$40,$F1,$04,$07,$40
+; metasprite id $0F
+Metasprite0F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$11,$40,$E1,$FC,$0F,$40,$E1,$04,$0D,$40,$F1,$F4,$17
 	.byte $40,$F1,$FC,$15,$40,$F1,$04,$13,$40
+; metasprite id $10
+Metasprite10:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1B,$40,$E1,$FC,$19,$40,$E1,$04,$01,$40,$F1,$F4,$21
 	.byte $40,$F1,$FC,$1F,$40,$F1,$04,$1D,$40
+; metasprite id $11
+Metasprite11:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$0C,$01,$0C,$0F,$0C
 	.byte $01,$0C,$0B
 	.byte $03,$F1,$F4,$33,$04,$F1,$FC,$35,$04,$F1,$04,$37,$04
+; metasprite id $12
+Metasprite12:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$0C,$01,$0C,$0F,$0C
 	.byte $01,$0C,$0B
 	.byte $03,$F1,$F4,$39,$04,$F1,$FC,$3B,$04,$F1,$04,$3D,$04
+; metasprite id $13
+Metasprite13:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$0C,$01,$0C,$0F,$0C
 	.byte $01,$0C,$0B
 	.byte $03,$F1,$F4,$3F,$04,$F1,$FC,$3B,$04,$F1,$04,$01,$08
+; metasprite id $14
+Metasprite14:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B,$06,$E1,$F4,$03,$08,$E1,$FC,$1D,$44,$E1,$04,$1B,$44
-	.byte $F1,$F4,$05,$08,$F1,$FC,$07,$08,$F1,$04,$09,$08,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06
-	.byte $E1,$F4,$05,$40,$E1,$FC,$0B,$08,$E1,$04,$0D,$08,$F1,$F4,$0F,$08
-	.byte $F1,$FC,$11,$08,$F1,$04,$13,$08,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06,$E1,$F4,$15,$08
-	.byte $E1,$FC,$0B,$48,$E1,$04,$05,$00,$F1,$F4,$2D,$04,$F1,$FC,$17,$08
-	.byte $F1,$04,$19,$08,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C
-	.byte $01,$0C,$1F,$0C,$01,$0C,$0B,$06,$E1,$F4,$0D,$00,$E1,$FC,$1B,$08
-	.byte $E1,$04,$11,$00,$F1,$F4,$1D,$08,$F1,$FC,$15,$00,$F1,$04,$1F,$08
+	.byte $F1,$F4,$05,$08,$F1,$FC,$07,$08,$F1,$04,$09,$08
+; metasprite id $15
+Metasprite15:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$05,$40,$E1,$FC,$0B,$08,$E1,$04,$0D,$08
+	.byte $F1,$F4,$0F,$08,$F1,$FC,$11,$08,$F1,$04,$13,$08
+; metasprite id $16
+Metasprite16:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$15,$08,$E1,$FC,$0B,$48,$E1,$04,$05,$00
+	.byte $F1,$F4,$2D,$04,$F1,$FC,$17,$08,$F1,$04,$19,$08
+; metasprite id $17
+Metasprite17:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$0D,$00,$E1,$FC,$1B,$08,$E1,$04,$11,$00
+	.byte $F1,$F4,$1D,$08,$F1,$FC,$15,$00,$F1,$04,$1F,$08
+; metasprite id $18
+Metasprite18:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$15,$08,$E1,$FC,$0B,$48,$E1,$04,$21,$08,$F1,$F4,$2D
 	.byte $04,$F1,$FC,$23,$08,$F1,$04,$25,$08
+; metasprite id $19
+Metasprite19:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$27,$08,$E1,$FC,$29,$08,$E1,$04,$2B,$08,$F1,$F4,$2D
 	.byte $08,$F1,$FC,$2F,$08,$F1,$04,$31,$08
+; metasprite id $1A
+Metasprite1A:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$0D,$48,$E1,$FC,$33,$08,$E1,$04,$0D,$08,$F1,$F4,$35
 	.byte $08,$F1,$FC,$37,$08,$F1,$04,$35,$48
+; metasprite id $1B
+Metasprite1B:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2B,$48,$E1,$FC,$29,$08,$E1,$04,$27,$48,$F1,$F4,$31
 	.byte $48,$F1,$FC,$2F,$48,$F1,$04,$2D,$48
+; metasprite id $1C
+Metasprite1C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$0D,$48,$E1,$FC,$33,$08,$E1,$04,$0D,$08,$F1,$F4,$35
 	.byte $08,$F1,$FC,$37,$08,$F1,$04,$35,$48
+; metasprite id $1D
+Metasprite1D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$39,$08,$E1,$FC,$3B,$08,$E1,$04,$3D,$08,$F1,$F4,$3F
 	.byte $08,$F1,$FC,$01,$0C,$F1,$04,$03,$0C
+; metasprite id $1E
+Metasprite1E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$05,$0C,$E1,$FC,$07,$0C,$E1,$04,$09,$0C,$F1,$F4,$0B
 	.byte $0C,$F1,$FC,$0D,$0C,$F1,$04,$0F,$0C
+; metasprite id $1F
+Metasprite1F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$11,$0C,$E1,$FC,$13,$0C,$E1,$04,$15,$0C,$F1,$F4,$17
 	.byte $0C,$F1,$FC,$19,$0C,$F1,$04,$1B,$0C
+; metasprite id $20
+Metasprite20:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1D,$0C,$E1,$FC,$1F,$0C,$E1,$04,$21,$0C,$F1,$F4,$23
 	.byte $0C,$F1,$FC,$25,$0C,$F1,$04,$27,$0C
+; metasprite id $21
+Metasprite21:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1D,$0C,$E1,$FC,$1F,$0C,$E1,$04,$29,$0C,$F1,$F4,$2B
 	.byte $0C,$F1,$FC,$2D,$0C,$F1,$04,$2F,$0C
+; metasprite id $22
+Metasprite22:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$31,$0C,$E1,$FC,$1F,$0C,$E1,$04,$29,$0C,$F1,$F4,$33
 	.byte $0C,$F1,$FC,$25,$4C,$F1,$04,$35,$0C
+; metasprite id $23
+Metasprite23:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1D,$0C,$E1,$FC,$1F,$0C,$E1,$04,$29,$0C,$F1,$F4,$2B
 	.byte $0C,$F1,$FC,$2D,$0C,$F1,$04,$2F,$0C
+; metasprite id $24
+Metasprite24:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$10,$0C,$10,$0C,$10,$0C
 	.byte $10,$0C,$0B,$06,$F0,$F4,$37,$0C,$F0,$FC,$39,$0C,$F0,$04,$3B,$0C
-	.byte $00,$F4,$3D,$0C,$00,$FC,$3F,$0C,$00,$04,$01,$10,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06
-	.byte $E1,$F4,$03,$10,$E1,$FC,$05,$10,$E1,$04,$07,$10,$F1,$F4,$09,$10
-	.byte $F1,$FC,$0B,$10,$F1,$04,$0D,$10,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06,$E1,$F4,$13,$44
-	.byte $E1,$FC,$0F,$10,$E1,$04,$11,$10,$F1,$F4,$13,$10,$F1,$FC,$15,$10
-	.byte $F1,$04,$17,$10,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C
-	.byte $01,$0C,$1F,$0C,$01,$0C,$0B,$06,$E1,$F4,$03,$10,$E1,$FC,$05,$10
-	.byte $E1,$04,$07,$10,$F1,$F4,$09,$10,$F1,$FC,$0B,$10,$F1,$04,$0D,$10
+	.byte $00,$F4,$3D,$0C,$00,$FC,$3F,$0C,$00,$04,$01,$10
+; metasprite id $25
+Metasprite25:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$03,$10,$E1,$FC,$05,$10,$E1,$04,$07,$10
+	.byte $F1,$F4,$09,$10,$F1,$FC,$0B,$10,$F1,$04,$0D,$10
+; metasprite id $26
+Metasprite26:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B,$06,$E1,$F4,$13,$44,$E1,$FC,$0F,$10,$E1,$04,$11,$10
-	.byte $F1,$F4,$13,$10,$F1,$FC,$15,$10,$F1,$04,$17,$10,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06
-	.byte $E1,$F4,$19,$10,$E1,$FC,$13,$0C,$E1,$04,$1B,$10,$F1,$F4,$1D,$10
-	.byte $F1,$FC,$1F,$10,$F1,$04,$21,$10,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06,$E1,$F4,$05,$0C
-	.byte $E1,$FC,$23,$10,$E1,$04,$25,$10,$F1,$F4,$27,$10,$F1,$FC,$29,$10
-	.byte $F1,$04,$2B,$10,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C
-	.byte $01,$0C,$1F,$0C,$01,$0C,$0B
+	.byte $F1,$F4,$13,$10,$F1,$FC,$15,$10,$F1,$04,$17,$10
+; metasprite id $27
+Metasprite27:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$03,$10,$E1,$FC,$05,$10,$E1,$04,$07,$10
+	.byte $F1,$F4,$09,$10,$F1,$FC,$0B,$10,$F1,$04,$0D,$10
+; metasprite id $28
+Metasprite28:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$13,$44,$E1,$FC,$0F,$10,$E1,$04,$11,$10
+	.byte $F1,$F4,$13,$10,$F1,$FC,$15,$10,$F1,$04,$17,$10
+; metasprite id $29
+Metasprite29:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$19,$10,$E1,$FC,$13,$0C,$E1,$04,$1B,$10
+	.byte $F1,$F4,$1D,$10,$F1,$FC,$1F,$10,$F1,$04,$21,$10
+; metasprite id $2A
+Metasprite2A:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$05,$0C,$E1,$FC,$23,$10,$E1,$04,$25,$10
+	.byte $F1,$F4,$27,$10,$F1,$FC,$29,$10,$F1,$04,$2B,$10
+; metasprite id $2B
+Metasprite2B:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2D,$10,$E1,$FC,$2F,$10,$E1,$04,$31,$10,$F1,$F4,$33
 	.byte $10,$F1,$FC,$35,$10,$F1,$04,$37,$10
+; metasprite id $2C
+Metasprite2C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$39,$10,$E1,$FC,$3B,$10,$E1,$04,$3D,$10,$F1,$F4,$3F
 	.byte $10,$F1,$FC,$01,$14,$F1,$04,$03,$14
+; metasprite id $2D
+Metasprite2D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2D,$10,$E1,$FC,$2F,$10,$E1,$04,$31,$10,$F1,$F4,$33
 	.byte $10,$F1,$FC,$35,$10,$F1,$04,$37,$10
+; metasprite id $2E
+Metasprite2E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$39,$10,$E1,$FC,$3B,$10,$E1,$04,$3D,$10,$F1,$F4,$05
 	.byte $14,$F1,$FC,$01,$54,$F1,$04,$07,$14
+; metasprite id $2F
+Metasprite2F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B,$06,$E1,$F4,$09,$14,$E1,$FC,$0B,$14,$E1,$04,$0D,$14
-	.byte $F1,$F4,$0F,$14,$F1,$FC,$11,$14,$F1,$04,$13,$14,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06
-	.byte $E1,$F4,$15,$14,$E1,$FC,$17,$14,$E1,$04,$19,$14,$F1,$F4,$1B,$14
-	.byte $F1,$FC,$1D,$14,$F1,$04,$1F,$14,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B
+	.byte $F1,$F4,$0F,$14,$F1,$FC,$11,$14,$F1,$04,$13,$14
+; metasprite id $30
+Metasprite30:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$15,$14,$E1,$FC,$17,$14,$E1,$04,$19,$14
+	.byte $F1,$F4,$1B,$14,$F1,$FC,$1D,$14,$F1,$04,$1F,$14
+; metasprite id $31
+Metasprite31:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$21,$14,$E1,$FC,$0B,$54,$E1,$04,$09,$54,$F1,$F4,$23
 	.byte $14,$F1,$FC,$25,$14,$F1,$04,$0F,$54
+; metasprite id $32
+Metasprite32:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B,$06,$E1,$F4,$1B,$50,$E1,$FC,$13,$4C,$E1,$04,$19,$50
-	.byte $F1,$F4,$27,$14,$F1,$FC,$29,$14,$F1,$04,$2B,$14,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B,$06
-	.byte $E1,$F4,$3D,$48,$E1,$FC,$3B,$48,$E1,$04,$39,$48,$F1,$F4,$2D,$14
-	.byte $F1,$FC,$2F,$14,$F1,$04,$31,$14,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$1F,$0C,$01,$0C,$1F,$0C,$01,$0C,$0B
+	.byte $F1,$F4,$27,$14,$F1,$FC,$29,$14,$F1,$04,$2B,$14
+; metasprite id $33
+Metasprite33:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B,$06,$E1,$F4,$3D,$48,$E1,$FC,$3B,$48,$E1,$04,$39,$48
+	.byte $F1,$F4,$2D,$14,$F1,$FC,$2F,$14,$F1,$04,$31,$14
+; metasprite id $34
+Metasprite34:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$3D,$48,$E1,$FC,$3B,$48,$E1,$04,$39,$48,$F1,$F4,$03
 	.byte $4C,$F1,$FC,$01,$4C,$F1,$04,$3F,$48
+; metasprite id $35
+Metasprite35:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$09,$4C,$E1,$FC,$07,$4C,$E1,$04,$05,$4C,$F1,$F4,$0F
 	.byte $4C,$F1,$FC,$0D,$4C,$F1,$04,$0B,$4C
+; metasprite id $36
+Metasprite36:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$15,$4C,$E1,$FC,$13,$4C,$E1,$04,$11,$4C,$F1,$F4,$1B
 	.byte $4C,$F1,$FC,$19,$4C,$F1,$04,$17,$4C
+; metasprite id $37
+Metasprite37:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$33,$14,$E1,$FC,$35,$14,$E1,$04,$37,$14,$F1,$F4,$39
 	.byte $14,$F1,$FC,$3B,$14,$F1,$04,$3D,$14
+; metasprite id $38
+Metasprite38:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$3F,$14,$E1,$FC,$01,$18,$E1,$04,$03,$18,$F1,$F4,$05
 	.byte $18,$F1,$FC,$07,$18,$F1,$04,$09,$18
+; metasprite id $39
+Metasprite39:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$33,$14,$E1,$FC,$35,$14,$E1,$04,$37,$14,$F1,$F4,$39
 	.byte $14,$F1,$FC,$3B,$14,$F1,$04,$3D,$14
+; metasprite id $3A
+Metasprite3A:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$3F,$14,$E1,$FC,$01,$18,$E1,$04,$03,$18,$F1,$F4,$0B
 	.byte $18,$F1,$FC,$0D,$18,$F1,$04,$0F,$18
+; metasprite id $3B
+Metasprite3B:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$37,$54,$E1,$FC,$35,$54,$E1,$04,$33,$54,$F1,$F4,$3D
 	.byte $54,$F1,$FC,$3B,$54,$F1,$04,$39,$54
+; metasprite id $3C
+Metasprite3C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$58,$E1,$FC,$01,$58,$E1,$04,$3F,$54,$F1,$F4,$09
 	.byte $58,$F1,$FC,$07,$58,$F1,$04,$05,$58
+; metasprite id $3D
+Metasprite3D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$37,$54,$E1,$FC,$35,$54,$E1,$04,$33,$54,$F1,$F4,$3D
 	.byte $54,$F1,$FC,$3B,$54,$F1,$04,$39,$54
+; metasprite id $3E
+Metasprite3E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$58,$E1,$FC,$01,$58,$E1,$04,$3F,$54,$F1,$F4,$0F
 	.byte $58,$F1,$FC,$0D,$58,$F1,$04,$0B,$58
+; metasprite id $3F
+Metasprite3F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
 	.byte $08,$08,$0B
 	.byte $02,$F8,$F8,$11,$18,$F8,$00,$13,$18
+; metasprite id $40
+Metasprite40:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
 	.byte $08,$08,$0B
 	.byte $02,$F8,$F8,$15,$18,$F8,$00,$17,$18
+; metasprite id $41
+Metasprite41:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
 	.byte $08,$08,$0B
 	.byte $02,$F8,$F8,$13,$D8,$F8,$00,$11,$D8
+; metasprite id $42
+Metasprite42:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
 	.byte $08,$08,$0B
 	.byte $02,$F8,$F8,$17,$D8,$F8,$00,$15,$D8
+; metasprite id $43
+Metasprite43:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
-	.byte $08,$08,$0B,$02,$F8,$F8,$13,$58,$F8,$00,$11,$58,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08,$08,$08,$0B,$02
-	.byte $F8,$F8,$17,$58,$F8,$00,$15,$58,$00,$00,$6B,$90,$00,$00,$00,$00
-	.byte $00,$00,$08,$08,$08,$08,$08,$08,$08,$08,$0B,$02,$F8,$F8,$11,$98
-	.byte $F8,$00,$13,$98,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08
-	.byte $08,$08,$08,$08,$08,$08,$0B,$02,$F8,$F8,$15,$98,$F8,$00,$17,$98
+	.byte $08,$08,$0B,$02,$F8,$F8,$13,$58,$F8,$00,$11,$58
+; metasprite id $44
+Metasprite44:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
+	.byte $08,$08,$0B,$02,$F8,$F8,$17,$58,$F8,$00,$15,$58
+; metasprite id $45
+Metasprite45:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
+	.byte $08,$08,$0B,$02,$F8,$F8,$11,$98,$F8,$00,$13,$98
+; metasprite id $46
+Metasprite46:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
+	.byte $08,$08,$0B,$02,$F8,$F8,$15,$98,$F8,$00,$17,$98
+; metasprite id $47
+Metasprite47:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$08,$08,$08,$08,$08,$08
 	.byte $08,$08,$0B
 	.byte $02,$F8,$F8,$19,$18,$F8,$00,$1B,$18
+; metasprite id $48
+Metasprite48:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$08,$01,$08,$1F,$08
 	.byte $01,$08,$0B
 	.byte $04,$E1,$F8,$1D,$18,$E1,$00,$1F,$18,$F1,$F8,$21,$18,$F1,$00,$23
 	.byte $18
+; metasprite id $49
+Metasprite49:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $04,$E1,$FC,$25,$18,$F1,$F4,$27,$18,$F1,$FC,$29,$18,$F1,$04,$2B
 	.byte $18
+; metasprite id $4A
+Metasprite4A:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$2D,$18,$E1,$FC,$2F,$18,$E1,$04,$31,$18,$F1,$F4,$33
 	.byte $18,$F1,$FC,$35,$18,$F1,$04,$37,$18
+; metasprite id $4B
+Metasprite4B:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$08,$01,$08,$1F,$08
 	.byte $01,$08,$0B
 	.byte $04,$E1,$F8,$39,$18,$E1,$00,$3B,$18,$F1,$F8,$3D,$18,$F1,$00,$3F
 	.byte $18
+; metasprite id $4C
+Metasprite4C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$01,$1C,$E1,$FC,$03,$1C,$E1,$04,$05,$1C,$F1,$F4,$07
 	.byte $1C,$F1,$FC,$09,$1C,$F1,$04,$0B,$1C
+; metasprite id $4D
+Metasprite4D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
 	.byte $01,$04,$0B
 	.byte $01,$F1,$FC,$0D,$1C
+; metasprite id $4E
+Metasprite4E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$08,$01,$08,$0F,$08
 	.byte $01,$08,$0B
 	.byte $02,$F1,$F8,$0F,$1C,$F1,$00,$0F,$5C
+; metasprite id $4F
+Metasprite4F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
 	.byte $01,$04,$0B
 	.byte $01,$F1,$FC,$11,$1C
+; metasprite id $50
+Metasprite50:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
 	.byte $01,$04,$0B
 	.byte $01,$F1,$FC,$13,$1C
+; metasprite id $51
+Metasprite51:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$08,$01,$08,$0F,$08
 	.byte $01,$08,$0B
 	.byte $02,$F1,$F8,$15,$1C,$F1,$00,$17,$1C
+; metasprite id $52
+Metasprite52:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$2F,$10,$01,$10,$2F,$10
 	.byte $01,$10,$0B
 	.byte $0C,$D1,$F0,$19,$1C,$D1,$F8,$1B,$1C,$D1,$00,$1D,$1C,$D1,$08,$1F
 	.byte $1C,$E1,$F0,$21,$1C,$E1,$F8,$23,$1C,$E1,$00,$25,$1C,$E1,$08,$27
 	.byte $1C,$F1,$F0,$29,$1C,$F1,$F8,$2B,$1C,$F1,$00,$2D,$1C,$F1,$08,$2F
 	.byte $1C
+; metasprite id $53
+Metasprite53:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$10,$01,$10,$0F,$10
 	.byte $01,$10,$0B,$04,$F1,$F0,$31,$1C,$F1,$F8,$33,$1C,$F1,$00,$35,$1C
-	.byte $F1,$08,$37,$1C,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04
-	.byte $01,$04,$0F,$04,$01,$04,$0B,$01,$F1,$FC,$39,$1C,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04,$01,$04,$0B,$01
-	.byte $F1,$FC,$3B,$1C,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04
-	.byte $01,$04,$0F,$04,$01,$04,$0B,$01,$F1,$FC,$3D,$1C,$00,$00,$6B,$90
-	.byte $00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04,$01,$04,$0B,$01
-	.byte $F1,$FC,$3F,$1C,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C
-	.byte $01,$0C,$1F,$0C,$01,$0C,$0B
+	.byte $F1,$08,$37,$1C
+; metasprite id $54
+Metasprite54:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
+	.byte $01,$04,$0B,$01,$F1,$FC,$39,$1C
+; metasprite id $55
+Metasprite55:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
+	.byte $01,$04,$0B,$01,$F1,$FC,$3B,$1C
+; metasprite id $56
+Metasprite56:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
+	.byte $01,$04,$0B,$01,$F1,$FC,$3D,$1C
+; metasprite id $57
+Metasprite57:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$04,$01,$04,$0F,$04
+	.byte $01,$04,$0B,$01,$F1,$FC,$3F,$1C
+; metasprite id $58
+Metasprite58:
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$37,$0C,$E1,$FC,$39,$0C,$E1,$04,$3B,$0C,$F1,$F4,$3D
 	.byte $0C,$F1,$FC,$3F,$0C,$F1,$04,$01,$10
+; metasprite id $59
+Metasprite59:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$10,$E1,$FC,$05,$10,$E1,$04,$07,$10,$F1,$F4,$09
 	.byte $10,$F1,$FC,$0B,$10,$F1,$04,$0D,$10
+; metasprite id $5A
+Metasprite5A:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$13,$44,$E1,$FC,$0F,$10,$E1,$04,$11,$10,$F1,$F4,$13
 	.byte $10,$F1,$FC,$15,$10,$F1,$04,$17,$10
+; metasprite id $5B
+Metasprite5B:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$03,$10,$E1,$FC,$05,$10,$E1,$04,$07,$10,$F1,$F4,$09
 	.byte $10,$F1,$FC,$0B,$10,$F1,$04,$0D,$10
+; metasprite id $5C
+Metasprite5C:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$13,$44,$E1,$FC,$0F,$10,$E1,$04,$11,$10,$F1,$F4,$13
 	.byte $10,$F1,$FC,$15,$10,$F1,$04,$17,$10
+; metasprite id $5D
+Metasprite5D:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1B,$50,$E1,$FC,$13,$4C,$E1,$04,$19,$50,$F1,$F4,$27
 	.byte $14,$F1,$FC,$29,$14,$F1,$04,$2B,$14
+; metasprite id $5E
+Metasprite5E:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$25,$50,$E1,$FC,$23,$50,$E1,$04,$05,$4C,$F1,$F4,$2B
 	.byte $50,$F1,$FC,$29,$50,$F1,$04,$27,$50
+; metasprite id $5F
+Metasprite5F:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$3D,$48,$E1,$FC,$3B,$48,$E1,$04,$39,$48,$F1,$F4,$2D
 	.byte $14,$F1,$FC,$2F,$14,$F1,$04,$31,$14
+; metasprite id $60
+Metasprite60:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$01,$00,$E1,$FC,$41,$00,$E1,$04,$1B,$00,$F1,$F4,$07
 	.byte $00,$F1,$FC,$43,$00,$F1,$04,$45,$00
+; metasprite id $61
+Metasprite61:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
 	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$1B,$40,$E1,$FC,$41,$40,$E1,$04,$01,$40,$F1,$F4,$45
 	.byte $40,$F1,$FC,$43,$40,$F1,$04,$07,$40
+; metasprite id $62 "VICTORY" (ending)
+Metasprite62:
 	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$0F,$20,$01,$20,$0F,$20
 	.byte $01,$20,$0B
 	.byte $08,$F1,$E0,$47,$00,$F1,$E8,$49,$00,$F1,$F0,$4B,$00,$F1,$F8,$4D

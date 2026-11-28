@@ -71,7 +71,6 @@ NametableBellParts:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 ; ---- pad: $A400-$AFFF (3072 bytes) -- room for nametables 9-11, all zero  [data/regions.txt]
-D06_A400:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -1062,7 +1061,7 @@ RunnerDrawMonkey:
 	lda monkey_jump_active
 	cmp #$01
 	beq @LB6BD
-	lda DDA49,y
+	lda MonkeyFramesLeft,y
 	jmp @LB6C0
 @LB6BD:
 	lda MonkeyJumpFrames,y

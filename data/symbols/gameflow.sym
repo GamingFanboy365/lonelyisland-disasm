@@ -134,8 +134,8 @@ rom $1696F BellsHideFriend      ; new round: pick hiding bell + swap pair from R
 rom $16A37 RandomMod8           ; frame-counter based number 0-7
 rom $16AA2 BellsPenguinFlyIn    ; step the penguin toward its stop x and draw it (until penguin_hop)
 rom $16AE5 BellsStartSwap       ; on swap_request: classify the pair (swap_type 1-8), erase both bells from the background
-rom $16BAF BellsSwapStepDone    ; shared rts of the swap-type handlers
 rom $16B92 BellsSwapStep        ; dispatch on swap_type: set the walker targets of the current leg
+rom $16BAF BellsSwapStepDone    ; shared rts of the swap-type handlers
 rom $16BB0 BellsSwapNone        ; swap_type 0: nothing
 rom $16BB3 BellsSwapType1       ; same column, bell 0 above: 3-leg path
 rom $16C33 BellsSwapType2       ; same column, bell 0 below
@@ -168,7 +168,7 @@ rom $1757D BellsPenguinPopOut   ; penguin jumps out of hiding_bell toward its st
 rom $175E7 BellsFrameUpdate     ; bell game per-frame logic
 rom $17642 MazeMovePlayer       ; map movement engine reused in the maze
 rom $17667 MazeMoveMonkeys      ; 3 monkeys patrol between fixed x limits
-rom $176B9 MoveMonkey           ; move one maze monkey 1 px every step_period frames, turn at its patrol limits
+rom $176B9 MoveMonkey           ; move one maze monkey 1 px every walk_extra_interval frames, turn at its patrol limits
 rom $17773 LoadMazeGrid         ; MazeGridTable[map_index] -> map_grid
 rom $17793 DrawMazeStrawberries ; draw a strawberry on every code-9 square
 rom $17824 PickStrawberryCell   ; erase the strawberry, mark its square as path
@@ -256,12 +256,12 @@ ram $062D hourglass_redraw      ; 1 = redraw the hourglass
 ram $062F hud_digits            ; [2] ones, tens of the number DrawStrawberryCount / UpdateCountdown is drawing
 ram $0635 hourglass_ticks       ; frames since the last hourglass frame (incremented by the frame loops; 9 per frame)
 ram $0636 time_redraw           ; 1 = redraw the timer digits
-ram $0638 counter_saved_nt      ; [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in game_tmp2/3)
+ram $0638 counter_saved_nt      ; [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in snap_x/snap_y ($063A/$063B))
 ram $0641 monkey_dir            ; [3] maze monkey direction: 0 right, 1 left
 ram $0644 monkey_x              ; [3] maze monkey x (start $C8,$18,$78)
 ram $0647 monkey_y              ; [3] maze monkey y (fixed rows $60,$80,$C0)
-ram $064A game_tmp4             ; scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys)
-ram $064B game_tmp5             ; scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys)
+ram $064A mg_scratch_lo             ; scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys)
+ram $064B mg_scratch_hi             ; scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys)
 ram $064E monkey_dir_tmp        ; MazeMoveMonkeys: direction of the monkey being moved
 ram $064F monkey_limit_index    ; [3] 0 = heading for the right limit, 1 = for the left limit (MonkeyPatrolLimits)
 ram $0652 monkey_tick           ; [3] frames since the monkey last moved
@@ -326,3 +326,30 @@ ram $06DD rect_src              ; [2] DrawTileRect/QueueTileRect source: offset 
 ram $06DF rect_w                ; DrawTileRect/QueueTileRect block width in tiles
 ram $06E0 rect_h                ; block height in tiles
 ram $06E1 nt_cursor             ; [2] destination nametable offset (map/maze: the player's square, kept up to date by EndStep)
+# added by the coordinator after the naming pass (both agents had dropped these)
+rom $1D054 CellUnused2          ; map cell code 2: jmp back to the dispatcher (behaves as a wall)
+rom $1D057 CellUnused3          ; map cell code 3: as code 2
+rom $1D05A CellUnused4          ; map cell code 4: as code 2
+rom $1D05D CellUnused5          ; map cell code 5: as code 2
+rom $1D060 CellUnused6          ; map cell code 6: as code 2
+rom $1DA49 MonkeyFramesLeft     ; 4 metasprite ids $37-$3A, maze monkey moving left
+# shape lists: ShapeSpriteTable targets (5 metasprite ids each, one per permutation)
+rom $1DB0E ShapeList00          ; shape metasprite ids for permutation 0
+rom $1DB13 ShapeList01          ; shape metasprite ids for permutation 1
+rom $1DB18 ShapeList02          ; shape metasprite ids for permutation 2
+rom $1DB1D ShapeList03          ; shape metasprite ids for permutation 3
+rom $1DB22 ShapeList04          ; shape metasprite ids for permutation 4
+rom $1DB27 ShapeList05          ; shape metasprite ids for permutation 5
+rom $1DB2C ShapeList06          ; shape metasprite ids for permutation 6
+rom $1DB31 ShapeList07          ; shape metasprite ids for permutation 7
+rom $1DB36 ShapeList08          ; shape metasprite ids for permutation 8
+rom $1DB3B ShapeList09          ; shape metasprite ids for permutation 9
+rom $1DB40 ShapeList10          ; shape metasprite ids for permutation 10
+rom $1DB45 ShapeList11          ; shape metasprite ids for permutation 11
+rom $1DB4A ShapeList12          ; shape metasprite ids for permutation 12
+rom $1DB4F ShapeList13          ; shape metasprite ids for permutation 13
+rom $1DB54 ShapeList14          ; shape metasprite ids for permutation 14
+rom $1DB59 ShapeList15          ; shape metasprite ids for permutation 15
+rom $1DA57 MonkeyPatrol0         ; (right, left) x limits of maze monkey 0
+rom $1DA59 MonkeyPatrol1         ; (right, left) x limits of maze monkey 1
+rom $1DA5B MonkeyPatrol2         ; (right, left) x limits of maze monkey 2

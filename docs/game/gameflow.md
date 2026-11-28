@@ -296,7 +296,7 @@ janken hands are erased.  `QueueTileRectAttr` (`$BC41`) also queues the attribut
   positions are x = `$2C,$54,$7C,$A4,$CC`.
 * **A throws the carried shape straight up** (the penguin itself does not move; checked
   in the emulator).  `UpdateJump` (`$BDC5`) is run on `shape_y`: the shape starts at
-  `jump_power` = 5 px/frame, slows by 1 every 6 frames, falls back the same way and
+  `jump_speed_init` = 5 px/frame, slows by 1 every 6 frames, falls back the same way and
   stops at `jump_floor_y` = `$B6`.  While it falls, `CheckShapeDelivery` (`$A0FD`) looks
   at the window under the penguin (`GetWindowIndex`): from `shape_y` ≥ `$68` a matching
   shape goes into the window (sound `$17`, `strawberries` +1) and the penguin walks back
@@ -394,7 +394,7 @@ janken hands are erased.  `QueueTileRectAttr` (`$BC41`) also queues the attribut
 * Three monkeys walk back and forth on fixed rows (`MazeMoveMonkeys` / `MoveMonkey`;
   `monkey_x` start `$C8,$18,$78`, `monkey_y` `$60,$80,$C0`, x limits in
   `MonkeyPatrolLimits`: `$C8-$E8`, `$18-$3B`, `$78-$B8`), one pixel every
-  `step_period` (5) frames, animated by `DrawMonkeys` (`MonkeyFramesLeft/Right`).
+  `walk_extra_interval` (5) frames, animated by `DrawMonkeys` (frame lists at `$DA49` / `MonkeyFramesRight`).
   They do not chase.  Touching one loses (`MazeCheckMonkeyHit`: player box x±8,
   y-16..y against monkey box x±6, y-8..y; sound `$16`).
 * **The monkeys guard the three ways into the inner part of the maze** (the area with
@@ -570,14 +570,160 @@ is the patched state itself.
   is mapped there.  *(guess: debugging hooks for development hardware)*
 * **Bananas in the runner** are collected with a sound but are not counted anywhere.
 * **Janken hand 3**: the judge has rules for a player hand 3 that cannot be selected,
-  and the opponent's 4-way random value maps two values to scissors.
-* **`DDBCE` (`$DBCE`, 4 bytes `$3F-$42`)**: alternative monkey animation frames in the
-  runner, used only by the second monkey behaviour.
-* **Tables at `$DAB6`/`$DABA`** (`$68 ×4`, `$C8 ×4`) are disassembled as `.word LC8C8`
-  pairs by the disassembler; they are plain bytes *(their use is not identified)*.
+  and the opponent's 4-way random value maps two values to scissors.  The opponent's
+  hand depends only on `rng_hi` (§4.2), so it stays the same for ~512 frames.
+* **Janken sounds are inconsistent**: `JankenJudge` requests sound `$17` only when the
+  player wins with rock and sound `$10` only when the player loses with paper; the other
+  five decided outcomes are silent (end-of-game sounds come from `CheckJankenWin`).
+* **`MonkeyJumpFrames` (`$DBCE`, 4 bytes `$3F-$42`)**: the runner's monkey frames used
+  whenever a monkey is airborne (see [runner.md](runner.md)).
+* **`BellCursorY` (`$DAB6`, `$68 ×4`, `$C8 ×4`)**, earlier listed as unidentified, is
+  the y of the bell-game cursor for the top and bottom rows (`BellsCursorPos`).
 * **The shape windows never change**: `WindowShapesInit` is a constant table, only the
   order in which shapes are handed out is random.
+* **Unreferenced bell-game routine `BellsDrawMissFxUnused`** (bank 11 `$B29F`, ROM
+  `$1729F`, 62 bytes, right after `BellsDrawCursor`'s `rts`): draws the miss effect
+  (`BellsMissFxFrames`) above the cursor with the *follower's* animation counters
+  `$0625/$0627`.  `BellsPickAnim` contains the version that is used.  *(guess: an older
+  copy left behind)*
+* **Write-only variables**: `$0678` is set to 1 by `RunRunnerGame` and `RunShapesGame`,
+  `$0692` is cleared by all eight swap handlers; neither is ever read.  Swap type 0
+  (`BellsSwapNone`, the first entry of `BellsSwapStep`'s table) cannot occur.
+* **`UpdateJump` always calls `CheckShapeDelivery`** while falling, also for the
+  bell-game penguin; the delivery check is switched off there only because
+  `delivery_check` (`$0698`) is 0 outside the shape game.
+* **The shape game's "jump" is a throw**: `UpdateJump` works on whatever y it is given;
+  the shape game passes the carried shape's y, so the shape flies and the penguin stays
+  on the ground.
+* **The maze monkeys block two of the three entrances** to the maze's inner part
+  (§4.3).
+* **Each minigame visit leaks 4 bytes of stack** (found by the runner analysis, agreed
+  from the code): `CheckEnterLocation` reaches every minigame with `JSR` from the map
+  loop, and every minigame ends with `jmp RunIslandMap`.  After the ending,
+  `IslandMapExit`'s `RTS` therefore returns to `$CB84` in `CheckEnterLocation`
+  instead of `GameLoop`; the map loop runs again, exits again, and the game restarts only
+  after one extra frame per visit (details in [runner.md](runner.md)).
+* **Bank 11 ends with 91 unused zero bytes** (`$BFA5-$BFFF`), and its first byte `$0B`
+  (`Bank11Id`) is the bank number, never read.
 * Coverage note: before this analysis the shared coverage run never entered the
   shape house or the janken game (their bank-11 code `$A001-$A8F7` was only
   linearly swept), and `RunIslandMap`'s exit, `CellShapesHouse`, `CellJankenHouse` and
   the whole ending were unexecuted.  The input scripts above reach all of it.
+
+---
+
+## 8. RAM used by the minigames
+
+New names from this pass (in `data/symbols/gameflow.sym`; to be merged into
+[RAM.md](../RAM.md)).  `[n]` = array of n bytes (index 0 = player / first item).
+Variables shared with the map and the runner that were named in `runner_map.sym` are
+listed after the table.  Everything in `$0600-$06FF` is cleared by `ClearGameVars`
+when a minigame starts and again by `InitMapVars` when it ends.
+
+| Address | Name | Meaning |
+|---|---|---|
+| `$0607` | `monkey_draw_index` | DrawMonkeys loop index 0-2 |
+| `$0608` | `nt_step` | 16-bit nametable offset step (DrawMazeStrawberries, DrawHudBar) |
+| `$0614` | `div_remainder` | RandomMod8: remainder of the 16-bit division (the result) |
+| `$0628` | `strawberry_saved_nt` | [2] PickStrawberryCell: nt_cursor saved before erasing the strawberry |
+| `$062A` | `hourglass_saved_nt` | [2] AnimateHourglass: nt_cursor saved around the redraw |
+| `$062C` | `hourglass_frame` | HUD hourglass frame 0-6 (HourglassTiles) |
+| `$062D` | `hourglass_redraw` | 1 = redraw the hourglass |
+| `$062F` | `hud_digits` | [2] ones, tens of the number DrawStrawberryCount / UpdateCountdown is drawing |
+| `$0635` | `hourglass_ticks` | frames since the last hourglass frame (incremented by the frame loops; 9 per frame) |
+| `$0636` | `time_redraw` | 1 = redraw the timer digits |
+| `$0638` | `counter_saved_nt` | [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in snap_x/snap_y ($063A/$063B)) |
+| `$0641` | `monkey_dir` | [3] maze monkey direction: 0 right, 1 left |
+| `$0644` | `monkey_x` | [3] maze monkey x (start $C8,$18,$78) |
+| `$0647` | `monkey_y` | [3] maze monkey y (fixed rows $60,$80,$C0) |
+| `$064A` | `mg_scratch_lo` | scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys) |
+| `$064B` | `mg_scratch_hi` | scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys) |
+| `$064E` | `monkey_dir_tmp` | MazeMoveMonkeys: direction of the monkey being moved |
+| `$064F` | `monkey_limit_index` | [3] 0 = heading for the right limit, 1 = for the left limit (MonkeyPatrolLimits) |
+| `$0652` | `monkey_tick` | [3] frames since the monkey last moved |
+| `$065D` | `player_hit_x` | SetPlayerHitbox input x |
+| `$065E` | `player_hit_y` | SetPlayerHitbox input y |
+| `$065F` | `enemy_hit_x` | SetEnemyHitbox input x |
+| `$0660` | `enemy_hit_y` | SetEnemyHitbox input y |
+| `$0668` | `shape_x` | x of the shape carried above the penguin |
+| `$0669` | `shape_y` | y of the carried shape (jumps with the penguin) |
+| `$066F` | `window_index` | shape game window 0-4 under the penguin (GetWindowIndex) |
+| `$0670` | `shape_carried` | 1 = draw the carried shape |
+| `$0671` | `shape_fetch` | 1 = take the next shape when back at the door |
+| `$0672` | `rect_cols` | DrawTileRect: blocks across |
+| `$0673` | `rect_rows` | DrawTileRect: blocks down (rows of blocks are $40 bytes = 2 tile rows apart) |
+| `$0674` | `shape_order_pos` | 0-4: position in the permutation of the carried shape |
+| `$0675` | `shape_perm` | 0-15: permutation chosen at entry (game_rng & $0F) |
+| `$0676` | `hit_result` | shapes: 1 = stunned (wrong window); bells: 1 = right bell picked, 2 = wrong bell |
+| `$0678` | `unused_0678` | set to 1 by RunRunnerGame and RunShapesGame, never read |
+| `$067B` | `janken_hand` | [2] hand of player / opponent: 0 rock, 1 paper, 2 scissors (opponent 3 = scissors) |
+| `$067D` | `janken_phase` | 0 waiting, 1 hands shown, 2 result animation |
+| `$067E` | `round_point` | [2] janken: 1 = player / opponent won the round; bells ($067E only): 1 found, 2 failed |
+| `$0680` | `janken_round_busy` | 1 = a round is being resolved (the 3-second timer is stopped) |
+| `$0681` | `janken_hands_redraw` | 1 = draw both hands on the boards |
+| `$0682` | `result_pending` | janken: judge the hands; bells: resolve the pick |
+| `$0683` | `janken_round_done` | result animation over: add the point after 1 s |
+| `$0684` | `janken_player_score` | points of the player (5 wins) |
+| `$0685` | `janken_cpu_score` | points of the opponent (5 loses) |
+| `$0686` | `janken_score_redraw` | 1 = add a strawberry to the winner's row |
+| `$0687` | `swap_bell_x` | [2] x of the two bells being swapped (moved as walkers); start of the block cleared by BellsResetRound |
+| `$0689` | `swap_bell_y` | [2] y of the two bells being swapped |
+| `$068B` | `swap_bells` | [2] indices 0-7 of the swapped pair (from RandomMod8) |
+| `$068F` | `swap_type` | 1-8: relative position of the pair (selects the BellsSwapTypeN path) |
+| `$0690` | `swap_leg` | leg 1-3 of the swap path (EndStep advances it); 4 = swap done |
+| `$0691` | `bells_new_pair` | 1 = BellsHideFriend picks a new pair this frame |
+| `$0692` | `unused_0692` | written 0 by every swap handler, never read |
+| `$0693` | `penguin_launched` | 1 = the penguin has been sent in this round |
+| `$0694` | `swap_count` | swaps done this round (EndStep; 5 per round) |
+| `$0695` | `penguin_hop` | 1 = penguin stopped flying (drawn as metasprite 4, hopping in / out) |
+| `$0697` | `jump_floor_y` | y at which a jump lands ($B6 in the shape game) |
+| `$0698` | `delivery_check` | 1 = UpdateJump calls CheckShapeDelivery while falling (shape game only) |
+| `$0699` | `swap_request` | 1 = BellsStartSwap starts the next swap |
+| `$069A` | `swap_done` | 1 = the current swap has finished |
+| `$069B` | `swapping` | 1 = bells are being swapped |
+| `$069C` | `penguin_enter` | 1 = the penguin may fly in (start of a round) |
+| `$069D` | `hiding_bell` | 0-7: bell the penguin is under |
+| `$069E` | `cursor_bell` | 0-7: bell under the cursor |
+| `$069F` | `cursor_x` | cursor x (BellCursorX) |
+| `$06A0` | `cursor_y` | cursor y (BellCursorY) |
+| `$06A1` | `bells_choosing` | 1 = choosing phase: cursor active, A picks |
+| `$06A2` | `pick_anim` | 1 = the picked bell is animating |
+| `$06A3` | `bell_misses` | wrong picks this round (3 = reveal; set to 4 after it) |
+| `$06A4` | `bell_rounds_won` | rounds won (copied to strawberries; 3 wins) |
+| `$06A5` | `penguin_hidden` | 1 = do not draw the penguin (it is under a bell) |
+| `$06A6` | `bell_rounds_failed` | rounds failed (3 loses) |
+| `$06A7` | `miss_fx` | 1 = show the effect above an empty bell (BellsMissFxFrames) |
+| `$06A8` | `bell_reveal` | 1 = showing the right bell after the 3rd miss |
+| `$06A9` | `swap_x0` | start x of swap bell 0 |
+| `$06AA` | `swap_y0` | start y of swap bell 0 |
+| `$06B6` | `penguin_out` | 1 = penguin out of its bell (picks ignored until the next round) |
+| `$06D3` | `second_ticks` | 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte |
+| `$06DD` | `rect_src` | [2] DrawTileRect/QueueTileRect source: offset into the screen's nametable data ($04xx = hidden nametable) |
+| `$06DF` | `rect_w` | DrawTileRect/QueueTileRect block width in tiles |
+| `$06E0` | `rect_h` | block height in tiles |
+| `$06E1` | `nt_cursor` | [2] destination nametable offset (map/maze: the player's square, kept up to date by EndStep) |
+
+Shared variables named in `runner_map.sym` and used by the bank-11 games with these
+meanings:
+
+| Address | Name (runner_map.sym) | Use in the bank-11 games |
+|---|---|---|
+| `$0602`[2] | `pending_cell` | target cell of the maze step (`MazeMovePlayer` copies it to `target_cell`) |
+| `$0604` | `jump_timer` | `UpdateJump`: frames since the last speed change (6 per change); column counter in `DrawMazeStrawberries` |
+| `$060C-$060F` | `div8_rem`, ... | `UpdateCountdown` saves `nt_cursor`, `rect_w`, `rect_h` here while drawing |
+| `$0610/$0611` | `snap_x_frac`/`snap_y_frac` | scratch: saved `player_cell` (`PickStrawberryCell`); x/y of swap bell 1 (`BellsStartSwap`) |
+| `$061A` | `jump_active` | shape in flight (shapes) / penguin hopping (bells) |
+| `$0624-$0627` | `player_/follower_anim_timer`, `..._frame` | walker animation; in janken and bells also the result / pick / miss animation counters |
+| `$0634` | `step_active` | maze step running |
+| `$063A/$063B` | `snap_x`/`snap_y` | scratch: `DrawTileRect` column counter and row stride, `RandomMod8` divisor, saved `rect_w/rect_h` |
+| `$063F` | `walk_extra_interval` | also the maze monkeys' speed: one pixel every N (5) frames |
+| `$064C/$064D` | `monkey_anim_timer/frame` | maze monkey animation |
+| `$0655-$065C` | `hitbox_a_*`, `hitbox_b_*` | maze: player box / monkey box (`MazeCheckMonkeyHit`) |
+| `$066B` | `dpad_lock` | d-pad and new throws ignored (shape step / flight, bell pick) |
+| `$0696` | `jump_speed_init` | shapes: initial throw speed 5 |
+| `$06D5` | `jump_falling` | shape / penguin past the top of its flight |
+| `$06D8` | `a_lock` | A ignored (no throw, no bell pick) |
+| `$06E5` | `jump_velocity` | speed of the shape / penguin hop (bells: 2 or 3) |
+| `$06E7/$06E8` | `player_anim_len`/`follower_anim_len` | janken: length of the cheer (3) / dizzy (5) animation |
+| `$06F0/$06F1` | `player_facing`/`follower_facing` | shapes / maze facing (0 up, 1 down, 2 left, 3 right) |
+| `$06F2`, `$06F7` | `target_cell_code`, `target_cell` | maze cell lookup |

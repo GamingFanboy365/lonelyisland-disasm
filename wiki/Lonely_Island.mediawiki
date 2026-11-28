@@ -43,7 +43,7 @@ There are no lives, no game over, no score carried between minigames and no savi
 {| class="wikitable"
 ! Minigame !! Description !! To win !! The player loses when
 |-
-| '''Shape house''' || A house front with five windows, each showing a shape. The penguin brings shapes out one at a time and must jump under the window with the matching shape (D-pad left/right, A to jump). || Deliver all 5 shapes || The 60-second timer runs out
+| '''Shape house''' || A house front with five windows, each showing a shape. The penguin brings shapes out one at a time, walks under the window with the matching shape (D-pad left/right) and throws the shape up into it with A. || Deliver all 5 shapes || The 60-second timer runs out
 |-
 | '''Runner''' || An automatically scrolling platform course along the coast — the game's only scrolling stage. Left/right to walk, A to jump. Bananas can be collected but do not count. || Reach the end of the course (about 11 screens) || Falling into the water, touching a monkey, or being pushed off the left edge by the scrolling
 |-

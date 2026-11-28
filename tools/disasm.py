@@ -86,13 +86,14 @@ def load_symbols(directory):
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REGION_KINDS = ('gfx', 'words', 'data', 'pad')
+REGION_KINDS = ('gfx', 'words', 'data', 'mixed', 'pad')
 
 
 def load_regions(path=os.path.join(ROOT, 'data', 'regions.txt')):
     """data/regions.txt: `START END KIND [Name] ; comment` (ROM offsets, END inclusive).
     gfx = graphics in a code/data bank (.incbin from your ROM), words = table of 16-bit
-    pointers, data = documented data, pad = filler."""
+    pointers, data = documented data without pointers, mixed = documented data that
+    contains pointer tables (pointer detection stays on), pad = filler."""
     out = []
     if not os.path.exists(path):
         return out
@@ -120,7 +121,7 @@ class Rom:
                 if self.cdl_is_code(cdl, o):
                     raise SystemExit(f'regions.txt: ${a:05X}-${b:05X} contains traced code at ${o:05X}')
                 self.reserved.add(o)
-                if kind in ('gfx', 'pad'):
+                if kind in ('gfx', 'pad', 'data'):
                     self.opaque.add(o)
             self.region_start[a] = (b, kind, name, comment)
         self.prg, self.cdl = prg, cdl
@@ -433,7 +434,8 @@ class Rom:
                 continue
             if name and a not in self.rom_sym:
                 self.rom_sym[a] = name
-            self.labels.setdefault(a, self.rom_sym.get(a) or self.name(a, 'data'))
+            if name or a in self.rom_sym:        # unnamed regions get no label
+                self.labels.setdefault(a, self.rom_sym[a])
             if kind == 'words':
                 for w in range(a, b, 2):
                     self.words.add(w)

@@ -2,17 +2,27 @@
 # emits them properly and does not look for code inside them.
 # START END KIND [Name] ; comment      (ROM offsets, END inclusive)
 # KIND: gfx = graphics (.incbin from your ROM), words = 16-bit pointer table,
-#       data = documented data, pad = filler
+#       data = documented data (no pointer detection inside), mixed = documented data
+#       that contains pointer tables, pad = filler
 0A000 0C3FF data Nametables         ; raw nametables 0-8, 1 KiB each (graphics_data.md §3)
 0C400 0CFFF pad                     ; room for nametables 9-11, all zero
-0E000 0F0AA data MetaspriteData     ; metasprite table, definitions and sprite palette (graphics_data.md §5)
+0E000 0E000 data Bank07Id           ; bank number byte ($07)
+0E001 0E0C6 words MetaspriteTable   ; 99 pointers to metasprite definitions (graphics_data.md §5)
+0E0C7 0F0AA data MetaspriteDefs     ; metasprite definitions and the sprite palette (graphics_data.md §5)
 12000 13DA4 data ScrollLevelData    ; side-scroller level: header, map, metatiles, palette, collision (graphics_data.md §4)
 13DA5 13FFF pad                     ; zero fill
 1C000 1C2FF gfx  SpriteChrFixedBank ; 22 4bpp sprite chars (incl. "VICTORY") + 2 blank, read by the PPU only
 1C300 1C309 words ScreenTable       ; pointers to the 5 screen headers
 1D4BA 1D9FA data MathTables         ; unused sine, cosine, arctangent tables and ramps (engine.md §13)
-14D18 1545B data SoundData          ; music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)
+14D18 1545B mixed SoundData          ; music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)
 1545C 15FFF pad                     ; zero fill to the end of the sound bank
 1DCCE 1DDAD data                    ; MapGridIslandCopy: identical copy of the island grid, never selected
 1DE82 1DF61 data                    ; MazeGridCopy: identical copy of the maze grid, never selected
 1DF62 1DFFF pad                     ; zero fill to the end of bank 14
+1DA10 1DA17 words PlayerAnimTable   ; 4 pointers (by facing) to the player's walk frame lists
+1DA28 1DA2F words FollowerAnimTable ; 4 pointers to the follower's walk frame lists
+1DA45 1DA48 words MonkeyAnimTable   ; 2 pointers: maze monkey frames moving left / right
+1DA51 1DA56 words MonkeyPatrolTable ; 3 pointers to the maze monkeys' x limits
+1DAEE 1DB0D words ShapeSpriteTable  ; 16 pointers to 5-entry shape metasprite lists
+1DBEA 1DBED words MapGridTable      ; 2 pointers: island grid and its unused copy
+1DDAE 1DDB1 words MazeGridTable     ; 2 pointers: maze grid and its unused copy

@@ -34,6 +34,8 @@ The game's own start-up code reads exactly those three bytes as "boot parameters
 |-
 | Random number generator || <code>RandomStep</code> || Advanced every frame, but its value is never read. The minigames use a plain frame counter instead.
 |-
+| Bell-game "miss" effect || bank 11 <code>$B29F</code> || An older, unreferenced copy of the bell game's "miss" effect.
+|-
 | Unreachable "stop sound" stubs || <code>$C800</code>, <code>$C94E</code>, <code>$CA2F</code>, <code>$CB29</code>, <code>$CCF1</code> || One after the end of each minigame routine.
 |}
 

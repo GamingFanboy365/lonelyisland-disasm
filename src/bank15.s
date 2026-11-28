@@ -1752,9 +1752,9 @@ LoadScrollMapData:
 	lda ScrollMapTableHi,y
 	sta ptr2_hi
 	bcc @LEB7B
-	lda LC6C6,y
+	lda MapLoopCheckDone,y
 	sta ptr2
-	lda LC6C6+1,y
+	lda MapLoopCheckDone+1,y
 	sta ptr2_hi
 @LEB7B:
 	ldy #$00
@@ -3966,7 +3966,7 @@ DrawMetaspriteById:
 	tay
 	lda MetaspriteTable,y
 	sta ptr2
-	lda D07_8002,y
+	lda MetaspriteTable+1,y
 	sta ptr2_hi
 	bcc @LFAAA
 	lda $8101,y

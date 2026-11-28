@@ -41,6 +41,7 @@ way; in the single-game cartridge the hand-off is vestigial.
 | Six tiny state helpers | `$E165-$E190` (bank 15) | proven | set/advance a two-byte state pair at `$2E/$2F` (set, round up to the next `$10`, increment); nothing uses `$2E/$2F` this way |
 | `SetSprites8x8` | `$E510` | proven | clears the 8×16-sprite bit; the game always uses 8×16 |
 | `StopSound`, `PlaySound` | `$E517`, `$E51D` | proven | wrappers for the sound request; the game writes `sound_request` directly |
+| Bell "miss" effect | `BellsDrawMissFxUnused`, bank 11 `$B29F` | proven | an unreferenced older copy of the bell game's "miss" effect (it uses the follower's animation counters) |
 | Unreachable stubs | `$C800`, `$C94E`, `$CA2F`, `$CB29`, `$CCF1` | proven | `lda #$FE / sta sound_request / rts` after each minigame's final `jmp RunIslandMap` |
 | Word helper | `$E475-$E48A` | proven | adds `$0E/$0F` to a word at `$009D,y` |
 | Software stack | `$E001-$E027` | proven | push/pop routines for a stack in the `$0600` page — which the game uses for ordinary variables |
@@ -71,6 +72,8 @@ branches inside routines that do run.
 | Duplicate sound effects | SFX `$0D` = `$07`, `$0E` = `$0B` | identical data |
 | Stray bytes in the music | `$9146`, `$91FE`, `$92A8` | a `$FD` after each final jump; can never be read |
 | Unused janken rule | `JankenFrameUpdate` | the judge handles a player hand 3 that cannot be chosen |
+| Write-only variables | `$0678`, `$0692` | set by the minigame code, never read |
+| Bell swap type 0 | bell game swap table | a swap type the shuffler can never choose |
 | Unused map cell codes 2-6 | `$D054-$D060` | jump straight back to the dispatcher |
 | Padding | banks 6 and 7 | 3 KiB at `$A400-$AFFF` and ~3.9 KiB at `$90AB-$9FFF` filled with `$00` |
 
