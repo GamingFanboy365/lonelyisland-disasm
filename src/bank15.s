@@ -674,9 +674,20 @@ PowersOfTenLo:
 	.byte $10,$E8,$64,$0A,$01
 ; 10000,1000,100,10,1 high bytes
 PowersOfTenHi:
-; unaccessed: $E470-$E48A (27 bytes)
-	.byte $27,$03,$00,$00,$00,$C5,$97,$0A,$C8,$D9,$9D,$00,$18,$65,$0E,$99
-	.byte $9D,$00,$D9,$9E,$00,$65,$0F,$99,$9E,$00,$60
+; unaccessed: $E470-$E474 (5 bytes)
+	.byte $27,$03,$00,$00,$00
+LE475:  ; (not seen executing; reached by static analysis)
+	lda $97
+	asl a
+	tay
+	lda a:$009D,y
+	clc
+	adc $0E
+	sta a:$009D,y
+	lda a:$009E,y
+	adc $0F
+	sta a:$009E,y
+	rts
 ; vblank: if irq_enable, program $4101/$4102 from irq_scanline and enable; else disable
 SetupScanlineIrq:
 	ldx irq_enable
@@ -4207,21 +4218,105 @@ LFCC5:  ; (not seen executing; found by linear sweep)
 	rts
 ; 6 bytes for the launcher stub below (unused)
 MulticartBootTable:
-; unaccessed: $FCEC-$FCF1 (6 bytes)
-	.byte $00,$00,$00,$00,$08,$00
-; unreferenced, still-scrambled multicart launcher: sets $4100/$410x from table, JMP ($FFFC)
-MulticartLauncher:
-; unaccessed: $FCF2-$FFD3 (738 bytes)
-	.byte $C0,$00,$B8,$78,$C2,$FF,$9A,$C9,$00,$8D,$00,$20,$8D,$01,$20,$8D
-	.byte $05,$20,$8D,$05,$20,$8D,$03,$41,$C9,$00,$8D,$15,$40,$C9,$C0,$8D
-	.byte $17,$40,$CD,$02,$20,$50,$FB,$CD,$02,$20,$10,$FB,$C9,$3F,$8D,$06
-	.byte $20,$C9,$00,$8D,$06,$20,$C2,$FF,$C9,$3F,$8D,$07,$20,$AA,$10,$F8
-	.byte $98,$28,$D9,$EC,$FC,$28,$D9,$ED,$FC,$28,$D9,$EE,$FC,$28,$D9,$EF
-	.byte $FC,$28,$D9,$F0,$FC,$28,$D9,$F1,$FC,$28,$C2,$00,$DD,$60,$FD,$9D
-	.byte $00,$01,$E8,$8A,$18,$69,$60,$A9,$8C,$B0,$F1,$2C,$00,$01,$68,$8D
-	.byte $00,$41,$68,$8D,$0B,$41,$68,$8D,$0A,$41,$58,$E9,$02,$8D,$09,$41
-	.byte $58,$E9,$01,$8D,$08,$41,$58,$E9,$01,$8D,$07,$41,$68,$8D,$1A,$20
-	.byte $68,$8D,$18,$20,$C2,$FF,$9A,$6C,$FC,$FF,$00,$00,$00,$00,$00,$00
+; unaccessed: $FCEC-$FCEC (1 bytes)
+	.byte $00
+DFCED:
+; unaccessed: $FCED-$FCED (1 bytes)
+	.byte $00
+DFCEE:
+; unaccessed: $FCEE-$FCEE (1 bytes)
+	.byte $00
+DFCEF:
+; unaccessed: $FCEF-$FCEF (1 bytes)
+	.byte $00
+DFCF0:
+; unaccessed: $FCF0-$FCF0 (1 bytes)
+	.byte $08
+DFCF1:
+; unaccessed: $FCF1-$FCF1 (1 bytes)
+	.byte $00
+; unreferenced multicart launcher (declared in data/code_entries.txt): sets $4100/$410x from table, JMP ($FFFC)
+MulticartLauncher:  ; (not seen executing; reached by static analysis)
+	ldy #$00
+	cld
+	sei
+	ldx #$FF
+	txs
+	lda #$00
+	sta PPUCTRL
+	sta PPUMASK
+	sta PPUSCROLL
+	sta PPUSCROLL
+	sta VT_IRQDISABLE
+	lda #$00
+	sta SND_CHN
+	lda #$C0
+	sta JOY2
+LFD14:  ; (not seen executing; reached by static analysis)
+	lda PPUSTATUS
+	bmi LFD14
+LFD19:  ; (not seen executing; reached by static analysis)
+	lda PPUSTATUS
+	bpl LFD19
+	lda #$3F
+	sta PPUADDR
+	lda #$00
+	sta PPUADDR
+	ldx #$FF
+LFD2A:  ; (not seen executing; reached by static analysis)
+	lda #$3F
+	sta PPUDATA
+	dex
+	bpl LFD2A
+	tya
+	pha
+	lda MulticartBootTable,y
+	pha
+	lda DFCED,y
+	pha
+	lda DFCEE,y
+	pha
+	lda DFCEF,y
+	pha
+	lda DFCF0,y
+	pha
+	lda DFCF1,y
+	pha
+	ldx #$00
+LFD4E:  ; (not seen executing; reached by static analysis)
+	lda LFD60,x
+	sta row_buffer,x
+	inx
+	txa
+	clc
+	adc #$60
+	cmp #$8C
+	bne LFD4E
+	jmp row_buffer
+LFD60:  ; (not seen executing; found by linear sweep)
+	pla
+	sta VT_OUTERBANK
+	pla
+	sta VT_PRGMODE
+	pla
+	sta VT_PRGOUTER
+	sec
+	sbc #$02
+	sta VT_PRGC000
+	sec
+	sbc #$01
+	sta VT_PRGA000
+	sec
+	sbc #$01
+	sta VT_PRG8000
+	pla
+	sta VT_CHRMASK
+	pla
+	sta VT_CHRHIGH
+	ldx #$FF
+	txs
+	jmp (DFFFC)
+; unaccessed: $FD8C-$FFD3 (584 bytes)
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -4258,7 +4353,7 @@ MulticartLauncher:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00
+	.byte $00,$00,$00,$00,$00,$00,$00,$00
 ; CPU reset vector: clear RAM and work RAM, set $410B, go to Init
 Reset:
 	sei
@@ -4284,5 +4379,6 @@ LFFEF:
 	sta VT_PRGMODE
 	jmp Init
 	.word NMI
+DFFFC:
 	.word Reset
 	.word IRQ

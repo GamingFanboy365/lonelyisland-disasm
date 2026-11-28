@@ -1,0 +1,5 @@
+# Entry points of code nothing in the ROM references (so neither the trace nor static
+# analysis can find it), confirmed by reading the descrambled bytes.  The disassembler
+# follows them like any other code.  Format: ROM offset (hex) ; comment
+1FCF2 ; multicart launcher stub (docs/game/engine.md "Unused / curiosities")
+1E475 ; unreferenced routine after PowersOfTenHi: add $0E/$0F to word at $009D,y

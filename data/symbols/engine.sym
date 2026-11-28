@@ -13,7 +13,7 @@ rom $1FCAF IRQ                ; IRQ/BRK vector: save regs, JMP (irq_vector); nev
 rom $1FCBF CallIrqVector      ; JMP (irq_vector)
 rom $1FCC3 IrqRasterSplit     ; default irq_vector: delay, ack IRQ, reload PPUADDR/scroll/$2000/$2001 from $1C-$23 (unused)
 rom $1FCEC MulticartBootTable ; 6 bytes for the launcher stub below (unused)
-rom $1FCF2 MulticartLauncher  ; unreferenced, still-scrambled multicart launcher: sets $4100/$410x from table, JMP ($FFFC)
+rom $1FCF2 MulticartLauncher  ; unreferenced multicart launcher (declared in data/code_entries.txt): sets $4100/$410x from table, JMP ($FFFC)
 rom $1E094 WaitForVblank      ; wait until frame_counter changes
 rom $1E09B WaitVblankPoll     ; poll $2002 until a new vblank starts (used with NMI off)
 rom $1E0A6 WaitVblankEndPoll  ; poll $2002 until vblank ends (unused)

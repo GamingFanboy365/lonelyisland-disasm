@@ -198,6 +198,7 @@ class Rom:
                 if o is not None:
                     work.append(o)
         work += self.declared_tables()
+        work += self.declared_entries()
         self.descend(work, 'inferred')
         # Linear sweep of untouched gaps that directly follow a flow-ending
         # instruction (RTS/RTI/JMP): routines nothing traced ever called.
@@ -206,6 +207,19 @@ class Rom:
             if not found:
                 break
             self.descend(found, 'swept')
+
+    def declared_entries(self):
+        """data/code_entries.txt: entry points of unreferenced code found by reading."""
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            'data', 'code_entries.txt')
+        out = []
+        if os.path.exists(path):
+            for line in open(path):
+                body = line.split(';')[0].split('#')[0].split()
+                if body:
+                    out.append(int(body[0], 16))
+        self.entries = set(out)
+        return out
 
     def declared_tables(self):
         """data/code_pointers.txt: code-pointer tables declared by analysis."""
@@ -392,6 +406,9 @@ class Rom:
             a = self.prg[vec] | self.prg[vec + 1] << 8
             self.add_label(self.resolve(-1, a), 'code')
             self.words.add(vec)
+        for e in getattr(self, 'entries', ()):
+            if e in self.code:
+                self.add_label(e, 'code')
         for w in sorted(self.words):
             a = self.prg[w] | self.prg[w + 1] << 8
             t = self.resolve(w, a)
