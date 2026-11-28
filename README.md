@@ -1,19 +1,208 @@
-# Lonely Island disassembly
+# Lonely Island — disassembly and NES conversion project
 
-A disassembly of **Lonely Island**, a VT03 (V.R. Technology "OneBus") famiclone
-cartridge game, that rebuilds a byte-identical ROM — plus tools and research
-toward an IPS patch that converts it into a standard NES game.
+A complete, rebuildable disassembly of **Lonely Island**, a game for the V.R. Technology
+**VT03** "OneBus" famiclone chip, together with the tools used to produce it, in-depth
+documentation of the game and the hardware, and an in-progress **port to a standard
+NES** (distributed as an IPS patch for your own dump).
 
-Documentation is being written; see `docs/` as it lands.
+<p align="center">
+  <img src="docs/images/map.png" width="256" alt="The island map">
+  <img src="docs/images/ending.png" width="256" alt="The ending">
+</p>
 
-## Building
+* `python3 tools/build.py` rebuilds a ROM that is **byte-identical** to the original.
+* The cartridge scrambles its CPU opcodes; the source here is plain, readable 6502 and
+  the build re-scrambles it. A **descrambled ROM** is produced too, verified to play
+  frame-for-frame identically to the original.
+* Everything in this repository is **CC0** (public domain). No ROM data for the
+  graphics is stored here; you supply your own dump.
 
-You need your own dump of the game (128 KiB PRG, NES 2.0 mapper 256 submapper 15,
-CRC32 `4F9A5507`) at `rom/Lonely_Island.nes`, Python 3, and cc65 (`ca65`/`ld65`).
+## Contents
 
+1. [The game](#the-game)
+2. [Project status](#project-status)
+3. [Quick start](#quick-start)
+4. [Documentation](#documentation)
+5. [Repository layout](#repository-layout)
+6. [How the disassembly works](#how-the-disassembly-works)
+7. [The NES conversion](#the-nes-conversion)
+8. [Unused content](#unused-content)
+9. [Contributing](#contributing)
+10. [Licensing and credits](#licensing-and-credits)
+
+## The game
+
+Lonely Island is a small collection of minigames tied together by an island hub. You
+walk a penguin along the paths of the island map; each building leads to a minigame.
+Cleared stages change their building icons on the map; when every stage is cleared,
+the map shows **VICTORY** (right-hand picture above).
+
+| | Minigame | |
+|---|---|---|
+| <img src="docs/images/bells.png" width="160"> | **Bells** — eight bells in a starry sky; a timer and a strawberry counter in the HUD | |
+| <img src="docs/images/janken.png" width="160"> | **Rock-paper-scissors** — a janken duel in the forest | |
+| <img src="docs/images/maze.png" width="160"> | **Maze** — a top-down maze of heart blocks with wandering creatures; timer and counter in the HUD | |
+| <img src="docs/images/runner.png" width="160"> | **Side-scroller** — a running stage along the coast, the only scrolling level | |
+| <img src="docs/images/shapes.png" width="160"> | **Shapes** — a house whose windows show shapes; timer in the HUD | |
+
+Rules, controls, scoring, the map mechanics and how the ending is triggered are in
+[`docs/game/gameflow.md`](docs/game/gameflow.md) (being written; the minigame
+descriptions above are from playing it and may be refined there).
+
+Technical facts at a glance:
+
+| | |
+|---|---|
+| Hardware | VT03 OneBus famiclone (6502 core without decimal mode, NES-compatible APU/PPU with 4bpp graphics) |
+| ROM | 128 KiB, NES 2.0 mapper 256 submapper 15, CRC32 `4F9A5507` |
+| Graphics | 4 bits per pixel (16 colours per tile), background *and* sprites |
+| Opcode scrambling | bits 5 and 6 of every opcode byte swapped ("Jungletac" wiring) |
+| Sound | standard NES APU only: one music track (pulse 1, pulse 2, triangle) and a few effects |
+| Code | 8 code/data banks (two fixed), 8 graphics banks |
+
+## Project status
+
+<!-- status:begin -->
+| Area | Done |
+|---|---:|
+| Disassembly | 52.0% |
+| Documentation | 63.6% |
+| NES conversion | 21.1% |
+| **Overall** | **45.6%** |
+<!-- status:end -->
+
+These figures are measured, not estimated: `tools/status.py` computes them from the
+code/data log, the generated source and the symbol files, plus a weighted milestone
+checklist ([`data/milestones.txt`](data/milestones.txt)), and writes the details to
+[`docs/STATUS.md`](docs/STATUS.md) and the table above.
+
+## Quick start
+
+Requirements: Python 3.8+ with Pillow, cc65 (`ca65`, `ld65`), a C compiler, and your
+own dump of the game.
+
+```bash
+cp /path/to/your/dump.nes rom/Lonely_Island.nes
 ```
+
+```bash
 python3 tools/build.py
 ```
 
-produces `build/lonely_island.nes` (identical to the original) and
-`build/lonely_island_plain.nes` (opcodes descrambled, submapper 0).
+Expected output ends with `OK: matches rom/Lonely_Island.nes`. The build writes:
+
+| File | What it is |
+|---|---|
+| `build/lonely_island.nes` | the rebuilt original (byte-identical) |
+| `build/lonely_island_plain.nes` | the same program with opcodes descrambled (submapper 0) |
+| `build/lonely_island_descrambled.ips` | patch: original → descrambled (stage 1 of the NES conversion) |
+
+Apply a patch to a clean dump with:
+
+```bash
+python3 tools/ips.py apply rom/Lonely_Island.nes build/lonely_island_descrambled.ips out.nes
+```
+
+To regenerate the source after adding symbols or coverage:
+
+```bash
+python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
+```
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [`docs/VT03.md`](docs/VT03.md) | The VT03 / OneBus hardware as this game uses it: memory map, banking, video registers, the 4bpp tile and palette formats, sprite CHR extension, DMA, sound extensions, opcode scrambling, and a VT03 → MMC3 mapping table |
+| [`docs/game/engine.md`](docs/game/engine.md) | The engine in the fixed banks: start-up, frame loop and NMI handshake, VRAM queue, palette and OAM upload, controllers, metasprites, background loaders, banking conventions |
+| [`docs/RAM.md`](docs/RAM.md) | RAM map: zero page, `$0100-$07FF`, work RAM |
+| [`docs/game/gameflow.md`](docs/game/gameflow.md) | Game flow, the island map and every minigame *(in progress)* |
+| [`docs/game/graphics_data.md`](docs/game/graphics_data.md) | Palettes, screens, the scrolling map, metasprites, CHR banks, a ROM graphics map |
+| [`docs/game/sound.md`](docs/game/sound.md) | The sound driver: request API, music and effect data formats, song and effect tables |
+| [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md) | The plan for the standard-NES port: target mapper, stages and IPS patches, work items |
+| [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) | How the disassembly is produced and verified; how to add knowledge; licensing hygiene |
+| [`docs/STATUS.md`](docs/STATUS.md) | Detailed progress measurements |
+| [`docs/generated/unused_cpu.md`](docs/generated/unused_cpu.md) | Machine-generated list of orphan code, unreached code, padding and unread data |
+
+MediaWiki articles based on these documents will live in `wiki/`.
+
+## Repository layout
+
+```
+src/            generated ca65 source: bankNN.s, main.s, hardware.inc, ram.inc, linker config
+data/symbols/   names and comments for RAM and ROM locations (engine, graphics, sound, ...)
+data/           code-pointer tables and entry points declared by analysis, milestones,
+                the measured NES palette
+cdl/            code/data log recorded from emulator traces (coverage.cdl + coverage.idx)
+tools/          disassembler, build, trace reducer, graphics renderer/converter, reports
+docs/           documentation (see above); docs/images holds screenshots and diagrams
+rom/            put your dump here (ignored by git)
+build/          build output (ignored by git)
+```
+
+## How the disassembly works
+
+```
+emulator trace  ──►  code/data log  ──►  tools/disasm.py  ──►  ca65 + ld65  ──►  re-scramble  ──►  compare
+(furb_cli)           (trace_cdl.c)       (+ symbols)           (src/*.s)         opcodes           with ROM
+```
+
+1. The game is played in a headless emulator (scripted and random input, including
+   from savestates inside each minigame) while a CPU trace streams into
+   `tools/trace_cdl.c`, which records which bytes ran as code, which were read as data,
+   and which ROM bank every access hit.
+2. `tools/disasm.py` turns that into source: traced code, plus code found by static
+   analysis and a careful linear sweep, plus declared tables and entry points; names come
+   from `data/symbols/`.
+3. `tools/build.py` assembles the plain 6502, re-scrambles every opcode it finds in the
+   assembler listing, and checks the result against your dump.
+
+Full details: [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md).
+
+## The NES conversion
+
+Target: **MMC3** (mapper 4). The VT03's banking is an MMC3 clone, so the program
+structure survives; the work is in the graphics and a set of code patches.
+
+| Stage | Result | Status |
+|---|---|---|
+| 1 | Descrambled VT03 ROM (IPS) | done |
+| 2 | MMC3 ROM with converted graphics that boots to the island map (IPS) | planned |
+| 3 | Every minigame playable on a standard NES, tested on accurate emulators and hardware | planned |
+
+The hardest part is colour: a VT03 tile can use 15 colours, an NES tile 3. The converter
+`tools/convert_gfx.py` picks the four NES sub-palettes that reproduce a scene with the
+least perceptual error and re-encodes the tiles:
+
+![VT03 original, NES conversion, sub-palette map](docs/images/convert_map_auto.png)
+
+Plan, measurements and open problems: [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md).
+
+## Unused content
+
+Findings so far include a multicart launcher stub left in the fixed bank, complete
+sine/cosine/arctangent tables nothing reads, a full DMC sample-playback path that is
+never used, spare recoloured sprite palettes, and graphics banks padded with copies of
+tiles from other banks. See the "Unused / curiosities" sections of the documents above
+and [`docs/generated/unused_cpu.md`](docs/generated/unused_cpu.md).
+
+## Contributing
+
+* Add names to `data/symbols/*.sym` (`ram $0030 name ; comment` or
+  `rom $1E191 Name ; comment`, with ROM offsets), regenerate, and make sure
+  `tools/build.py` still prints `OK`.
+* Write findings into `docs/`; mark guesses as guesses.
+* Never hand-edit `src/*.s` while it is generated.
+* Do not copy code or text from GPL emulator sources (see licensing below).
+
+## Licensing and credits
+
+This repository is released under **CC0 1.0** ([`LICENSE`](LICENSE)). It contains no
+ROM and no graphics data; the graphics are extracted from your own dump at build time.
+
+The hardware behaviour was studied with **Furbtendulator** (a fork of NintendulatorNRS,
+the reference OneBus emulator) through its headless front end `furb_cli`. The emulator
+is GPL software and is used only as an external tool: none of its code is included or
+translated here, and all hardware descriptions and models were written independently
+and checked against it by measurement. Thanks to its authors and to everyone who has
+documented the VT0x family.

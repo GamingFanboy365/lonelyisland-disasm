@@ -151,6 +151,18 @@ def main():
             out.append(f'| {d:.0f}% | {w:.0f} | {desc} |')
         out.append('')
     open(os.path.join(ROOT, 'docs', 'STATUS.md'), 'w').write('\n'.join(out))
+    # refresh the summary table in README.md between the status markers
+    readme = os.path.join(ROOT, 'README.md')
+    text = open(readme).read()
+    a, b = '<!-- status:begin -->', '<!-- status:end -->'
+    if a in text and b in text:
+        table = '\n'.join([a, '| Area | Done |', '|---|---:|',
+                           f'| Disassembly | {disasm_overall:.1f}% |',
+                           f'| Documentation | {area_pct("docs"):.1f}% |',
+                           f'| NES conversion | {area_pct("nes"):.1f}% |',
+                           f'| **Overall** | **{overall:.1f}%** |', b])
+        text = text[:text.index(a)] + table + text[text.index(b) + len(b):]
+        open(readme, 'w').write(text)
     print('\n'.join(out[4:10]))
 
 

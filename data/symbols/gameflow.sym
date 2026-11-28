@@ -1,0 +1,184 @@
+# Game flow, island map and minigames (banks 14, 11, 6).  See docs/game/gameflow.md.
+# rom addresses are ROM offsets: bank 14 $Cxxx -> $1xxxx (+$10000); bank 11 $Axxx/$Bxxx -> +$C000;
+# bank 6 $Axxx/$Bxxx -> +$2000.
+#
+# ---- bank 14: map scene and minigame wrappers ----
+rom $1C5F2 InitMapVars          ; clear $0600-$06FF (via ClearGameVars) and set map defaults (start cell $72, speeds)
+rom $1C676 RunIslandMap         ; load island screen, then per-frame map loop; returns only after the ending
+rom $1C6B0 IslandMapFrame       ; island map per-frame loop body
+rom $1C6EE IslandMapExit        ; ending reached ($0662=1): screen off, stop sound, back to GameLoop (full restart)
+rom $1C6FC RunRunnerGame        ; location 1 (top-left house): auto-scrolling runner, frame code in bank 6
+rom $1C788 RunnerFrame          ; runner per-frame loop
+rom $1C7AF RunnerExit           ; runner finished: restore map, mark location cleared unless lost
+rom $1C806 RunShapesGame        ; location 0 (top-centre house): shape-window game
+rom $1C8E1 ShapesFrame          ; shape game per-frame loop
+rom $1C90A ShapesExit           ; shape game finished: restore map, mark cleared unless lost
+rom $1C954 RunJankenGame        ; location 2 (centre house): rock-paper-scissors
+rom $1C9C8 JankenFrame          ; janken per-frame loop
+rom $1C9E8 JankenExit           ; janken finished: restore map, mark cleared unless lost
+rom $1CA35 RunBellsGame         ; location 4 (bottom house): bell shell game
+rom $1CAC5 BellsFrame           ; bell game per-frame loop
+rom $1CAE2 BellsExit            ; bell game finished: restore map, mark cleared unless lost
+rom $1CB2F CheckEnterLocation   ; 1 s after stepping on a house cell, dispatch on location_id
+rom $1CB85 RunMazeGame          ; location 3 (right house): strawberry maze
+rom $1CC68 MazeFrame            ; maze per-frame loop
+rom $1CCAD MazeExit             ; maze finished: restore map, mark cleared unless lost
+rom $1CCF7 DrawClearedLocations ; for each cleared location (grid cell == 1) erase its house from the nametable
+rom $1CD46 DrawWalkers          ; draw player and follower, lower one last
+rom $1CD5E DrawPlayerSprite     ; animate + draw walker 0 (penguin)
+rom $1CDAE DrawFollowerSprite   ; animate + draw walker 1 (pink companion)
+rom $1CDF2 ReadMapDpad          ; d-pad held -> choose target cell (+-$10 / +-1) and target pixel
+rom $1CF30 EndStep              ; walker reached the target cell: clear step state
+rom $1CF71 UpdateWalkers        ; per-frame movement of player, then follower
+rom $1CFE1 CheckTargetCell      ; look up the target cell's code and run its handler (table at $D00C)
+rom $1D033 FetchTargetCell      ; map_grid[target] -> per-walker cell code
+rom $1D046 CellEmpty            ; code 0 handler (unreachable: code 0 is filtered before the dispatch)
+rom $1D049 CellPath             ; code 1: walkable, start the step
+rom $1D063 CellPathAlt          ; code 7: walkable (maze square in front of the cage)
+rom $1D06B CellBlocked          ; code 8: blocked (maze cage)
+rom $1D073 CellStrawberry       ; code 9: collect strawberry in the adjacent cell (maze), no step
+rom $1D0A4 CellShapesHouse      ; code $0A: enter location 0
+rom $1D0C1 CellRunnerHouse      ; code $0B: enter location 1
+rom $1D0DE CellJankenHouse      ; code $0C: enter location 2
+rom $1D0FB CellMazeHouse        ; code $0D: enter location 3
+rom $1D118 CellBellsHouse       ; code $0E: enter location 4
+rom $1D135 CellVolcano          ; code $0F (volcano square): does nothing, square is never entered
+rom $1D14B SetEnemyHitbox       ; box around ($065F,$0660) -> $0659-$065C
+rom $1D16D SetPlayerHitbox      ; box around ($065D,$065E) -> $0655-$0658
+rom $1D18F FollowerChooseDir    ; follower walks toward the cell the player left
+rom $1D205 LoadMapGrid          ; copy MapGridTable[map_index] ($06FD bytes) to map_grid
+rom $1D238 StepWalker           ; move a walker one pixel step in its direction (table at $D24C)
+rom $1D25E StepUp               ; direction 1
+rom $1D2F6 StepDown             ; direction 2
+rom $1D37E StepLeft             ; direction 3
+rom $1D416 StepRight            ; direction 4
+rom $1DA10 PlayerAnimTable      ; 4 pointers (by facing) to metasprite frame lists of the player
+rom $1DA28 FollowerAnimTable    ; 4 pointers to metasprite frame lists of the follower
+rom $1DA02 DigitMetatiles       ; 10 tile ids for HUD digits 0-9
+rom $1DA51 MonkeyPatrolTable    ; 3 pointers to (right,left) x limits of the maze monkeys
+rom $1DA5D WindowShapesInit     ; shape id shown in each of the 5 windows (3,4,0,2,1)
+rom $1DA7C JankenPlayerScoreX   ; nametable column of player strawberry n
+rom $1DA81 JankenCpuScoreX      ; nametable column of opponent strawberry n
+rom $1DA86 BellX                ; x of bell 0-7
+rom $1DA8E BellY                ; y of bell 0-7
+rom $1DAEE ShapeSpriteTable     ; 16 pointers to 5 metasprite ids (shapes in permutation order)
+rom $1DB5E ShapePermTable       ; 16 pointers to 5-byte shape orders; one is chosen at entry
+rom $1DBD2 LocationCells        ; grid cell of locations 0-4: $39,$43,$78,$9D,$B6
+rom $1DBD7 ClearedOverlayLo     ; nametable offset (lo) of each location's house
+rom $1DBDC ClearedOverlayHi     ; nametable offset (hi)
+rom $1DBE1 BridgeTilesLo        ; nametable offsets (lo) of the 3 pond squares replaced at the end
+rom $1DBE4 BridgeTilesHi        ; nametable offsets (hi)
+rom $1DBE7 BridgeCells          ; grid cells opened at the end: $8D,$7D,$6D
+rom $1DBEA MapGridTable         ; 2 pointers (map_index): island grid and an identical copy
+rom $1DBEE MapGridIsland        ; 16x14 island grid (cell codes 0/1/$0A-$0F)
+rom $1DCCE MapGridIslandCopy    ; identical copy, selected by map_index=1 (never)
+rom $1DDAE MazeGridTable        ; 2 pointers (map_index): maze grid and an identical copy
+rom $1DDB2 MazeGrid             ; 16x14 maze grid (1 path, 7/8 cage, 9 strawberry)
+rom $1DE82 MazeGridCopy         ; identical copy, never selected
+#
+# ---- bank 11: minigame logic and shared HUD helpers ----
+rom $16001 ShapesFrameUpdate    ; shape game per-frame logic
+rom $1605D DrawWindowShapes     ; draw the shapes into the 5 windows
+rom $160B4 GetWindowIndex       ; player x -> window 0-4 ($066F)
+rom $160FD CheckShapeDelivery   ; while jumping under a window: right shape scores, wrong one stuns
+rom $1619F ShapesTakeNext       ; at the left door: next shape from the permutation
+rom $16206 InitWindowShapes     ; WindowShapesInit -> $6000-$6004
+rom $16216 ShapesReadDpad       ; Left/Right: step to the neighbouring window
+rom $16268 DrawHeldShape        ; draw the shape carried above the player
+rom $1628D ShapesStepX          ; move toward the target window x
+rom $162EA CheckShapesWin       ; 5 strawberries -> win
+rom $16301 ShapesStunAnim       ; wrong-shape stun animation
+rom $16358 ShapesSetStep        ; choose step size (32 px from the door, 40 px between windows)
+rom $163A4 JankenFrameUpdate    ; janken per-frame logic
+rom $163D4 JankenReadPad        ; Up=rock Down=paper Left/Right=scissors
+rom $16412 JankenDrawHands      ; show both hands on the boards
+rom $164E5 JankenCpuChoice      ; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
+rom $16527 JankenRoundTimer     ; resolve a round every 3 seconds
+rom $16567 JankenEndRound       ; add the round point, clear the boards
+rom $16614 JankenJudge          ; compare hands -> $067E (player) / $067F (opponent) point
+rom $16723 JankenDrawPlayers    ; draw penguin and opponent (with cheer/sad animation)
+rom $1686A JankenDrawScore      ; add a strawberry to the winner's row
+rom $168C2 CheckJankenWin       ; 5 points: player wins / loses
+rom $1696F BellsHideFriend      ; new round: pick hiding bell + swap pair from RandomMod8
+rom $16A37 RandomMod8           ; frame-counter based number 0-7
+rom $172DD BellsMoveCursor      ; d-pad presses move the bell cursor (+-1, +-4)
+rom $1733C BellsCheckPick       ; A: compare cursor bell with the hiding bell
+rom $1748B BellsRoundResult     ; count wins (3 = clear) and failed rounds (3 = lose)
+rom $175E7 BellsFrameUpdate     ; bell game per-frame logic
+rom $17642 MazeMovePlayer       ; map movement engine reused in the maze
+rom $17667 MazeMoveMonkeys      ; 3 monkeys patrol between fixed x limits
+rom $17773 LoadMazeGrid         ; MazeGridTable[map_index] -> map_grid
+rom $17793 DrawMazeStrawberries ; draw a strawberry on every code-9 square
+rom $17824 PickStrawberryCell   ; erase the strawberry, mark its square as path
+rom $178DC MazeCheckMonkeyHit   ; touching a monkey -> lose
+rom $17945 DrawMonkeys          ; draw the 3 maze monkeys
+rom $179B3 DrawStrawberryCount  ; HUD: 2-digit strawberry counter
+rom $17A54 UpdateCountdown      ; HUD timer: -1 per second, 0 -> lose
+rom $17B23 DrawHudBar           ; draw the 16-tile HUD strip
+rom $17B80 DrawTileRect         ; queue a w x h block of nametable tiles
+rom $17C1F QueueTileRect        ; QueueNametableRect with the $06DD-$06E2 arguments
+rom $17C84 RestoreMapGrid       ; $6B00 -> map_grid
+rom $17C94 RestoreMapState      ; $6C00 -> $06DC-$06FE
+rom $17CA3 ClearGameVars        ; MemFill $0600-$06FF with 0
+rom $17CBB ClearMapGrid         ; MemFill 1 KiB from $6500 with 0
+rom $17CD3 TickCounters         ; +1 on game_rng ($0600) and second_ticks ($06D3)
+rom $17CF6 SaveMapState         ; $06DC-$06FE -> $6C00
+rom $17D05 SaveMapGrid          ; map_grid -> $6B00
+rom $17D15 TickSeconds          ; count seconds in $0661 (60 frames each) up to $067A
+rom $17D35 CheckMazeExit        ; 10 strawberries and standing in front of the cage -> win
+rom $17D5F CheckSceneEnd        ; after win/lose/ending wait $067A seconds, then set scene_done
+rom $17DC5 UpdateJump           ; A: jump (shape game; also runner logic in bank 6)
+rom $17E7C AnimateHourglass     ; HUD hourglass animation (every 9 frames)
+rom $17ED6 CheckAllCleared      ; all 5 location cells == 1 -> $06BD
+rom $17EFF OpenVolcanoPath      ; draw the pond crossing, open cells $8D,$7D,$6D
+rom $17F4F CheckVolcanoPath     ; player on cell $8D after opening -> auto walk
+rom $17F63 WalkToVolcano        ; walk up to the volcano, then start the VICTORY ending
+#
+# ---- bank 6: runner minigame ----
+rom $0DD22 RunnerFrameUpdate    ; runner per-frame logic
+rom $0D315 RunnerReadDpad       ; Left/Right walk
+rom $0D566 RunnerCheckLeftEdge  ; pushed off the left edge by the scroll -> lose
+rom $0D5D0 RunnerCheckFall      ; fell into the water (y >= $E0) -> lose
+rom $0D600 RunnerSpawnMonkey    ; monkeys appear at fixed scroll positions
+rom $0D803 RunnerSpawnBananas   ; bananas appear at fixed scroll positions
+rom $0DC44 RunnerCheckMonkeyHit ; touching the monkey -> lose
+rom $0DCB8 RunnerCollectBananas ; touching a banana removes it (sound only, no score)
+rom $0DE19 RunnerTickSeconds    ; local copy of TickSeconds
+#
+# ---- RAM ----
+ram $0600 game_rng              ; 16-bit ($0600/$0601) frame counter used as random source by the minigames
+ram $0606 loop_index            ; scratch loop index / walker index (0 player, 1 follower)
+ram $0620 walker_x_tmp          ; working copy of walker x ([2])
+ram $0622 walker_y_tmp          ; working copy of walker y ([2])
+ram $0631 time_left             ; HUD countdown in seconds (60 at start)
+ram $0632 strawberries          ; per-minigame score shown in the HUD
+ram $0633 strawberries_redraw   ; 1 = redraw the counter
+ram $0661 scene_seconds         ; seconds counted by TickSeconds
+ram $0662 scene_done            ; 1 = leave the current scene loop
+ram $0663 scene_frames          ; frames within the current second
+ram $0664 input_frozen          ; 1 = ignore the d-pad (entering a house, end of game)
+ram $0665 entering_location     ; 1 = player stepped on a house cell
+ram $0666 step_pixels           ; pixel size of one move step (16 on the map)
+ram $067A scene_wait_seconds    ; seconds TickSeconds counts to
+ram $068D walk_speed            ; pixels per frame while walking
+ram $06BB volcano_walk          ; 1 = auto-walk up to the volcano
+ram $06BC volcano_open          ; 1 = pond crossing drawn, path to volcano open
+ram $06BD all_cleared           ; 1 = all five locations cleared (this frame)
+ram $06BF victory               ; 1 = VICTORY sprite shown, game restarts after 3 s
+ram $06DA stage_won             ; 1 = current minigame won
+ram $06DB stage_lost            ; 1 = current minigame lost (location is not marked cleared)
+ram $06DC location_id           ; 0-4: location being entered (also loop index on the map)
+ram $06E9 walker_moving         ; [2] 1 = walker is stepping
+ram $06EB walker_target_px      ; [2] pixel coordinate the current step ends at
+ram $06ED walker_dir            ; [2] 0 none, 1 up, 2 down, 3 left, 4 right
+ram $06F4 player_cell           ; [2] grid cell (row*16+col) of player / follower
+ram $06F9 walker_x              ; [2] x of player ($06F9) and follower ($06FA)
+ram $06FB walker_y              ; [2] y of player ($06FB) and follower ($06FC)
+ram $06FD map_grid_size         ; bytes copied by LoadMapGrid ($E0)
+ram $06FE map_index             ; selects grid copy in MapGridTable/MazeGridTable; always 0
+ram $06FF water_anim_timer      ; frames until the next map colour swap (32)
+ram $6000 window_shapes         ; [5] shape id per window (shape game)
+ram $6060 saved_result          ; [2] stage_won/stage_lost kept across InitMapVars
+ram $6500 map_grid              ; 16x14 cell codes of the island (or maze), row-major
+ram $6B00 map_grid_backup       ; copy of map_grid while a minigame runs
+ram $6C00 map_state_backup      ; copy of $06DC-$06FE while a minigame runs
