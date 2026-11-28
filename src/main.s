@@ -4,9 +4,18 @@
 .listbytes unlimited
 .include "hardware.inc"
 .include "ram.inc"
+.ifdef NES_PORT
+.include "port.inc"
+.endif
 
 .segment "HEADER"
+.ifdef NES_PORT
+	; NES 2.0: mapper 4 (MMC3), 128 KiB PRG, CHR-ROM (size filled in by tools/port.py),
+	; 8 KiB work RAM, NTSC, standard controllers
+	.byte "NES", $1A, $08, $00, $40, $08, $00, $00, $07, $00, $00, $00, $00, $01
+.else
 	.byte $4E,$45,$53,$1A,$08,$00,$00,$0B,$F1,$00,$07,$00,$00,$07,$00,$01
+.endif
 
 .segment "BANK00"
 	.incbin "../build/gfx/bank00.bin"  ; graphics (4bpp), extracted by tools/extract.py

@@ -132,7 +132,15 @@ WaitVblankEndPoll:  ; (not seen executing; found by linear sweep)
 	rts
 ; VT DMA 128 bytes $0400 -> $3F00 (NTSC: start at $3F01 to undo the DMA off-by-one)
 UploadPalette:
+.ifdef NES_PORT
+@port1:
+	jmp PortUploadPalette
+	.res 3 - (* - @port1), $EA
+.else
+@port1:
 	lda $4119
+	.assert * - @port1 = 3, error, "NES_PORT patch size"
+.endif
 	and #$18
 	beq @LE0D6
 	lda ppuctrl_shadow
@@ -266,18 +274,42 @@ CursorAdvance:  ; (not seen executing; found by linear sweep)
 	rts
 ; prg_bank_8000 -> $4107
 ApplyPrg8000:
+.ifdef NES_PORT
+@port2:
+	jmp PortApplyPrg8000
+	.res 5 - (* - @port2), $EA
+.else
+@port2:
 	lda prg_bank_8000
 	sta VT_PRG8000
+	.assert * - @port2 = 5, error, "NES_PORT patch size"
+.endif
 	rts
 ; prg_bank_a000 -> $4108
 ApplyPrgA000:
+.ifdef NES_PORT
+@port3:
+	jmp PortApplyPrgA000
+	.res 5 - (* - @port3), $EA
+.else
+@port3:
 	lda prg_bank_a000
 	sta VT_PRGA000
+	.assert * - @port3 = 5, error, "NES_PORT patch size"
+.endif
 	rts
 ; chr_bank_* shadows -> $2016-$2017, $2012-$2015
 ApplyChrBanks:
+.ifdef NES_PORT
+@port4:
+	jmp PortApplyChrBanks
+	.res 5 - (* - @port4), $EA
+.else
+@port4:
 	lda chr_bank_bg0
 	sta VT_CHRBANK_BG0
+	.assert * - @port4 = 5, error, "NES_PORT patch size"
+.endif
 	lda chr_bank_bg1
 	sta VT_CHRBANK_BG1
 	lda chr_bank_sp0
@@ -1010,7 +1042,15 @@ LoadScreenData:
 	jsr WaitVblankPoll
 	jsr UploadPalette
 	lda mirroring_shadow
+.ifdef NES_PORT
+@port18:
+	sta MMC3_MIRRORING
+	.res 3 - (* - @port18), $EA
+.else
+@port18:
 	sta VT_MIRRORING
+	.assert * - @port18 = 3, error, "NES_PORT patch size"
+.endif
 	lda screen_id
 	asl a
 	tay
@@ -1065,7 +1105,15 @@ LoadScreenData:
 	ora #$04
 	ora screen_videoctrl
 	sta vt_videoctrl_shadow
+.ifdef NES_PORT
+@port9:
+	sta port_dummy
+	.res 3 - (* - @port9), $EA
+.else
+@port9:
 	sta VT_VIDEOCTRL
+	.assert * - @port9 = 3, error, "NES_PORT patch size"
+.endif
 	lda vt_videoctrl_shadow
 	and #$10
 	beq @LE708
@@ -1117,7 +1165,15 @@ LoadScreenData:
 	and #$F7
 	ora screen_chrhigh
 	sta vt_chrhigh_shadow
+.ifdef NES_PORT
+@port14:
+	sta port_dummy
+	.res 3 - (* - @port14), $EA
+.else
+@port14:
 	sta VT_CHRHIGH
+	.assert * - @port14 = 3, error, "NES_PORT patch size"
+.endif
 	jsr LoadScreenNametables
 	lda screen_palette_ptr
 	sta ptr2
@@ -1190,7 +1246,15 @@ LoadScreenData:
 	lda scroll_y
 	sta PPUSCROLL
 	lda vt_videoctrl_shadow
+.ifdef NES_PORT
+@port10:
+	sta port_dummy
+	.res 3 - (* - @port10), $EA
+.else
+@port10:
 	sta VT_VIDEOCTRL
+	.assert * - @port10 = 3, error, "NES_PORT patch size"
+.endif
 	lda ppuctrl_shadow
 	sta PPUCTRL
 	lda ppumask_shadow
@@ -1744,7 +1808,15 @@ LoadScrollMapData:
 	jsr WaitVblankPoll
 	jsr UploadPalette
 	lda mirroring_shadow
+.ifdef NES_PORT
+@port19:
+	sta MMC3_MIRRORING
+	.res 3 - (* - @port19), $EA
+.else
+@port19:
 	sta VT_MIRRORING
+	.assert * - @port19 = 3, error, "NES_PORT patch size"
+.endif
 	lda scrollmap_id
 	asl a
 	tay
@@ -1853,7 +1925,15 @@ LoadScrollMapData:
 	ora #$04
 	ora scrollmap_videoctrl
 	sta vt_videoctrl_shadow
+.ifdef NES_PORT
+@port11:
+	sta port_dummy
+	.res 3 - (* - @port11), $EA
+.else
+@port11:
 	sta VT_VIDEOCTRL
+	.assert * - @port11 = 3, error, "NES_PORT patch size"
+.endif
 	lda vt_videoctrl_shadow
 	and #$10
 	beq @LEC41
@@ -1905,7 +1985,15 @@ LoadScrollMapData:
 	and #$F7
 	ora scrollmap_chrhigh
 	sta vt_chrhigh_shadow
+.ifdef NES_PORT
+@port15:
+	sta port_dummy
+	.res 3 - (* - @port15), $EA
+.else
+@port15:
 	sta VT_CHRHIGH
+	.assert * - @port15 = 3, error, "NES_PORT patch size"
+.endif
 	jsr ScrollMapFillScreen
 	lda scrollmap_pal_ptr
 	sta ptr2
@@ -1967,7 +2055,15 @@ LoadScrollMapData:
 	lda scroll_y
 	sta PPUSCROLL
 	lda vt_videoctrl_shadow
+.ifdef NES_PORT
+@port12:
+	sta port_dummy
+	.res 3 - (* - @port12), $EA
+.else
+@port12:
 	sta VT_VIDEOCTRL
+	.assert * - @port12 = 3, error, "NES_PORT patch size"
+.endif
 	lda ppuctrl_shadow
 	sta PPUCTRL
 	lda ppumask_shadow
@@ -3862,6 +3958,13 @@ DrawMetaspriteData:
 	adc msprite_x
 	sta oam_x,x
 	iny
+.ifdef NES_PORT
+@port8:
+	jsr PortSpriteTileAttr
+	jmp @portSprDone
+	.res 21 - (* - @port8), $EA
+.else
+@port8:
 	lda msprite_chr
 	and #$F0
 	clc
@@ -3873,6 +3976,9 @@ DrawMetaspriteData:
 	eor (ptr2),y
 	sta oam_attr,x
 	iny
+	.assert * - @port8 = 21, error, "NES_PORT patch size"
+.endif
+@portSprDone:
 	lda msprite_x
 	sec
 	sbc oam_x,x
@@ -4169,7 +4275,15 @@ NMI:
 	pha
 	tya
 	pha
+.ifdef NES_PORT
+@port5:
+	jsr PortNmiEnter
+	.res 3 - (* - @port5), $EA
+.else
+@port5:
 	jsr CallNmiVector
+	.assert * - @port5 = 3, error, "NES_PORT patch size"
+.endif
 	lda prg_bank_8000
 	pha
 	lda #$0A
@@ -4177,10 +4291,21 @@ NMI:
 	jsr ApplyPrg8000
 	jsr SoundUpdate
 	pla
+.ifdef NES_PORT
+@port6:
+	sta prg_bank_8000
+	jsr PortNmiLeave
+	pla
+	tay
+	.res 7 - (* - @port6), $EA
+.else
+@port6:
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	pla
 	tay
+	.assert * - @port6 = 7, error, "NES_PORT patch size"
+.endif
 	pla
 	tax
 	pla
@@ -4235,11 +4360,35 @@ VblankDefault:
 	lda scroll_y
 	sta PPUSCROLL
 	lda mirroring_shadow
+.ifdef NES_PORT
+@port20:
+	sta MMC3_MIRRORING
+	.res 3 - (* - @port20), $EA
+.else
+@port20:
 	sta VT_MIRRORING
+	.assert * - @port20 = 3, error, "NES_PORT patch size"
+.endif
 	lda vt_videoctrl_shadow
+.ifdef NES_PORT
+@port13:
+	sta port_dummy
+	.res 3 - (* - @port13), $EA
+.else
+@port13:
 	sta VT_VIDEOCTRL
+	.assert * - @port13 = 3, error, "NES_PORT patch size"
+.endif
 	lda vt_chrhigh_shadow
+.ifdef NES_PORT
+@port16:
+	sta port_dummy
+	.res 3 - (* - @port16), $EA
+.else
+@port16:
 	sta VT_CHRHIGH
+	.assert * - @port16 = 3, error, "NES_PORT patch size"
+.endif
 	lda ppuctrl_shadow
 	ora #$80
 	sta PPUCTRL
@@ -4389,11 +4538,23 @@ MulticartBankSwitch:  ; (not seen executing; found by linear sweep)
 	pla
 	sta VT_CHRMASK
 	pla
+.ifdef NES_PORT
+@port17:
+	sta port_dummy
+	.res 3 - (* - @port17), $EA
+.else
+@port17:
 	sta VT_CHRHIGH
+	.assert * - @port17 = 3, error, "NES_PORT patch size"
+.endif
 	ldx #$FF
 	txs
 	jmp (ResetVectorWord)
 ; ---- pad: $FD8C-$FFD3 (584 bytes) -- zero fill in the fixed bank before Reset (free space for the NES port)  [data/regions.txt]
+.ifdef NES_PORT
+	.include "port.s"
+	.res 584 - (PortCodeEnd - PortCodeStart), $00
+.else
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -4431,6 +4592,7 @@ MulticartBankSwitch:  ; (not seen executing; found by linear sweep)
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00
+.endif
 ; CPU reset vector: clear RAM and work RAM, set $410B, go to Init
 Reset:
 	sei
@@ -4452,9 +4614,17 @@ Reset:
 @LFFEF:
 	dex
 	bpl @LFFE2
+.ifdef NES_PORT
+@port7:
+	jmp PortReset                   ; no JSR: Init reads boot parameters from the stack page
+	.res 8 - (* - @port7), $EA
+.else
+@port7:
 	lda #$0A
 	sta VT_PRGMODE
 	jmp Init
+	.assert * - @port7 = 8, error, "NES_PORT patch size"
+.endif
 	.word NMI
 ; the $FFFC vector word (read by MulticartBankSwitch's JMP ($FFFC))
 ResetVectorWord:

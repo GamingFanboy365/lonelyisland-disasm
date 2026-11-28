@@ -13,9 +13,9 @@ docs | 1 | 100 | Unused content (docs/UNUSED.md)
 docs | 1 | 100 | MediaWiki articles (wiki/)
 nes | 2 | 100 | Stage 1 IPS: descrambled ROM (submapper 0, still VT03)
 nes | 2 | 100 | Graphics converter: 4bpp scene -> NES palettes + 2bpp CHR (tools/convert_gfx.py)
-nes | 2 | 0 | Convert every palette and graphics set the game uses (batch, consistent tiles)
-nes | 3 | 0 | Code patches: palette upload 128 -> 32 bytes, drop $2010/$2018 writes
-nes | 3 | 0 | Code patches: CHR banking and sprite CHR extension -> MMC3 banks
-nes | 2 | 0 | Code patches: PRG banking and IRQ -> MMC3 registers
-nes | 2 | 0 | Stage 2 IPS: MMC3 (mapper 4) ROM that boots to the island map
-nes | 3 | 0 | All minigames playable on a standard NES; test on hardware/accurate emulators
+nes | 2 | 85 | Convert every palette and graphics set the game uses (batch, consistent tiles)
+nes | 3 | 100 | Code patches: palette upload 128 -> 32 bytes, drop $2010/$2018 writes
+nes | 3 | 100 | Code patches: CHR banking and sprite CHR extension -> MMC3 banks
+nes | 2 | 100 | Code patches: PRG banking and IRQ -> MMC3 registers
+nes | 2 | 100 | Stage 2 IPS: MMC3 (mapper 4) ROM that boots to the island map
+nes | 3 | 50 | All minigames playable on a standard NES (done, logic identical in Furbtendulator); polish colours; test on other emulators/hardware

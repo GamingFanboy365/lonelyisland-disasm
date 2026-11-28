@@ -40,15 +40,29 @@ Other graphics work:
 * Sprite graphics pages (the VT03 sprite extension) map one-to-one onto MMC3 1 KiB banks, except in janken, which shows five pages at once while MMC3 has four slots. Those sprites will be repacked per screen.
 * The converted graphics are estimated at about 64 KiB of CHR-ROM.
 
+== How the port works ==
+* The program's code is patched in a few places: the VT03 bank and video registers are
+  replaced by MMC3 ones, the 128-byte palette transfer by a 32-byte one, and sprite drawing
+  looks up each scene's repacked sprite graphics.  The patched game runs in exact step with
+  the original: played with the same inputs, its game state is identical frame for frame.
+* Every screen keeps its tile numbers, because the game also draws tiles from code (the
+  timer, strawberries, map markers); tiles that need other colours in some places are stored
+  again under spare tile numbers.
+* The island map's water animation is kept by reserving one sub-palette for the waves.
+* Some details are adjusted by hand where three colours per 16×16 area cannot carry them;
+  for example the volcano's darker shading was removed.
+
+[[File:Lonely Island - NES port stage 2.png|thumb|none|600px|Each pair: the VT03 original and the NES port, at the same moment of the same input.]]
+
 == Stages ==
 {| class="wikitable"
 ! Stage !! Result !! Status
 |-
 | 1 || The original ROM with its opcode scrambling removed (still a VT03 ROM). It plays frame-for-frame identically, including complete winning runs of the minigames, and runs on OneBus emulators that do not implement the scrambling. || Done
 |-
-| 2 || An MMC3 ROM with converted graphics that boots to the island map || Planned
+| 2 || An MMC3 ROM with converted graphics that boots to the island map, with every minigame playable and game logic identical to the original || Done
 |-
-| 3 || Every minigame playable on a standard NES, tested on accurate emulators and hardware || Planned
+| 3 || Remaining colour issues fixed case by case; tested on other accurate emulators and hardware || In progress
 |}
 
 == See also ==

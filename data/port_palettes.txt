@@ -1,0 +1,7 @@
+# Hand-chosen NES sub-palettes for the port's background conversion (tools/port.py).
+# Each line pins one sub-palette of a scene (3 NES colours, hex); the optimiser picks
+# the remaining ones around it.  Use this where the automatic choice loses a detail
+# that matters more than its pixel count.
+#
+# scene   colours      why
+map       1A 27 37   ; green + orange + light orange: the volcano and mushrooms on grass

@@ -67,10 +67,10 @@ Technical facts at a glance:
 <!-- status:begin -->
 | Area | Done |
 |---|---:|
-| Disassembly | 95.6% |
+| Disassembly | 95.5% |
 | Documentation | 100.0% |
-| NES conversion | 21.1% |
-| **Overall** | **72.2%** |
+| NES conversion | 90.5% |
+| **Overall** | **95.3%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -98,6 +98,9 @@ Expected output ends with `OK: matches rom/Lonely_Island.nes`. The build writes:
 | `build/lonely_island.nes` | the rebuilt original (byte-identical) |
 | `build/lonely_island_plain.nes` | the same program with opcodes descrambled (submapper 0) |
 | `build/lonely_island_descrambled.ips` | patch: original → descrambled (stage 1 of the NES conversion) |
+
+`python3 tools/port.py` additionally builds the standard-NES port (MMC3):
+`build/lonely_island_nes.nes` and `build/lonely_island_nes.ips`.
 
 Apply a patch to a clean dump with:
 
@@ -173,8 +176,8 @@ structure survives; the work is in the graphics and a set of code patches.
 | Stage | Result | Status |
 |---|---|---|
 | 1 | Descrambled VT03 ROM (IPS) | done |
-| 2 | MMC3 ROM with converted graphics that boots to the island map (IPS) | planned |
-| 3 | Every minigame playable on a standard NES, tested on accurate emulators and hardware | planned |
+| 2 | MMC3 ROM with converted graphics: boots to the island map, every minigame plays, game logic identical to the original (IPS) | done |
+| 3 | Colour polish case by case; tested on other accurate emulators and hardware | in progress |
 
 The hardest part is colour: a VT03 tile can use 15 colours, an NES tile 3. The converter
 `tools/convert_gfx.py` picks the four NES sub-palettes that reproduce a scene with the
@@ -182,7 +185,16 @@ least perceptual error and re-encodes the tiles:
 
 ![VT03 original, NES conversion, sub-palette map](docs/images/convert_map_auto.png)
 
-Plan, measurements and open problems: [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md).
+```bash
+python3 tools/port.py
+```
+
+builds `build/lonely_island_nes.nes` and `build/lonely_island_nes.ips` (original → NES port).
+
+![VT03 original and NES port, every scene](docs/images/nes_port_stage2.png)
+
+Plan, measurements, how the port works and known issues:
+[`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md).
 
 ## Unused content
 

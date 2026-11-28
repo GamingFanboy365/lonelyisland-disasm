@@ -55,6 +55,11 @@ The code/data log (`.cdl`) has one flag byte per ROM byte:
 | `$40` | read with an index register (table access) |
 | `$80` | read by DMA |
 
+Two extra modes of `trace_cdl` serve the NES port: `--watch PC` logs the A register (and
+the scene's background bank) whenever PC executes — used on `DrawMetaspriteById` to list
+the metasprites each scene draws — and `--vram` logs every nametable write with its
+address and tile.
+
 The `.idx` text file holds facts that do not fit in a flag: which banks were seen in
 which CPU window (`WIN`), how much code ran / data was read per bank and window
 (`EXEC`, `READ`), indirect-jump targets (`IND`) and, for each instruction, the ROM

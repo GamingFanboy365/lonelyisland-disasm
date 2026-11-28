@@ -2,6 +2,10 @@
  * Flag bits are listed below; tools/disasm.py reads the result.
  *   cc -O2 -o build/trace_cdl tools/trace_cdl.c
  *   build/trace_cdl OUT [--merge] [--regs 4107=07,4108=0B,...] < trace
+ * --watch PC (hex): also write "WATCH a bg" to OUT.watch each time PC executes, where
+ * a = the A register and bg = the last value stored to $2016 (scene background bank).
+ * --vram: also write "VRAMW bg addr value" to OUT.watch for every CPU write to $2007 that
+ * lands in a nametable ($2000-$2FFF, attribute tables excluded), bg as for --watch.
  * --regs gives the banking registers' values when the trace starts (needed when the
  * run starts from a savestate rather than power-on; tools/cover.sh fills it in).
  * Writes OUT.cdl (131072 flag bytes) and OUT.idx (text lines: "WIN bank window",
@@ -61,9 +65,11 @@ static void addind(int pc, int t) {
 }
 int main(int argc, char **argv) {
 	if (argc < 2) { fprintf(stderr, "usage: trace_cdl OUT [--merge] < trace\n"); return 1; }
-	char path[1024]; int merge = 0;
+	char path[1024]; int merge = 0, watch = -1, last2016 = -1, vramlog = 0; FILE *wf = NULL;
 	for (int i = 2; i < argc; i++) {
 		if (!strcmp(argv[i], "--merge")) merge = 1;
+		else if (!strcmp(argv[i], "--watch") && i + 1 < argc) watch = (int)strtol(argv[++i], NULL, 16);
+		else if (!strcmp(argv[i], "--vram")) vramlog = 1;
 		else if (!strcmp(argv[i], "--regs") && i + 1 < argc) {
 			char *p = argv[++i];
 			while (*p) { int a, v, n; if (sscanf(p, "%x=%x%n", &a, &v, &n) != 2) break; wr(a, v); p += n; if (*p == ',') p++; }
@@ -79,6 +85,7 @@ int main(int argc, char **argv) {
 			else if (!strcmp(t, "IND")) addind(x, y); else if (!strcmp(t, "XREF")) { if (x < ROMSZ && !xref[x]) xref[x] = y + 1; } else if (x < 16) win[x][(y - 0x8000) >> 13] = 1; } fclose(f); }
 	}
 	static char line[512]; long n = 0; int dmamid = 0, dmalen = 256;
+	if (watch >= 0 || vramlog) { snprintf(path, sizeof path, "%s.watch", argv[1]); wf = fopen(path, "w"); }
 	while (fgets(line, sizeof line, stdin)) {
 		size_t L = strlen(line);
 		if (L < 60 || !ishex(line, 4) || line[4] != ' ') continue;
@@ -89,6 +96,7 @@ int main(int argc, char **argv) {
 		char *mn = line + 16; char *rest = line + 20;
 		int ra = hx(A + 3, 2), rx = hx(A + 8, 2), ry = hx(A + 13, 2);
 		int b[4]; banks(b); for (int w = 0; w < 4; w++) win[b[w]][w] = 1;
+		if (wf && pc == watch) fprintf(wf, "WATCH %02X %02X\n", ra, last2016 & 0xFF);
 		int o = romoff(pc);
 		if (o >= 0) {
 			execw[o >> 13][(pc - 0x8000) >> 13]++;
@@ -117,11 +125,21 @@ int main(int argc, char **argv) {
 				for (int i = 0; i < dmalen; i++) { int od = romoff((base + i) & 0xFFFF); if (od >= 0) cdl[od] |= F_DMA; }
 			}
 			wr(eff, v);
+			if (eff == 0x2016) last2016 = v;
+			if (vramlog && eff == 0x2007) {
+				char *vr = strstr(A, "VRAM:");
+				if (vr && ishex(vr + 5, 4)) {
+					int va = hx(vr + 5, 4) & 0x3FFF;
+					if (va >= 0x2000 && va < 0x3000 && (va & 0x3FF) < 0x3C0)
+						fprintf(wf, "VRAMW %02X %04X %02X\n", last2016 & 0xFF, va, v);
+				}
+			}
 		} else if (eff >= 0x8000) {
 			if (o >= 0 && nb == 3 && !xref[o] && rest[0] == '$' && ishex(rest + 1, 4)) { int ob = romoff(hx(rest + 1, 4)); if (ob >= 0) xref[o] = ob + 1; }
 			int od = romoff(eff); if (od >= 0) { cdl[od] |= F_DATA | (indexed ? F_INDEXED : 0); readw[od >> 13][(eff - 0x8000) >> 13]++; }
 		}
 	}
+	if (wf) fclose(wf);
 	snprintf(path, sizeof path, "%s.cdl", argv[1]); FILE *f = fopen(path, "wb"); fwrite(cdl, 1, ROMSZ, f); fclose(f);
 	snprintf(path, sizeof path, "%s.idx", argv[1]); f = fopen(path, "w");
 	for (int bk = 0; bk < 16; bk++) for (int w = 0; w < 4; w++) if (win[bk][w]) fprintf(f, "WIN %X %X\n", bk, 0x8000 + w * 0x2000);

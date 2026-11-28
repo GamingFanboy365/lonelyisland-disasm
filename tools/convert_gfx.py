@@ -73,6 +73,10 @@ class Colours:
     def __init__(self, power=2.0):
         self.rgb = load_nes_rgb()
         lab = [to_lab(c) for c in self.rgb]
+        self.lab = lab
+        # perceptual salience: saturated colours (high CIELAB chroma) matter more than
+        # their pixel count suggests -- a small orange flame vs. a large grey cliff
+        self.salience = [1.0 + 3.0 * min(1.0, (l[1] ** 2 + l[2] ** 2) ** 0.5 / 80.0) for l in lab]
         self.de = [[sum((a - b) ** 2 for a, b in zip(lab[i], lab[j])) ** 0.5 for j in range(64)]
                    for i in range(64)]
         # Optimisation cost: dE ** power.  power > 1 makes a few badly wrong pixels
@@ -99,8 +103,12 @@ def unit_cost(hist, pal, fixed, dist):
     return tot
 
 
-def optimise(units, fixed, dist, npal=4, ncol=3, restarts=12, seed=1):
-    """units: list of Counter(colour -> pixels).  Returns (palettes, assignment, cost)."""
+def optimise(units, fixed, dist, npal=4, ncol=3, restarts=12, seed=1, frozen=()):
+    """units: list of Counter(colour -> pixels).  Returns (palettes, assignment, cost).
+    frozen: sub-palettes chosen by hand; they come first and are never changed (npal
+    counts them)."""
+    frozen = [list(p) for p in frozen]
+    nfree = npal - len(frozen)
     rnd = random.Random(seed)
     allc = Counter()
     for u in units:
@@ -131,10 +139,10 @@ def optimise(units, fixed, dist, npal=4, ncol=3, restarts=12, seed=1):
     best = None
     for r in range(restarts):
         if r == 0:
-            pals = [fill(common[i]) if i < len(common) else fill([]) for i in range(npal)]
+            pals = frozen + [fill(common[i]) if i < len(common) else fill([]) for i in range(nfree)]
         else:
-            pick = rnd.sample(common, min(npal, len(common)))
-            pals = [fill(p) for p in pick] + [fill([]) for _ in range(npal - len(pick))]
+            pick = rnd.sample(common, min(nfree, len(common)))
+            pals = frozen + [fill(p) for p in pick] + [fill([]) for _ in range(nfree - len(pick))]
         prev = None
         for _ in range(20):
             assign = [min(range(npal), key=lambda k: unit_cost(u, pals[k], fixed, dist)) for u in units]
@@ -142,7 +150,7 @@ def optimise(units, fixed, dist, npal=4, ncol=3, restarts=12, seed=1):
             if prev is not None and cost >= prev - 1e-9:
                 break
             prev = cost
-            for k in range(npal):
+            for k in range(len(frozen), npal):
                 mine = [u for u, a in zip(units, assign) if a == k]
                 if not mine:
                     continue
@@ -161,10 +169,10 @@ def optimise(units, fixed, dist, npal=4, ncol=3, restarts=12, seed=1):
         cost = sum(unit_cost(u, pals[a], fixed, dist) for u, a in zip(units, assign))
         if best is None or cost < best[2]:
             best = ([list(p) for p in pals], assign, cost)
-    return local_search(units, best[0], fixed, dist, list(allc))
+    return local_search(units, best[0], fixed, dist, list(allc), nfrozen=len(frozen))
 
 
-def local_search(units, pals, fixed, dist, colours):
+def local_search(units, pals, fixed, dist, colours, nfrozen=0):
     """Hill-climb: replace one colour of one sub-palette at a time while that lowers
     the total cost (every unit re-picks its best sub-palette each time)."""
     cache = {}
@@ -178,12 +186,12 @@ def local_search(units, pals, fixed, dist, colours):
     def total(ps):
         return sum(min(uc(i, p) for p in ps) for i in range(len(units)))
 
-    pals = [tuple(sorted(p)) for p in pals]
+    pals = [tuple(p) if k < nfrozen else tuple(sorted(p)) for k, p in enumerate(pals)]
     cur = total(pals)
     improved = True
     while improved:
         improved = False
-        for k in range(len(pals)):
+        for k in range(nfrozen, len(pals)):
             for slot in range(len(pals[k])):
                 for c in colours:
                     if c in pals[k]:

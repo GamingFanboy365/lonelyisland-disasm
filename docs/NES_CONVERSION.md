@@ -35,8 +35,8 @@ code change).  MMC3 keeps the program structure intact.
 | Stage | Patch | Result | Status |
 |---|---|---|---|
 | 1 | `lonely_island_descrambled.ips` | VT03 ROM with opcodes in clear (submapper 0). Runs identically; works on OneBus emulators that do not implement submapper 15. | **done** — built by `tools/build.py` |
-| 2 | `lonely_island_nes.ips` | MMC3 ROM: converted graphics + code patches; boots to the island map | planned |
-| 3 | same patch, complete | every minigame playable; tested on hardware-accurate emulators (Mesen, puNES, FCEUX) and a flash cart | planned |
+| 2 | `lonely_island_nes.ips` | MMC3 ROM: converted graphics + code patches; boots to the island map, every minigame plays, game logic identical to the original | **done** — built by `tools/port.py`, checked by `tools/port_check.py` |
+| 3 | same patch, polished | remaining colour issues fixed case by case; tested on other hardware-accurate emulators (Mesen, puNES, FCEUX) and a flash cart | in progress |
 
 The patches are generated, not hand-made: the build assembles the port and
 `tools/ips.py make` diffs it against the original ROM.  IPS can grow a file (records
@@ -160,19 +160,66 @@ unchanged on a standard NES.  Details: [`game/sound.md`](game/sound.md).
   compare RAM — game logic must match even though pixels differ.
 * Convert-and-compare images for every scene go to `docs/images/convert_*.png`.
 
-## 4. How to build the patches
+## 4. Stage 2: how the port is built
 
 ```
-python3 tools/build.py        # stage 1: build/lonely_island_descrambled.ips
-python3 tools/ips.py apply rom/Lonely_Island.nes build/lonely_island_descrambled.ips out.nes
+python3 tools/build.py                 # stage 1 + checks the VT03 build is still byte-identical
+python3 tools/port.py                  # stage 2: build/lonely_island_nes.nes + lonely_island_nes.ips
+python3 tools/port_check.py FURB_CLI   # plays every win script on both ROMs, compares game state
 ```
 
-Stage 2 will add `port/` (ca65 patch sources assembled over the plain ROM) and
-`tools/port.py` (convert graphics → assemble → append CHR → make IPS).
+![VT03 original (left) and NES port (right) of every scene](images/nes_port_stage2.png)
+
+*Each pair: VT03 original, NES port, same frame of the same input.*
+
+**Code** (`src/port.s`, `src/port.inc`, and 20 `.ifdef NES_PORT` blocks in `src/bank15.s`; every
+patch is the same size as the code it replaces, checked by `.assert` in both builds, so the
+VT03 build stays byte-identical and nothing in the port moves):
+
+| VT03 code | NES port |
+|---|---|
+| `$410B` setup in `Reset` | `PortReset`: MMC3 init (IRQ off, work RAM on), entered by `JMP` — `Init` reads boot parameters from the stack page, so `Reset` must not push anything |
+| `ApplyPrg8000/A000` (`$4107/$4108`) | `PortApplyPrg8000/A000`: MMC3 R6/R7, keeping a shadow of the bank-select register |
+| NMI entry/exit | `PortNmiEnter/Leave`: restore the main program's bank-select value (the NMI switches banks itself) |
+| `ApplyChrBanks` (`$2016/$2017/$2012-$2015`) | `PortApplyChrBanks`: R0/R1 = the scene's background set, R2-R5 = its sprite set; skipped when nothing changed, so vblank is no longer than the original's |
+| `UploadPalette` (VT DMA, 128 bytes) | `PortUploadPalette`: 32 bytes, unrolled (8 cycles each) |
+| `$2010`, `$2018` writes (mirrors of `$2000` on a NES!) | written to a dummy RAM byte |
+| `$4106` | MMC3 `$A000` |
+| `DrawMetaspriteData` tile/attribute | `PortSpriteTileAttr`: scene lookup (VT03 page + tile → NES tile), sub-palette from the converted definitions |
+
+**Data** (written by `tools/port.py` into the assembled ROM, plus a 64 KiB CHR-ROM):
+
+* Static screens: both nametables of a screen share one tile set; **tile numbers are kept**,
+  because the game also draws tiles from code (HUD, strawberries, overlays).  A tile is stored
+  in its most used colours; other colourings go to tile numbers the scene never uses.  Tiles
+  the code draws at run time, and where (`data/port_runtime_tiles.txt`, measured), count
+  towards the sub-palette choice of the areas they land in.  Attribute tables are filled in.
+* The island map's water animation (the game swaps palette entries 1 and 2) is kept:
+  areas that are almost all water use sub-palette 0 = the two wave colours + sea.
+* The runner: one sub-palette per metatile, stored in the metatile's palette byte.
+* Sprites: one NES sprite palette set for the game; each 8×16 character gets a
+  sub-palette (in the metasprite definitions); each scene gets a repacked 4 KiB sprite set
+  and a 288-byte lookup table in bank 7's free space.  Which metasprites each scene draws
+  was measured (`data/port_scene_sprites.txt`).
+* Case-by-case choices: `data/port_palettes.txt` (pinned sub-palettes) and
+  `data/port_recolour.txt` (colour changes in a rectangle, e.g. the volcano's shading).
+
+**Verification**: `tools/port_check.py` runs the five win scripts on both ROMs.  After
+aligning the start-up (it measures the port's power-on offset, currently 0 frames), the game
+state is identical at every sample for all five minigames, including the wins and the
+return to the map.
+
+**Known issues (stage 3)**:
+* Island map: 11 cells (of 1,920) and 8 code-drawn placements show a tile in another area's
+  colours — the map uses 251 of the 256 tile numbers, leaving only 5 for colour variants.
+  Fix: renumber tiles the code never draws (needs a trace that tells nametable uploads from
+  code-drawn tiles), or adjust a few areas by hand.
+* Small details lose colour where a 16×16 area holds more than 3 colours + backdrop (roof
+  reds, the waterfall foam, part of the volcano).  Options: more `port_palettes.txt` /
+  `port_recolour.txt` entries, or overlay sprites for a few spots.
+* Only tested in Furbtendulator so far.
 
 ## 5. Open questions
-* The island map's converted tile count (249 + parts-sheet tiles) against the 256 limit:
-  simplify, or switch the BG bank mid-screen with the (otherwise unused) MMC3 IRQ.
-* The full scroller level (not just one screen) must be checked for tile count.
-* Sprite-page usage per scene is measured from scripted play (lower bounds); confirm
-  from each scene's metasprite id list.
+* The island map's tile budget (see known issues above).
+* Metasprites never drawn in the recorded play (24 ids) are not in any scene's sprite set;
+  if one is reachable, it would show a blank character — check them against the code.

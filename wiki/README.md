@@ -24,6 +24,7 @@ A `-` in a file name stands for `/` in the page title (subpages).
 | `File:Lonely Island - unused leftover tiles.png` | `docs/images/unused_bg_leftover_tiles.png` |
 | `File:Lonely Island - unused palettes.png` | `docs/images/unused_palettes.png` |
 | `File:Lonely Island - NES conversion of the map.png` | `docs/images/convert_map_auto.png` |
+| `File:Lonely Island - NES port stage 2.png` | `docs/images/nes_port_stage2.png` |
 
 Screenshots of the game are the game's copyrighted imagery; upload them under the
 wiki's fair-use or screenshot policy. The article text itself is CC0, like the rest of

@@ -1,0 +1,6 @@
+# Recolouring applied before the port's background conversion (tools/port.py), for
+# details the 3-colours-per-16x16-area limit cannot keep.  Values are VT03 palette
+# values (0-15) of the scene's 16-colour palette; the rectangle is in tiles, inclusive.
+#
+# scene nametable row0 row1 col0 col1 from to ; why
+map     0         1    5    24   29   D    3  ; volcano: drop the darker shading ($17), keep one orange ($27)

@@ -47,7 +47,7 @@ def opcode_offsets(listing):
         if tok in MN and seg is not None:
             addr = int(line[0:6], 16)
             if line[11:13].strip() == '':
-                raise SystemExit('listing parse error: ' + line)
+                continue        # listed but not assembled (the other branch of an .if)
             offs.append(seg * BANK_SIZE + addr)
     return offs
 
