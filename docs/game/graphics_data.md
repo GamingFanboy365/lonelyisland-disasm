@@ -396,9 +396,11 @@ and 14 of those were not on screen in the runs (game-state dependent tiles).
   palette) and the space palette (palette 1 holds `20 16 38 07`).  Attributes are always 0,
   so nothing shows them.  Sprite palettes 1-3 (`$906B+16..63`) are full 16-colour
   palettes (recoloured penguin colours) that no OAM entry selects.
-* **"VICTORY"** sprite text lives in the fixed **code** bank 14 ($1C000-$1C2BF).  It is
-  reached through sprite slot 5 = `$2013` = 7.  The disassembly marks it "unaccessed"
-  because the CPU never reads it.
+* **"VICTORY"** sprite text lives in the fixed **code** bank 14 ($1C000-$1C2BF), reached
+  through sprite slot 5 = `$2013` = 7.  It is **not unused**: it is shown at the end of
+  the game, after all stages are completed (reported by a player; our recorded
+  play-throughs never got that far).  The disassembly marks the bytes "unaccessed" only
+  because the CPU never reads them — the PPU does.
 * **Screen header bytes 2, 3, 7** (`$57`, `$56`, `$54`) are loaded but never read.
   Values `20/13/1B/10/1B` and `0F`; their purpose is unknown.
 * **Metasprite header bytes `$00-$12`** are read only by the dead object system
