@@ -2890,7 +2890,7 @@ ScrollClampMapEdges:
 	lda scroll_allow
 	and #$01
 	bne @LF33B
-@LF337:  ; (not seen executing; reached by static analysis)
+@LF337:
 	lda #$00
 	sta scroll_dx
 @LF33B:
@@ -2992,7 +2992,7 @@ ScrollClampScreenFlags:
 	jsr GetMapScreenFlags
 	and #$01
 	bne @LF3F0
-@LF3E7:  ; (not seen executing; reached by static analysis)
+@LF3E7:
 	lda #$08
 	sec
 	sbc scroll_x

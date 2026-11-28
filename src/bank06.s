@@ -469,7 +469,7 @@ CollWall:
 	clc
 	adc #$01
 	sta walker_x,y
-@LB1C9:  ; (not seen executing; reached by static analysis)
+@LB1C9:
 	lda #$00
 	sta move_left,y
 @LB1CE:
@@ -481,7 +481,7 @@ CollWall:
 @LB1DB:
 	jmp RunnerLandCheck
 ; class 3 ("/"): on the ground y -= 1 (+ walk step along the slope)
-CollSlopeUp:  ; (not seen executing; reached by static analysis)
+CollSlopeUp:
 	lda jump_active
 	cmp #$01
 	bne @LB22B
@@ -516,7 +516,7 @@ CollSlopeUp:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc pending_cell
 	sta walker_y_tmp,y
-@LB22B:  ; (not seen executing; reached by static analysis)
+@LB22B:
 	ldy loop_index
 	lda walker_y,y
 	sec
@@ -536,7 +536,7 @@ CollSlopeUp:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta move_left,y
 	jmp @LB278
-@LB259:  ; (not seen executing; reached by static analysis)
+@LB259:
 	ldy loop_index
 	lda move_right,y
 	beq @LB278
@@ -550,7 +550,7 @@ CollSlopeUp:  ; (not seen executing; reached by static analysis)
 	sta walker_x,y
 	lda #$00
 	sta move_right,y
-@LB278:  ; (not seen executing; reached by static analysis)
+@LB278:
 	jmp RunnerLandCheck
 ; class 4 ("\"): on the ground y += 1 (+ walk step along the slope)
 CollSlopeDown:
@@ -899,7 +899,7 @@ RunnerAirDrift:
 	sta move_left,y
 	sta move_right,y
 	rts
-; pushed off the left edge by the scroll -> lose
+; at the left edge (x <= $0C): lose if a wall (collision class 2) is at the feet, else clamp x (see runner.md)
 RunnerCheckLeftEdge:
 	lda walker_x
 	cmp #$0C
@@ -1062,7 +1062,7 @@ RunnerDrawMonkey:
 	lda monkey_jump_active
 	cmp #$01
 	beq @LB6BD
-	lda MonkeyFramesLeft,y
+	lda DDA49,y
 	jmp @LB6C0
 @LB6BD:
 	lda MonkeyJumpFrames,y
@@ -1073,7 +1073,7 @@ RunnerDrawMonkey:
 @LB6C9:
 	rts
 ; monkey type 1: walks left 1 px/frame in the world, jumps at walls, falls off ledges
-MonkeyWalker:  ; (not seen executing; reached by static analysis)
+MonkeyWalker:
 	lda #$01
 	sta loop_index
 	sta monkey_move_left
@@ -1096,7 +1096,7 @@ MonkeyWalker:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc #$02
 	sta walker_x,y
-@LB706:  ; (not seen executing; reached by static analysis)
+@LB706:
 	lda walker_x,y
 	sec
 	sbc #$08
@@ -1817,12 +1817,12 @@ RunnerFrameUpdate:
 	bcs RunnerEndOfCourse
 	jmp RunnerPlayFrame
 ; camera at page $0B and on the ground: auto-walk to x $C8, then stage_won (y >= $A8)
-RunnerEndOfCourse:  ; (not seen executing; reached by static analysis)
+RunnerEndOfCourse:
 	lda jump_active
 	cmp #$01
 	bne @LBD38
 	jmp RunnerPlayFrame
-@LBD38:  ; (not seen executing; reached by static analysis)
+@LBD38:
 	lda walker_x
 	cmp #$C8
 	bcc @LBD6F
@@ -1835,7 +1835,7 @@ RunnerEndOfCourse:  ; (not seen executing; reached by static analysis)
 	cmp #$01
 	bne @LBD55
 	jmp RunnerPlayFrame
-@LBD55:  ; (not seen executing; reached by static analysis)
+@LBD55:
 	lda #$02
 	sta scene_wait_seconds
 	lda #$00
@@ -1846,7 +1846,7 @@ RunnerEndOfCourse:  ; (not seen executing; reached by static analysis)
 	lda #$13
 	sta sound_request
 	jmp RunnerPlayFrame
-@LBD6F:  ; (not seen executing; reached by static analysis)
+@LBD6F:
 	lda #$03
 	sta player_facing
 	lda #$01
@@ -1862,12 +1862,12 @@ RunnerEndOfCourse:  ; (not seen executing; reached by static analysis)
 	sbc #$01
 	sta walker_x
 	jmp @LBD9D
-@LBD94:  ; (not seen executing; reached by static analysis)
+@LBD94:
 	lda walker_x
 	clc
 	adc #$01
 	sta walker_x
-@LBD9D:  ; (not seen executing; reached by static analysis)
+@LBD9D:
 	lda #$00
 	sta loop_index
 	ldy loop_index

@@ -49,7 +49,7 @@ ShapesFrameUpdate:
 	jsr DrawHeldShape
 	rts
 ; draw the shapes into the 5 windows
-DrawWindowShapes:  ; (not seen executing; found by linear sweep)
+DrawWindowShapes:
 	lda #$00
 	sta window_index
 	lda #$04
@@ -60,7 +60,7 @@ DrawWindowShapes:  ; (not seen executing; found by linear sweep)
 	sta rect_w
 	lda #$02
 	sta rect_h
-@LA076:  ; (not seen executing; found by linear sweep)
+@LA076:
 	ldy window_index
 	lda window_shapes,y
 	tay
@@ -243,9 +243,9 @@ ShapesTakeNext:
 @LA205:
 	rts
 ; WindowShapesInit -> $6000-$6004
-InitWindowShapes:  ; (not seen executing; found by linear sweep)
+InitWindowShapes:
 	ldy #$00
-@LA208:  ; (not seen executing; found by linear sweep)
+@LA208:
 	lda WindowShapesInit,y
 	sta window_shapes,y
 	clc
@@ -2417,7 +2417,7 @@ BellsRoundResult:
 	lda #$00
 	sta round_point
 	jmp @LB534
-@LB4BE:  ; (not seen executing; reached by static analysis)
+@LB4BE:
 	lda #$01
 	sta stage_won
 	lda #$13

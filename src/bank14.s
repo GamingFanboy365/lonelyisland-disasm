@@ -48,10 +48,8 @@ ScreenTablePage2Hi:
 	.byte $00
 ; header 2: house/shapes scene, nametables 4+5, CHR bank 2
 ScreenHdrHouse:
-; unaccessed: $C422-$C42D (12 bytes)
 	.byte $01,$02,$1B,$0F,$08,$0A,$00,$00,$04,$00,$2E,$C4
 BgPalHouse:
-; unaccessed: $C42E-$C4AD (128 bytes)
 	.byte $0E,$00,$31,$00,$3B,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00
 	.byte $21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00,$21,$00
 	.byte $07,$00,$16,$00,$38,$00,$27,$00,$21,$00,$21,$00,$21,$00,$21,$00
@@ -355,15 +353,15 @@ RunnerExit:
 	sta sound_request
 	rts
 ; location 0 (top-centre house): shape-window game
-RunShapesGame:  ; (not seen executing; reached by static analysis)
+RunShapesGame:
 	jsr ClearOam
 	jsr EndFrame
 	jsr ScreenOff
-	jsr $BCF6
-	jsr $BD05
+	jsr SaveMapState
+	jsr SaveMapGrid
 	lda game_rng
 	pha
-	jsr $BCA3
+	jsr ClearGameVars
 	pla
 	and #$0F
 	sta shape_perm
@@ -373,15 +371,15 @@ RunShapesGame:  ; (not seen executing; reached by static analysis)
 	sta rect_w
 	lda #$02
 	sta rect_h
-	jsr $A206
+	jsr InitWindowShapes
 	lda #$00
 	sta screen_scroll_y
 	sta screen_scroll_x
 	lda #$02
 	jsr LoadScreen
-	jsr $A05D
+	jsr DrawWindowShapes
 	jsr EndFrame
-	jsr $BB23
+	jsr DrawHudBar
 	lda #$05
 	sta snap_x_frac
 	lda #$00
@@ -991,7 +989,7 @@ DrawPlayerSprite:
 	tay
 	lda PlayerAnimTable,y
 	sta count
-	lda PlayerAnimTableHi,y
+	lda DDA11,y
 	sta count_hi
 	ldy player_anim_frame
 	lda (count),y
@@ -1022,7 +1020,7 @@ DrawFollowerSprite:
 	tay
 	lda FollowerAnimTable,y
 	sta ptr2
-	lda FollowerAnimTableHi,y
+	lda DDA29,y
 	sta ptr2_hi
 	ldy follower_anim_frame
 	lda (ptr2),y
@@ -1264,11 +1262,11 @@ CheckTargetCell:
 	jsr JumpTableDispatch
 	.word CellEmpty
 	.word CellPath
-	.word CellUnused2
-	.word CellUnused3
-	.word CellUnused4
-	.word CellUnused5
-	.word CellUnused6
+	.word LD054
+	.word LD057
+	.word LD05A
+	.word LD05D
+	.word LD060
 	.word CellPathAlt
 	.word CellBlocked
 	.word CellStrawberry
@@ -1301,20 +1299,15 @@ CellPath:
 	lda #$01
 	sta walker_moving,y
 	jmp CellHandlerReturn
-; code 2 handler: jmp back, does nothing (code unused)
-CellUnused2:  ; (not seen executing; reached by static analysis)
+LD054:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-; code 3 handler: does nothing (unused)
-CellUnused3:  ; (not seen executing; reached by static analysis)
+LD057:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-; code 4 handler: does nothing (unused)
-CellUnused4:  ; (not seen executing; reached by static analysis)
+LD05A:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-; code 5 handler: does nothing (unused)
-CellUnused5:  ; (not seen executing; reached by static analysis)
+LD05D:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
-; code 6 handler: does nothing (unused)
-CellUnused6:  ; (not seen executing; reached by static analysis)
+LD060:  ; (not seen executing; reached by static analysis)
 	jmp CellHandlerReturn
 ; code 7: walkable (maze square in front of the cage)
 CellPathAlt:  ; (not seen executing; reached by static analysis)
@@ -1347,7 +1340,7 @@ CellStrawberry:
 	sta player_cell
 	jmp CellHandlerReturn
 ; code $0A: enter location 0
-CellShapesHouse:  ; (not seen executing; reached by static analysis)
+CellShapesHouse:
 	ldy loop_index
 	lda #$01
 	sta walker_moving,y
@@ -1516,7 +1509,7 @@ LoadMapGrid:
 	tay
 	lda MapGridTable,y
 	sta ptr2
-	lda MapGridTableHi,y
+	lda DDBEB,y
 	sta ptr2_hi
 	lda #$00
 	tax
@@ -1936,8 +1929,7 @@ TimerDigitCols:
 ; 4 pointers (by facing) to metasprite frame lists of the player
 PlayerAnimTable:
 	.byte $18
-; PlayerAnimTable+1 (the code reads the pointer high bytes through this label)
-PlayerAnimTableHi:
+DDA11:
 	.byte $DA,$1C,$DA,$20,$DA,$24,$DA
 ; player walk metasprites, facing 0 (up): $19-$1C
 PlayerFramesUp:
@@ -1954,8 +1946,7 @@ PlayerFramesRight:
 ; 4 pointers to metasprite frame lists of the follower
 FollowerAnimTable:
 	.byte $35
-; FollowerAnimTable+1
-FollowerAnimTableHi:
+DDA29:
 	.byte $DA,$39,$DA,$3D,$DA,$41,$DA
 ; 5 metasprite ids ($07-$0B) of the dizzy animation (shape game stun)
 ShapesStunFrames:
@@ -1978,10 +1969,9 @@ MonkeyAnimTable:
 ; MonkeyAnimTable+1
 MonkeyAnimTableHi:
 	.byte $DA,$4D,$DA
-; 4 metasprite ids $37-$3A
-MonkeyFramesLeft:
+DDA49:
 	.byte $37,$38,$39,$3A
-; 4 metasprite ids $3B-$3E
+; 4 metasprite ids $3B-$3E (the left-moving list at $1DA49 precedes it)
 MonkeyFramesRight:
 	.byte $3B,$3C,$3D,$3E
 ; 3 pointers to (right,left) x limits of the maze monkeys
@@ -1995,15 +1985,12 @@ MonkeyPatrolLimits:
 	.byte $E8,$C8,$3B,$18,$B8,$78
 ; shape id shown in each of the 5 windows (3,4,0,2,1)
 WindowShapesInit:
-; unaccessed: $DA5D-$DA61 (5 bytes)
 	.byte $03,$04,$00,$02,$01
 ; per shape id: source offset (lo, page $04 = hidden nametable) of its window picture
 ShapeTileSrc:
-; unaccessed: $DA62-$DA66 (5 bytes)
 	.byte $00,$03,$06,$09,$0C
 ; per window: nametable offset (lo, row $01xx) of the window
 WindowTileDst:
-; unaccessed: $DA67-$DA6B (5 bytes)
 	.byte $44,$49,$4E,$53,$58
 ; 3 metasprite ids: penguin cheering
 JankenPlayerWinFrames:
@@ -2066,16 +2053,16 @@ ShapeSpriteTableHi:
 ; unaccessed: $DAEF-$DAF7 (9 bytes)
 	.byte $DB,$13,$DB,$18,$DB,$1D,$DB,$22,$DB
 	.byte $27,$DB
-; unaccessed: $DAFA-$DB27 (46 bytes)
+; unaccessed: $DAFA-$DB26 (45 bytes)
 	.byte $2C,$DB,$31,$DB,$36,$DB,$3B,$DB,$40,$DB,$45,$DB,$4A,$DB,$4F,$DB
 	.byte $54,$DB,$59,$DB,$48,$49,$4A,$4B,$4C,$48,$4A,$49,$4B,$4C,$48,$4B
-	.byte $4A,$49,$4C,$48,$4C,$4A,$4B,$49,$49,$48,$4A,$4B,$4C,$49
-	.byte $4A,$48
-; unaccessed: $DB2A-$DB5D (52 bytes)
-	.byte $4B,$4C,$49,$4B,$4A,$48,$4C,$49,$4C,$4A,$4B,$48,$4A,$49,$48,$4B
-	.byte $4C,$4A,$48,$49,$4B,$4C,$4A,$48,$4B,$49,$4C,$4A,$49,$4C,$4B,$48
-	.byte $4B,$4A,$48,$4C,$49,$4B,$49,$4C,$48,$4A,$4C,$4A,$48,$4B,$49,$4C
-	.byte $49,$4A,$4B,$48
+	.byte $4A,$49,$4C,$48,$4C,$4A,$4B,$49,$49,$48,$4A,$4B,$4C
+	.byte $49,$4A,$48,$4B,$4C
+; unaccessed: $DB2C-$DB5D (50 bytes)
+	.byte $49,$4B,$4A,$48,$4C,$49,$4C,$4A,$4B,$48,$4A,$49,$48,$4B,$4C,$4A
+	.byte $48,$49,$4B,$4C,$4A,$48,$4B,$49,$4C,$4A,$49,$4C,$4B,$48,$4B,$4A
+	.byte $48,$4C,$49,$4B,$49,$4C,$48,$4A,$4C,$4A,$48,$4B,$49,$4C,$49,$4A
+	.byte $4B,$48
 ; 16 pointers to 5-byte shape orders; one is chosen at entry
 ShapePermTable:
 ; unaccessed: $DB5E-$DB5E (1 bytes)
@@ -2085,16 +2072,16 @@ ShapePermTableHi:
 ; unaccessed: $DB5F-$DB67 (9 bytes)
 	.byte $DB,$83,$DB,$88,$DB,$8D,$DB,$92,$DB
 	.byte $97,$DB
-; unaccessed: $DB6A-$DB97 (46 bytes)
+; unaccessed: $DB6A-$DB96 (45 bytes)
 	.byte $9C,$DB,$A1,$DB,$A6,$DB,$AB,$DB,$B0,$DB,$B5,$DB,$BA,$DB,$BF,$DB
 	.byte $C4,$DB,$C9,$DB,$00,$01,$02,$03,$04,$00,$02,$01,$03,$04,$00,$03
-	.byte $02,$01,$04,$00,$04,$02,$03,$01,$01,$00,$02,$03,$04,$01
-	.byte $02,$00
-; unaccessed: $DB9A-$DBCD (52 bytes)
-	.byte $03,$04,$01,$03,$02,$00,$04,$01,$04,$02,$03,$00,$02,$01,$00,$03
-	.byte $04,$02,$00,$01,$03,$04,$02,$00,$03,$01,$04,$02,$01,$04,$03,$00
-	.byte $03,$02,$00,$04,$01,$03,$01,$04,$00,$02,$04,$02,$00,$03,$01,$04
-	.byte $01,$02,$03,$00
+	.byte $02,$01,$04,$00,$04,$02,$03,$01,$01,$00,$02,$03,$04
+	.byte $01,$02,$00,$03,$04
+; unaccessed: $DB9C-$DBCD (50 bytes)
+	.byte $01,$03,$02,$00,$04,$01,$04,$02,$03,$00,$02,$01,$00,$03,$04,$02
+	.byte $00,$01,$03,$04,$02,$00,$03,$01,$04,$02,$01,$04,$03,$00,$03,$02
+	.byte $00,$04,$01,$03,$01,$04,$00,$02,$04,$02,$00,$03,$01,$04,$01,$02
+	.byte $03,$00
 ; 4 metasprite ids $3F-$42: runner monkey while airborne
 MonkeyJumpFrames:
 	.byte $3F,$40,$41,$42
@@ -2119,8 +2106,7 @@ BridgeCells:
 ; 2 pointers (map_index): island grid and an identical copy
 MapGridTable:
 	.byte $EE
-; MapGridTable+1
-MapGridTableHi:
+DDBEB:
 	.byte $DB
 ; unaccessed: $DBEC-$DBED (2 bytes)
 	.byte $CE,$DC

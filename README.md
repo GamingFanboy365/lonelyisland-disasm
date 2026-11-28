@@ -67,10 +67,10 @@ Technical facts at a glance:
 <!-- status:begin -->
 | Area | Done |
 |---|---:|
-| Disassembly | 87.5% |
+| Disassembly | 88.2% |
 | Documentation | 100.0% |
 | NES conversion | 21.1% |
-| **Overall** | **69.5%** |
+| **Overall** | **69.7%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -119,6 +119,7 @@ python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
 | [`docs/game/engine.md`](docs/game/engine.md) | The engine in the fixed banks: start-up, frame loop and NMI handshake, VRAM queue, palette and OAM upload, controllers, metasprites, background loaders, banking conventions |
 | [`docs/RAM.md`](docs/RAM.md) | RAM map: zero page, `$0100-$07FF`, work RAM |
 | [`docs/game/gameflow.md`](docs/game/gameflow.md) | Game flow, the island map grid and movement, every minigame's rules and code, the ending, input scripts |
+| [`docs/game/runner.md`](docs/game/runner.md) | The runner minigame in detail: physics constants, collision classes, slopes, monkeys, bananas |
 | [`docs/game/graphics_data.md`](docs/game/graphics_data.md) | Palettes, screens, the scrolling map, metasprites, CHR banks, a ROM graphics map |
 | [`docs/game/sound.md`](docs/game/sound.md) | The sound driver: request API, music and effect data formats, song and effect tables |
 | [`docs/NES_CONVERSION.md`](docs/NES_CONVERSION.md) | The plan for the standard-NES port: target mapper, stages and IPS patches, work items |

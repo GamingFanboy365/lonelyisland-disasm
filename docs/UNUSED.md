@@ -108,7 +108,24 @@ branches inside routines that do run.
 * A stray `LDA $5000` and several unreachable `RTS` bytes follow `JMP`s at the ends of
   routines (`$C5F1`, `$C6F7-$C6FB`, `$FC35`, `$FCC2`).
 
-## 6. Method and limits
+## 6. Bugs found in the code
+
+Not unused content, but found while reading it (details in [`game/runner.md`](game/runner.md)):
+
+* **Stack leak** — minigames are entered with `JSR` but end with `JMP RunIslandMap`, so
+  every visit leaves 4 bytes on the stack.  After the ending, `IslandMapExit`'s `RTS`
+  therefore returns into a minigame launcher (`$CB84`) instead of `GameLoop`; the game
+  still restarts, one extra frame later per visit.  *Inference, not tested:* since
+  losing can be repeated indefinitely, about 50-60 visits without a reset would grow the
+  stack down into the row/column buffers the engine keeps at `$0100-$013F`.
+* **Runner ground probe** — the "three tries" probe tests the same point three times.
+* **Runner bananas** — `RunnerCollectBananas` loops 5 times over 4 banana slots.
+* **Runner slopes** — the slope handlers test the player's airborne flag even when
+  processing a monkey.
+* **Two sounds in one frame** — falling into the water requests sound `$16` and then
+  `$13` in the same frame, so only `$13` plays.
+
+## 7. Method and limits
 
 The code/data log in `cdl/` records what ran and what was read during emulator
 play-throughs: long random-input runs, runs started from savestates inside every

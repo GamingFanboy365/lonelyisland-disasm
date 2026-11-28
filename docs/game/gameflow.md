@@ -240,16 +240,37 @@ end of the game was also reported by a player.
 
 ## 4. The minigames
 
-All bank-11 minigames share a HUD on the bottom rows: an animated hourglass
-(`AnimateHourglass`), the time left (`time_left` `$0631`, two digits, `UpdateCountdown`
-`$BA54`) and a strawberry counter (`strawberries` `$0632`, `DrawStrawberryCount`
-`$B9B3`).  `UpdateCountdown` subtracts one second every 60 ticks of `$06D3`
-(incremented by `TickCounters` once per frame) and sets `stage_lost` when it reaches 0.
-The "strawberries" are only the score of the current game; they are cleared on exit.
+All bank-11 minigames except janken share a HUD near the bottom of the screen (`DrawHudBar` `$BB23`
+fills tile rows 28-29 with 16 copies of the 2×2 block at source offset `$0340`; the
+digits sit on row 26):
+an animated hourglass (`AnimateHourglass` `$BE7C`: frame `hourglass_frame` from
+`HourglassTiles` `$D9FB`, advanced when the frame loops' counter `hourglass_ticks`
+reaches 9), the time left (`time_left` `$0631`, two digits, `UpdateCountdown` `$BA54`)
+and a strawberry counter (`strawberries` `$0632`, `DrawStrawberryCount` `$B9B3`).
+`UpdateCountdown` subtracts one second whenever the low byte of `second_ticks` (`$06D3`,
+incremented by `TickCounters` once per frame) reaches 60 and sets `stage_lost` (sound
+`$16`) when it reaches 0.  Both counters are redrawn only when their redraw flag
+(`time_redraw`, `strawberries_redraw`) is set; the digits are split into `hud_digits`
+(ones, tens) by repeated subtraction and drawn as single tiles (`DigitMetatiles`) at the
+nametable columns in `TimerDigitCols` / `StrawberryDigitCols`.  The "strawberries" are
+only the score of the current game; they are cleared on exit.
 
 The minigames use `game_rng` (`$0600/$0601`) as their random source: it is just a
 16-bit counter incremented every frame (and by some button presses), so with a fixed
-input script every game plays out identically.
+input script every game plays out identically.  Every `RunXxxGame` routine keeps it
+across `ClearGameVars`.
+
+**Background tiles.**  The minigames change the background through `DrawTileRect`
+(`$BB80`) and `QueueTileRect` (`$BC1F`), which take their arguments in RAM:
+`rect_src` (`$06DD/$06DE`, an offset into the current screen's nametable *source data*:
+`$00xx-$03xx` = the visible nametable, `$04xx-$07xx` = a second, never displayed
+nametable that holds spare pictures), `nt_cursor` (`$06E1/$06E2`, destination
+nametable offset), `rect_w`/`rect_h` (`$06DF/$06E0`, block size in tiles) and, for
+`DrawTileRect`, `rect_cols`/`rect_rows` (`$0672/$0673`, a grid of blocks; block rows are
+`$40` bytes = two tile rows apart).  Copying an area onto itself (`rect_src` =
+`nt_cursor`) restores the screen's original tiles; this is how strawberries, bells and
+janken hands are erased.  `QueueTileRectAttr` (`$BC41`) also queues the attribute bytes
+(only `DrawClearedLocations` uses it).
 
 ### 4.0 Shape house (location 0)
 
@@ -257,20 +278,31 @@ input script every game plays out identically.
 
 * Screen: a house front with five windows, each showing a shape (D-shape, diamond,
   rectangle, circle, triangle; window contents from `WindowShapesInit` `$DA5D` = shape
-  ids 3,4,0,2,1, copied to `window_shapes` `$6000` by `InitWindowShapes`).  The window
+  ids 3,4,0,2,1, copied to `window_shapes` `$6000` by `InitWindowShapes` and drawn by
+  `DrawWindowShapes`: picture of shape *s* at hidden-nametable offset
+  `$0400 + ShapeTileSrc[s]`, window *w* at `$0100 + WindowTileDst[w]`).  The window
   contents are fixed: the same in every play.
-* The penguin enters at the left door (x = `$0C`) carrying a shape above its head.  The
-  order of the five shapes comes from one of 16 permutations (`ShapePermTable` `$DB5E`),
-  chosen at entry as `game_rng & $0F`; the first shape handed out is entry 1 of the
-  permutation, then 2, 3, 4, 0.
+* The penguin enters at the left door (x = `$0C`, y = `$CD`) carrying a shape above its
+  head (`shape_x/shape_y` `$0668/$0669`, metasprite from `ShapeSpriteTable`).  The order
+  of the five shapes comes from one of 16 permutations (`ShapePermTable` `$DB5E`), chosen
+  at entry as `shape_perm = game_rng & $0F`; `ShapesTakeNext` advances
+  `shape_order_pos` each time the penguin is back at the door, so the first shape handed
+  out is entry 1 of the permutation, then 2, 3, 4, 0.
 * **Left/Right** (only when nothing else is pressed: the code compares `pad1_held` with
-  `$01`/`$02` exactly) walk to the next window position; positions are x =
-  `$2C,$54,$7C,$A4,$CC`.  **A** jumps (`UpdateJump`).
-* Jumping under the window with the same shape (`CheckShapeDelivery` `$A0FD`): the shape
-  goes into the window, sound `$17`, `strawberries` +1, and the penguin walks back to the
-  door automatically to fetch the next shape.  Wrong window: on landing a stun animation
-  plays (sound `$10`, about 50 frames, `ShapesStunAnim`).
-* **Win**: 5 strawberries (`CheckShapesWin` `$A2EA`).  **Lose**: the 60-second timer.
+  `$01`/`$02` exactly) walk to the next window position (`ShapesReadDpad`,
+  `ShapesStepX`, step size from `ShapesSetStep`: 32 px from the door, then 40 px);
+  positions are x = `$2C,$54,$7C,$A4,$CC`.
+* **A throws the carried shape straight up** (the penguin itself does not move; checked
+  in the emulator).  `UpdateJump` (`$BDC5`) is run on `shape_y`: the shape starts at
+  `jump_power` = 5 px/frame, slows by 1 every 6 frames, falls back the same way and
+  stops at `jump_floor_y` = `$B6`.  While it falls, `CheckShapeDelivery` (`$A0FD`) looks
+  at the window under the penguin (`GetWindowIndex`): from `shape_y` ≥ `$68` a matching
+  shape goes into the window (sound `$17`, `strawberries` +1) and the penguin walks back
+  to the door by itself to fetch the next one; a wrong shape falls back into the
+  penguin's hands and stuns it (`hit_result` = 1, sound `$10`, `ShapesStunAnim`: the five
+  `ShapesStunFrames`, 10 frames each, input frozen).
+* **Win**: 5 strawberries (`CheckShapesWin` `$A2EA`, sound `$16`).  **Lose**: the
+  60-second timer.
 
 ### 4.1 Runner (location 1)
 
@@ -281,17 +313,21 @@ input script every game plays out identically.
   `StartScrollRight` (`$D49E`); no HUD, no timer.
 * **Left/Right** walk, **A** jumps.  The course scrolls by itself, so the penguin must
   keep up.
-* Lose (`stage_lost`): pushed against the left screen edge by the scroll
-  (`RunnerCheckLeftEdge`), falling into the water (y ≥ `$E0`, `RunnerCheckFall`), or
-  touching a monkey (`RunnerCheckMonkeyHit`).  Monkeys appear at fixed camera positions
+* Lose (`stage_lost`): crushed between a wall and the left screen edge
+  (`RunnerCheckLeftEdge`: at x ≤ `$0C` the game is lost only when a wall, collision
+  class 2, is at the penguin's feet; otherwise x is clamped), falling into the water
+  (y ≥ `$E0`, `RunnerCheckFall`; it requests sound `$16` and then `$13` in the same
+  frame, so only `$13` plays), or touching a monkey (`RunnerCheckMonkeyHit`).  Monkeys appear at fixed camera positions
   (`RunnerSpawnMonkey`: camera page 2 and page 7 + `$60`), two behaviours
   (`$06B4` = 1 or 2, handlers `$B6CA`/`$B73E`).
 * Bananas float at fixed camera positions (`RunnerSpawnBananas`, up to 4 at a time);
   touching one removes it with sound `$12`.  They do not count anything *(apparently
   decoration / leftover scoring)*.
-* **Win**: when the camera reaches page `$0B` the scrolling stops, the d-pad is ignored
+* **Win**: when the camera reaches page `$0B` (the scroll engine has stopped at the
+  map's right end, not because of runner code) the d-pad is ignored
   and the penguin walks right by itself to x ≥ `$C8` → `stage_won`, sound `$13`.  The
   course is therefore about 11 screens (~47 s) long.
+* Details, RAM and collision rules: [runner.md](runner.md).
 
 ### 4.2 Janken (location 2)
 
@@ -300,39 +336,78 @@ input script every game plays out identically.
 * Penguin against the pink companion, each with a board above.  The d-pad icon on the
   screen shows the controls: **Up = rock (fist), Down = paper (open hand),
   Left or Right = scissors (V)** (`JankenReadPad` `$A3D4`; the choice is kept in
-  `$067B`, default rock).  Up/Down presses and held Left/Right also advance `game_rng`.
-* A round is resolved every **3 seconds** (`JankenRoundTimer` `$A527`); the hand chosen
-  at that moment counts.  The opponent's hand (`JankenCpuChoice` `$A4E5`) is
-  `((rng_lo rounded up to even) * 4 + rng_hi / 2) & 3`, where values 2 and 3 are both
-  scissors — the opponent shows scissors half of the time.
-* `JankenJudge` (`$A614`): rock beats scissors, paper beats rock, scissors beat paper;
-  equal hands score nothing.  Each point adds a strawberry to the winner's row of five
-  (`JankenDrawScore`).
-* **Win**: player reaches 5 points; **lose**: opponent reaches 5 (`CheckJankenWin`
-  `$A8C2`).  No timer.  (The player-choice value 3 is handled by the judge but no input
-  produces it.)
+  `janken_hand` `$067B`, default rock).  Up/Down *presses* also increment the high byte
+  of `game_rng`, *holding* Left/Right increments the low byte every frame.
+* Round sequence (all from `JankenFrameUpdate` `$A3A4`; there is no HUD and no timer):
+  1. `JankenRoundTimer` (`$A527`): every **3 seconds** the opponent picks its hand
+     (`JankenCpuChoice`), input is frozen, `janken_phase` = 1, and the hand chosen at
+     that moment counts.
+  2. `JankenDrawHands` stamps both hands on the boards (6×6 tiles from the hidden
+     nametable: rock `$0400`, paper `$04C0`, scissors `$0580`); `JankenJudge` (`$A614`)
+     sets `round_point[0/1]` and the animation lengths.  Rock beats scissors, paper beats
+     rock, scissors beat paper; equal hands score nothing.
+  3. `JankenDrawThrowPose` shows both players in a throwing pose; after 32 frames
+     (`JankenRevealTimer`) `janken_phase` = 2 and `JankenAnimResult` plays a cheering
+     (`JankenPlayerWinFrames` / `JankenCpuWinFrames`) or dizzy (`...LoseFrames`)
+     animation for each player.  A draw skips the animation.
+  4. When the animation ends `JankenDrawScore` adds a strawberry to the winner's row of
+     five (`JankenPlayerScoreX` / `JankenCpuScoreX`); one second later
+     `JankenEndRound` adds the point (`janken_player_score` / `janken_cpu_score`),
+     erases the boards and unfreezes input.
+* **The opponent is predictable.**  `JankenCpuChoice` computes
+  `(rng_lo*4 + rng_hi/2) & 3` after rounding an odd `rng_lo` up (which also increments
+  `rng_hi`).  `rng_lo*4` contributes nothing to the two low bits, so the hand is
+  `((rng_hi + (rng_lo & 1)) >> 1) & 3`: it changes only every ~512 frames, or when the
+  player presses Up/Down.  Values 2 and 3 are both scissors (the judge treats 3 like 2
+  and `JankenDrawHands` draws the same picture), so the opponent shows scissors half of
+  the time.
+* **Win**: player reaches 5 points (sound `$13`); **lose**: opponent reaches 5 (sound
+  `$16`) (`CheckJankenWin` `$A8C2`).  (The player-choice value 3 is handled by the
+  judge but no input produces it.)
 
 ### 4.3 Strawberry maze (location 3)
 
 ![maze](../images/maze.png)
 
 * Screen 3: a heart-walled maze.  The grid (`MazeGrid` `$DDB2`) is loaded into
-  `map_grid` and the island-map movement engine is reused (`MazeMovePlayer` calls
-  `ReadMapDpad` and `CheckTargetCell`), so movement is square by square with the held
-  d-pad.  The player starts at square `$B1` (bottom left).
-* Ten squares hold strawberries (code 9, drawn by `DrawMazeStrawberries`).  Walking
-  toward one collects it from the neighbouring square (`CellStrawberry`: sound `$12`,
-  `strawberries` +1, the square becomes path, `PickStrawberryCell` erases the tile).
+  `map_grid` by `LoadMazeGrid` and the island-map movement engine is reused
+  (`MazeMovePlayer` calls `ReadMapDpad` and `CheckTargetCell`; `StepWalker` /
+  `EndStep` do the stepping), so movement is square by square with the held d-pad, about
+  13 frames per square.  The player starts at square `$B1` (bottom left).  Only the
+  penguin is drawn as a sprite (`DrawPlayerSprite`); the companion in the cage is part of
+  the background.
+* Ten squares hold strawberries (code 9, drawn by `DrawMazeStrawberries`, which walks
+  the grid and stamps the 2×2 strawberry from source offset `$0398` on every code-9
+  square).  Walking toward one collects it from the neighbouring square
+  (`CellStrawberry`: sound `$12`, `strawberries` +1; `PickStrawberryCell` moves
+  `player_cell`/`nt_cursor` onto the strawberry for a moment, the square is set to 1 and
+  the 2×2 tiles are restored from the screen's own data, then the player's cell is put
+  back).  The player does not step; still holding the direction then walks onto the
+  emptied square.
 * The pink companion sits in a cage in the middle (code 8, square `$58`).  With **10
-  strawberries**, standing on the square in front of it (`$67`, x = `$78`, y = `$70`)
-  wins (`CheckMazeExit` `$BD35`, sound `$16`) *(guess: this frees the companion)*.
-* Three monkeys walk back and forth on fixed rows (`MazeMoveMonkeys`; start x
-  `$C8,$18,$78`, y `$60,$80,$C0`, limits in `MonkeyPatrolTable`), one pixel every 5
-  frames.  They do not chase.  Touching one loses (`MazeCheckMonkeyHit`, sound `$16`).
+  strawberries**, standing on the square in front of it (`$67`, code 7, x = `$78`,
+  y = `$70`) wins (`CheckMazeExit` `$BD35`, sound `$16`, the penguin turns to face down)
+  *(guess: this frees the companion)*.
+* Three monkeys walk back and forth on fixed rows (`MazeMoveMonkeys` / `MoveMonkey`;
+  `monkey_x` start `$C8,$18,$78`, `monkey_y` `$60,$80,$C0`, x limits in
+  `MonkeyPatrolLimits`: `$C8-$E8`, `$18-$3B`, `$78-$B8`), one pixel every
+  `step_period` (5) frames, animated by `DrawMonkeys` (`MonkeyFramesLeft/Right`).
+  They do not chase.  Touching one loses (`MazeCheckMonkeyHit`: player box x±8,
+  y-16..y against monkey box x±6, y-8..y; sound `$16`).
+* **The monkeys guard the three ways into the inner part of the maze** (the area with
+  the cage, the goal square and four of the strawberries): row 5 columns 12-14, row 7
+  columns 1-3 and row 11 columns 7-11.  Each monkey patrols its whole corridor, and the
+  corridors in rows 5 and 7 end exactly at the squares where they meet the vertical
+  paths, so they cannot be walked end to end without meeting the monkey (their end
+  squares can only be *crossed* vertically while the monkey is at the other end).  The
+  usable entrance is the bottom corridor: it is left upward at column 9, in its middle,
+  so it can be entered from column 12 while its monkey is near its left end (x ≤ `$80`),
+  or from column 6 while it is near its right end.  (Found while recording the win
+  script in §6, which waits about 9 s at square `$BD` for this.)
 * **Lose** also when the 60-second timer runs out.
 
 ```
-maze grid (9 = strawberry, 8 = cage, 7 = goal square)
+maze grid (9 = strawberry, 8 = cage, 7 = goal square); rows 0-13, columns 0-15
    . . . . . . . . . . . . . . . .
    . 1 1 1 1 9 1 1 1 1 1 1 1 1 9 .
    . 1 . . . . . . . . . . . . 1 .
@@ -351,15 +426,40 @@ maze grid (9 = strawberry, 8 = cage, 7 = goal square)
 
 ![bells](../images/bells.png) ![bells, choosing](../images/bells_select.png)
 
-* Screen 4: eight bells in two rows of four on a starry sky (`BellX`/`BellY` tables).
-* Each round (`BellsHideFriend` `$A96F`): a penguin flies in and hides under a random
-  bell (`$069D`); then pairs of bells chosen with `RandomMod8` swap places several times.
-* Then a cursor appears on bell 0: **d-pad presses** move it (Left/Right ±1, Up/Down
-  ±4, `BellsMoveCursor`), **A** lifts the bell under it (`BellsCheckPick`).
-  Right bell: sound `$17`, round won.  Wrong bell: sound `$10`; up to three tries per
-  round, after the third miss the right bell is shown and the round counts as failed.
-* **Win**: 3 rounds won (`strawberries` shows the count; `BellsRoundResult`).
-  **Lose**: 3 failed rounds, or the 60-second timer.
+* Screen 4: eight bells in two rows of four on a starry sky (`BellX`/`BellY`; their 4×4
+  tile blocks at `BellTileLo/Hi`).  The bells are background tiles; the hidden
+  nametable holds an "open bell" picture (offset `$0400`, `DrawBellOpen`) and empty sky
+  (`$0408`, `EraseSwapBells`); `RestoreBellTiles` puts a closed bell back.
+* A round (driven by `BellsFrameUpdate` `$B5E7`, all state in `$0687-$06B6`, see §8):
+  1. **Hide.**  `BellsHideFriend` (`$A96F`) picks two different random bells with
+     `RandomMod8` (the frame counter divided by 8, remainder).  At the start of a round
+     the first one becomes `hiding_bell` and a penguin flies in from the left edge
+     (x = 8) along that bell's row to `BellsPenguinStopX` (`BellsPenguinFlyIn`); the bell
+     opens, and after one second the penguin hops into it (`BellsPenguinEnterBell`,
+     `BellsPenguinJump` using `UpdateJump`) and disappears (`BellsCheckPenguinHidden`).
+  2. **Swap** (5 times).  `BellsStartSwap` classifies the pair by relative position
+     (`swap_type` 1-8: same column, same row, or one of the four diagonals), removes both
+     bells from the background and moves them as sprites (metasprite `$52`) along a
+     three-leg path (`BellsSwapType1`-`8`, `BellsMoveSwapSprites`; the two bells are
+     driven as walkers 0 and 1 with `StepWalker`, speed `walk_speed` = 5, and `EndStep`
+     advances `swap_leg` and counts `swap_count`).  At the end `BellsFinishSwap`
+     restores both bells and `BellsTrackHidden` moves `hiding_bell` to the other bell if
+     it was one of the pair.  `BellsSwapUpdate` then asks for a new pair until 5 swaps
+     are done.
+  3. **Choose.**  `bells_choosing` = 1: a cursor appears on bell 0 (`BellsCursorPos`,
+     `BellsDrawCursor`, metasprite `$11` at `BellCursorX/Y`).  **D-pad presses** move it
+     (Left/Right ±1, Up/Down ±4, no wrap-around, `BellsMoveCursor`), **A** picks the bell
+     under it (`BellsCheckPick`).  Right bell: sound `$17`, the bell opens and the
+     penguin jumps out (`BellsPenguinPopOut`).  Wrong bell: sound `$10`, the bell opens
+     with an effect above it (`BellsMissFxFrames`) and closes again; up to three tries
+     (`bell_misses`).  Each pick plays a 160-frame animation on the cursor
+     (`BellsPickAnim`, `BellsPickRightFrames` / `BellsPickWrongFrames`); after the third
+     miss the right bell is opened, the penguin jumps out, and two seconds later the
+     round counts as failed.
+* `BellsRoundResult` (`$B48B`): a found penguin adds to `bell_rounds_won` (shown as
+  `strawberries`); **3 wins** win the game (sound `$13`).  **3 failed rounds**
+  (`bell_rounds_failed`, sound `$16`) or the 60-second timer lose.  `BellsResetRound`
+  clears the round state before the next round.
 
 ---
 

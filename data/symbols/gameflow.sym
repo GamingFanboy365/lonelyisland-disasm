@@ -34,11 +34,6 @@ rom $1CFE1 CheckTargetCell      ; look up the target cell's code and run its han
 rom $1D033 FetchTargetCell      ; map_grid[target] -> per-walker cell code
 rom $1D046 CellEmpty            ; code 0 handler (unreachable: code 0 is filtered before the dispatch)
 rom $1D049 CellPath             ; code 1: walkable, start the step
-rom $1D054 CellUnused2          ; code 2 handler: jmp back, does nothing (code unused)
-rom $1D057 CellUnused3          ; code 3 handler: does nothing (unused)
-rom $1D05A CellUnused4          ; code 4 handler: does nothing (unused)
-rom $1D05D CellUnused5          ; code 5 handler: does nothing (unused)
-rom $1D060 CellUnused6          ; code 6 handler: does nothing (unused)
 rom $1D063 CellPathAlt          ; code 7: walkable (maze square in front of the cage)
 rom $1D06B CellBlocked          ; code 8: blocked (maze cage)
 rom $1D073 CellStrawberry       ; code 9: collect strawberry in the adjacent cell (maze), no step
@@ -60,13 +55,10 @@ rom $1D416 StepRight            ; direction 4
 rom $1D9FB HourglassTiles       ; 7 tile ids (source offsets $03xx) of the HUD hourglass frames
 rom $1DA0C StrawberryDigitCols  ; nametable offsets (lo, row $03xx) of the strawberry counter digits: ones, tens
 rom $1DA0E TimerDigitCols       ; nametable offsets (lo) of the timer digits: ones, tens
-rom $1DA11 PlayerAnimTableHi    ; PlayerAnimTable+1 (the code reads the pointer high bytes through this label)
-rom $1DA29 FollowerAnimTableHi  ; FollowerAnimTable+1
 rom $1DA30 ShapesStunFrames     ; 5 metasprite ids ($07-$0B) of the dizzy animation (shape game stun)
 rom $1DA45 MonkeyAnimTable      ; 2 pointers: maze monkey frames moving left, moving right
 rom $1DA46 MonkeyAnimTableHi    ; MonkeyAnimTable+1
-rom $1DA49 MonkeyFramesLeft     ; 4 metasprite ids $37-$3A
-rom $1DA4D MonkeyFramesRight    ; 4 metasprite ids $3B-$3E
+rom $1DA4D MonkeyFramesRight    ; 4 metasprite ids $3B-$3E (the left-moving list at $1DA49 precedes it)
 rom $1DA52 MonkeyPatrolTableHi  ; MonkeyPatrolTable+1
 rom $1DA57 MonkeyPatrolLimits   ; 3 x (right, left) x limits: $E8/$C8, $3B/$18, $B8/$78
 rom $1DA62 ShapeTileSrc         ; per shape id: source offset (lo, page $04 = hidden nametable) of its window picture
@@ -103,7 +95,6 @@ rom $1DBE1 BridgeTilesLo        ; nametable offsets (lo) of the 3 pond squares r
 rom $1DBE4 BridgeTilesHi        ; nametable offsets (hi)
 rom $1DBE7 BridgeCells          ; grid cells opened at the end: $8D,$7D,$6D
 rom $1DBEA MapGridTable         ; 2 pointers (map_index): island grid and an identical copy
-rom $1DBEB MapGridTableHi       ; MapGridTable+1
 rom $1DBEE MapGridIsland        ; 16x14 island grid (cell codes 0/1/$0A-$0F)
 rom $1DCCE MapGridIslandCopy    ; identical copy, selected by map_index=1 (never)
 rom $1DDAE MazeGridTable        ; 2 pointers (map_index): maze grid and an identical copy
@@ -209,7 +200,7 @@ rom $17F63 WalkToVolcano        ; walk up to the volcano, then start the VICTORY
 # ---- bank 6: runner minigame ----
 rom $0DD22 RunnerFrameUpdate    ; runner per-frame logic
 rom $0D315 RunnerReadDpad       ; Left/Right walk
-rom $0D566 RunnerCheckLeftEdge  ; pushed off the left edge by the scroll -> lose
+rom $0D566 RunnerCheckLeftEdge  ; at the left edge (x <= $0C): lose if a wall (collision class 2) is at the feet, else clamp x (see runner.md)
 rom $0D5D0 RunnerCheckFall      ; fell into the water (y >= $E0) -> lose
 rom $0D600 RunnerSpawnMonkey    ; monkeys appear at fixed scroll positions
 rom $0D803 RunnerSpawnBananas   ; bananas appear at fixed scroll positions
