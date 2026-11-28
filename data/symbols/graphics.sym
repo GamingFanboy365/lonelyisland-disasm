@@ -1,0 +1,49 @@
+# Graphics data formats and loaders.  See docs/game/graphics_data.md.
+# rom addresses are ROM offsets (bank * $2000 + offset in bank).
+
+# --- static screens (nametable + 4bpp BG bank + BG palette) -------------------
+rom $1C30A ScreenHdrIsland         ; header 0: island map, nametables 0+1, CHR bank 0
+rom $1C316 BgPalIsland             ; 128-byte BG palette (64 x [colour, $00])
+rom $1C396 ScreenHdrHands          ; header 1: rock-paper-scissors scene, nametables 2+3, CHR bank 1
+rom $1C3A2 BgPalHands
+rom $1C422 ScreenHdrHouse          ; header 2: house/shapes scene, nametables 4+5, CHR bank 2
+rom $1C42E BgPalHouse
+rom $1C4AE ScreenHdrMaze           ; header 3: heart maze, nametable 6, CHR bank 3
+rom $1C4BA BgPalMaze
+rom $1C53A ScreenHdrSpace          ; header 4: star field with bells, nametables 7+8, CHR bank 4
+rom $1C546 BgPalSpace
+rom $0A000 RomNametables           ; 9 x 1 KiB raw nametables (+attributes): $0A000-$0C3FF (banks 5-6)
+
+# --- scrolling (metatile) map: the side-scroller minigame --------------------
+rom $1EF57 GetMetatilePtr          ; $04/$05 -> 5-byte metatile record, Y = quadrant (0 TL,1 TR,2 BL,3 BR)
+rom $1F5A0 SetMetatileAttribute    ; metatile byte 4 (palette) -> attribute_shadow
+rom $1C5C8 ScrollMapRecord0        ; 4 bytes: data bank (9), $2010 bits, header pointer ($8001)
+rom $12001 ScrollLevelHeader       ; 22-byte level header (bank 9)
+rom $12017 ScrollLevelScreens      ; 12 pointers -> 256-byte screens of metatile indices
+rom $1202F ScrollLevelMap          ; 12 screens x 16x15 metatiles (+16 padding bytes)
+rom $12C2F ScrollMetatiles         ; 224 x 5 bytes: TL TR BL BR tile, palette
+rom $1308F ScrollBgPalette         ; 128-byte BG palette
+rom $1310F ScrollScreenFlags       ; 12 bytes, one per screen (all $0F; purpose not certain)
+rom $1311B ScrollCollisionScreens  ; 12 pointers -> 256-byte screens of collision-block indices (guess: collision)
+rom $13133 ScrollCollisionMap
+rom $13D33 ScrollCollisionBlocks   ; 28 x 4 bytes, copied per 8x8 tile to WRAM $7C00 (guess: collision)
+
+# --- VRAM update buffers and palette upload ----------------------------------
+
+# --- sprites ---------------------------------------------------------------------
+rom $1F85A SetSpriteChrFromHeader  ; (dead object system) metasprite header bytes 0-1 -> SetSpriteChrBanks
+rom $1F8C4 LoadMetaspritePalettes  ; (dead object system) header bytes 2-9 -> sprite palettes
+rom $1D4AB DrawVictorySprite       ; metasprite $62 "VICTORY" at (128,128) when $06BF set
+rom $0E001 MetaspriteTable         ; 99 words (bank 7, read at $8001; >= $80 would use $8101)
+rom $0E0C7 MetaspriteDefs          ; 20-byte header + 4 bytes per hardware sprite
+rom $0F06B SpritePalette           ; 64 bytes: the only sprite palette set in the game
+rom $1C000 SpriteChrFixedBank      ; 22 4bpp sprite chars (tiles $40-$55 of sprite slot 5), incl. "VICTORY"
+
+ram $0072 scrollmap_screens   ; pointer: screen pointer table
+ram $0074 scrollmap_metatiles ; pointer: 5-byte metatiles
+ram $0076 scrollmap_pal_ptr   ; pointer: BG palette
+ram $0078 scrollmap_coll_screens ; pointer: collision screen pointer table
+ram $007A scrollmap_screen_flags ; pointer: one byte per screen
+ram $007C scrollmap_coll_blocks  ; pointer: 4-byte collision blocks
+ram $0083 scrollmap_chr_bg0   ; (+ ($48+2)*16) -> chr_bank_bg0
+ram $0084 scrollmap_chr_bg1

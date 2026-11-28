@@ -1740,10 +1740,10 @@ LEB7B:
 	sta $91
 	iny
 	lda ($00),y
-	sta $83
+	sta scrollmap_chr_bg0
 	iny
 	lda ($00),y
-	sta $84
+	sta scrollmap_chr_bg1
 	iny
 	lda ($00),y
 	sta $85
@@ -1752,37 +1752,37 @@ LEB7B:
 	sta $86
 	iny
 	lda ($00),y
-	sta $72
+	sta scrollmap_screens
 	iny
 	lda ($00),y
 	sta $73
 	iny
 	lda ($00),y
-	sta $74
+	sta scrollmap_metatiles
 	iny
 	lda ($00),y
 	sta $75
 	iny
 	lda ($00),y
-	sta $76
+	sta scrollmap_pal_ptr
 	iny
 	lda ($00),y
 	sta $77
 	iny
 	lda ($00),y
-	sta $7A
+	sta scrollmap_screen_flags
 	iny
 	lda ($00),y
 	sta $7B
 	iny
 	lda ($00),y
-	sta $78
+	sta scrollmap_coll_screens
 	iny
 	lda ($00),y
 	sta $79
 	iny
 	lda ($00),y
-	sta $7C
+	sta scrollmap_coll_blocks
 	iny
 	lda ($00),y
 	sta $7D
@@ -1809,15 +1809,15 @@ LEB7B:
 	adc #$02
 	asl a
 	clc
-	adc $83
-	sta $83
+	adc scrollmap_chr_bg0
+	sta scrollmap_chr_bg0
 	lda chr_base
 	clc
 	adc #$02
 	asl a
 	clc
-	adc $84
-	sta $84
+	adc scrollmap_chr_bg1
+	sta scrollmap_chr_bg1
 LEC41:
 	lda vt_videoctrl_shadow
 	and #$10
@@ -1830,8 +1830,8 @@ LEC41:
 	asl a
 	asl a
 	clc
-	adc $83
-	sta $83
+	adc scrollmap_chr_bg0
+	sta scrollmap_chr_bg0
 	lda chr_base
 	clc
 	adc #$02
@@ -1840,12 +1840,12 @@ LEC41:
 	asl a
 	asl a
 	clc
-	adc $84
-	sta $84
+	adc scrollmap_chr_bg1
+	sta scrollmap_chr_bg1
 LEC63:
-	lda $83
+	lda scrollmap_chr_bg0
 	sta chr_bank_bg0
-	lda $84
+	lda scrollmap_chr_bg1
 	sta chr_bank_bg1
 	jsr ApplyChrBanks
 	lda vt_chrhigh_shadow
@@ -1854,7 +1854,7 @@ LEC63:
 	sta vt_chrhigh_shadow
 	sta VT_CHRHIGH
 	jsr ScrollMapFillScreen
-	lda $76
+	lda scrollmap_pal_ptr
 	sta $04
 	lda $77
 	sta $05
@@ -2025,7 +2025,7 @@ BuildMapRow:  ; (not seen executing; reached by static analysis)
 LEDBA:  ; (not seen executing; reached by static analysis)
 	jsr LEF1A
 	jsr LEF4B
-	jsr LEF57
+	jsr GetMetatilePtr
 	lda $69
 	and #$1F
 	tax
@@ -2127,7 +2127,7 @@ BuildMapColumn:
 LEE75:
 	jsr LEF1A
 	jsr LEF4B
-	jsr LEF57
+	jsr GetMetatilePtr
 	lda $68
 	and #$1F
 	tax
@@ -2138,7 +2138,7 @@ LEE75:
 	inx
 	lda ($04),y
 	sta col_buffer,x
-	jsr LF5A0
+	jsr SetMetatileAttribute
 	inc $68
 	inc $68
 	lda $68
@@ -2257,13 +2257,14 @@ LEF4B:
 	adc $65
 	sta $16
 	rts
-LEF57:
+; $04/$05 -> 5-byte metatile record, Y = quadrant (0 TL,1 TR,2 BL,3 BR)
+GetMetatilePtr:
 	lda $17
 	tay
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $04
 	iny
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $05
 	ldy $16
 	lda ($04),y
@@ -2285,7 +2286,7 @@ LEF57:
 	sta $05
 	lda $04
 	clc
-	adc $74
+	adc scrollmap_metatiles
 	sta $04
 	lda $05
 	adc $75
@@ -2302,10 +2303,10 @@ LEFA0:
 	rts
 	lda $17
 	tay
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $04
 	iny
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $05
 	ldy $16
 	lda ($04),y
@@ -2318,7 +2319,7 @@ LEFA0:
 	rol $05
 	lda $04
 	clc
-	adc $7C
+	adc scrollmap_coll_blocks
 	sta $04
 	lda $05
 	adc $7D
@@ -2368,10 +2369,10 @@ LEFD9:  ; (not seen executing; found by linear sweep)
 	rts
 	lda $17
 	tay
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $04
 	iny
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $05
 	ldy $16
 	lda ($04),y
@@ -2384,7 +2385,7 @@ LEFD9:  ; (not seen executing; found by linear sweep)
 	rol $05
 	lda $04
 	clc
-	adc $7C
+	adc scrollmap_coll_blocks
 	sta $04
 	lda $05
 	adc $7D
@@ -2891,7 +2892,7 @@ GetMapScreenFlags:
 	clc
 	adc $61
 	tay
-	lda ($7A),y
+	lda (scrollmap_screen_flags),y
 	rts
 LF3B1:
 	lda map_wrap
@@ -3174,7 +3175,8 @@ LF571:  ; (not seen executing; reached by static analysis)
 	ora DF5CF,y
 	sta attr_shadow,x
 	rts
-LF5A0:
+; metatile byte 4 (palette) -> attribute_shadow
+SetMetatileAttribute:
 	lda $68
 	and #$1C
 	asl a
@@ -3248,10 +3250,10 @@ GetMapAttrAt:
 	adc $15
 	asl a
 	tay
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $04
 	iny
-	lda ($78),y
+	lda (scrollmap_coll_screens),y
 	sta $05
 	lda $12
 	and #$F0
@@ -3274,7 +3276,7 @@ GetMapAttrAt:
 	rol $05
 	lda $04
 	clc
-	adc $7C
+	adc scrollmap_coll_blocks
 	sta $04
 	lda $05
 	adc $7D
@@ -3314,10 +3316,10 @@ GetMapAttrAt:
 	adc $15
 	asl a
 	tay
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $04
 	iny
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $05
 	lda $12
 	and #$F0
@@ -3352,10 +3354,10 @@ GetMapAttrAt:
 	adc $15
 	asl a
 	tay
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $04
 	iny
-	lda ($72),y
+	lda (scrollmap_screens),y
 	sta $05
 	lda $12
 	and #$F0
@@ -3386,7 +3388,7 @@ GetMapAttrAt:
 	sta $05
 	lda $04
 	clc
-	adc $74
+	adc scrollmap_metatiles
 	sta $04
 	lda $05
 	adc $75
@@ -3542,8 +3544,8 @@ LF80C:  ; (not seen executing; found by linear sweep)
 	lda $60E8,x
 	and #$80
 	beq LF824
-	jsr LF85A
-	jsr LF8C4
+	jsr SetSpriteChrFromHeader
+	jsr LoadMetaspritePalettes
 	jsr LF828
 	lda $60E8,x
 	and #$7F
@@ -3577,7 +3579,8 @@ LF828:  ; (not seen executing; found by linear sweep)
 	lda ($04),y
 	sta $61E8,x
 	rts
-LF85A:  ; (not seen executing; found by linear sweep)
+; (dead object system) metasprite header bytes 0-1 -> SetSpriteChrBanks
+SetSpriteChrFromHeader:  ; (not seen executing; found by linear sweep)
 	ldy #$00
 	lda ($04),y
 	sta $00
@@ -3646,7 +3649,8 @@ LF8B3:
 	dec $01
 	bne LF8B3
 	rts
-LF8C4:  ; (not seen executing; found by linear sweep)
+; (dead object system) header bytes 2-9 -> sprite palettes
+LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	ldx #$00
 	ldy #$02
 	sty $03
@@ -3881,7 +3885,7 @@ HideAllSprites:
 DrawMetaspriteById:
 	asl a
 	tay
-	lda D07_8001,y
+	lda MetaspriteTable,y
 	sta $04
 	lda D07_8002,y
 	sta $05

@@ -6,7 +6,8 @@
 
 ; unaccessed: $8000-$8000 (1 bytes)
 	.byte $07
-D07_8001:
+; 99 words (bank 7, read at $8001; >= $80 would use $8101)
+MetaspriteTable:
 	.byte $C7
 D07_8002:
 	.byte $80,$F3,$80,$1F,$81,$4B,$81,$77,$81,$A3
@@ -41,9 +42,13 @@ D07_803C:
 	.byte $FB,$8D,$1F,$8E,$37,$8E,$4F,$8E,$67,$8E,$7F,$8E,$AB,$8E,$D7,$8E
 	.byte $03,$8F,$2F,$8F,$5B,$8F,$87,$8F,$B3,$8F
 	.byte $DF,$8F,$0B,$90
-; unaccessed: $80C5-$80D9 (21 bytes)
-	.byte $37,$90,$00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C
-	.byte $1F,$0C,$01,$0C,$0B
+; unaccessed: $80C5-$80C6 (2 bytes)
+	.byte $37,$90
+; 20-byte header + 4 bytes per hardware sprite
+MetaspriteDefs:
+; unaccessed: $80C7-$80D9 (19 bytes)
+	.byte $00,$00,$6B,$90,$00,$00,$00,$00,$00,$00,$1F,$0C,$01,$0C,$1F,$0C
+	.byte $01,$0C,$0B
 	.byte $06,$E1,$F4,$01,$00,$E1,$FC,$03,$00,$E1,$04,$05,$00,$F1,$F4,$07
 	.byte $00,$F1,$FC,$09,$00,$F1,$04,$0B,$00
 ; unaccessed: $80F3-$8105 (19 bytes)
@@ -410,6 +415,8 @@ D07_803C:
 	.byte $01,$20,$0B,$08,$F1,$E0,$47,$00,$F1,$E8,$49,$00,$F1,$F0,$4B,$00
 	.byte $F1,$F8,$4D,$00,$F1,$00,$4F,$00,$F1,$08,$51,$00,$F1,$10,$53,$00
 	.byte $F1,$18,$55,$00
+; 64 bytes: the only sprite palette set in the game
+SpritePalette:
 	.byte $23,$03,$0E,$0E,$27,$20,$25,$3B,$16,$19,$17,$14,$24,$15,$07,$38
 	.byte $0E,$16,$19,$17,$27,$20,$24,$14,$0E,$38,$15,$07,$0E,$0E,$0E,$0E
 	.byte $0E,$16,$19,$17,$27,$20,$24,$14,$0E,$38,$15,$07,$0E,$0E,$0E,$0E

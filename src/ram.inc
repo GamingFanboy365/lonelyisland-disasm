@@ -60,10 +60,18 @@ cam_tile_row             = $0066  ; scroll map: nametable tile row (0-29) at the
 cam_tile_col             = $0067  ; scroll map: nametable tile column (0-31) at the left edge
 map_height               = $006E  ; scroll map header +0: height in screens
 map_width                = $006F  ; scroll map header +1: width in screens
+scrollmap_screens        = $0072  ; pointer: screen pointer table
+scrollmap_metatiles      = $0074  ; pointer: 5-byte metatiles
+scrollmap_pal_ptr        = $0076  ; pointer: BG palette
+scrollmap_coll_screens   = $0078  ; pointer: collision screen pointer table
+scrollmap_screen_flags   = $007A  ; pointer: one byte per screen
+scrollmap_coll_blocks    = $007C  ; pointer: 4-byte collision blocks
 scroll_dy                = $007E  ; signed scroll speed y (pixels/frame)
 scroll_dx                = $007F  ; signed scroll speed x (pixels/frame)
 scroll_allow             = $0080  ; bits 0-3 = right/left/down/up allowed (from screen flags); bit 7 = ?
 scrollmap_bank           = $0081  ; bank holding the scroll map data
+scrollmap_chr_bg0        = $0083  ; (+ ($48+2)*16) -> chr_bank_bg0
+scrollmap_chr_bg1        = $0084
 scroll_flags             = $0087  ; $80 = engine active; bits 0-3 move R/L/D/U pending; bit 4 row / bit 5 column buffer ready
 row_buf_vram             = $0088  ; 16-bit PPU address for FlushRowBuffer
 col_buf_vram             = $008A  ; 16-bit PPU address for FlushColumnBuffer
