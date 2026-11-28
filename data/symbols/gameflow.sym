@@ -353,3 +353,8 @@ rom $1DB59 ShapeList15          ; shape metasprite ids for permutation 15
 rom $1DA57 MonkeyPatrol0         ; (right, left) x limits of maze monkey 0
 rom $1DA59 MonkeyPatrol1         ; (right, left) x limits of maze monkey 1
 rom $1DA5B MonkeyPatrol2         ; (right, left) x limits of maze monkey 2
+ram $060D saved_cursor_hi       ; bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem)
+ram $060F saved_rect_h          ; bank-11 rectangle drawing: rect_h saved (rect_w in div8_floor)
+ram $0615 div_remainder_hi      ; RandomMod8: high byte of the 16-bit remainder
+ram $061E colour_swap_tmp       ; SwapMapColours: temporary for the palette swap
+ram $06D7 unused_06D7           ; set to 1 at game start, never read

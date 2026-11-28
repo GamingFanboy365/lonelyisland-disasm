@@ -67,10 +67,10 @@ Technical facts at a glance:
 <!-- status:begin -->
 | Area | Done |
 |---|---:|
-| Disassembly | 88.7% |
+| Disassembly | 94.0% |
 | Documentation | 100.0% |
 | NES conversion | 21.1% |
-| **Overall** | **69.9%** |
+| **Overall** | **71.7%** |
 <!-- status:end -->
 
 These figures are measured, not estimated: `tools/status.py` computes them from the
@@ -108,7 +108,7 @@ python3 tools/ips.py apply rom/Lonely_Island.nes build/lonely_island_descrambled
 To regenerate the source after adding symbols or coverage:
 
 ```bash
-python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py
+python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py && python3 tools/ramdoc.py
 ```
 
 ## Documentation

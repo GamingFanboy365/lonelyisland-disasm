@@ -72,7 +72,7 @@ branches inside routines that do run.
 | Duplicate sound effects | SFX `$0D` = `$07`, `$0E` = `$0B` | identical data |
 | Stray bytes in the music | `$9146`, `$91FE`, `$92A8` | a `$FD` after each final jump; can never be read |
 | Unused janken rule | `JankenFrameUpdate` | the judge handles a player hand 3 that cannot be chosen |
-| Write-only variables | `$0678`, `$0692` | set by the minigame code, never read |
+| Write-only variables | `$0678`, `$0692`, `$06D7` | set by the game code, never read |
 | Bell swap type 0 | bell game swap table | a swap type the shuffler can never choose |
 | Unused map cell codes 2-6 | `$D054-$D060` | jump straight back to the dispatcher |
 | Padding | banks 6 and 7 | 3 KiB at `$A400-$AFFF` and ~3.9 KiB at `$90AB-$9FFF` filled with `$00` |

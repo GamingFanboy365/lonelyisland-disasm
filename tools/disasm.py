@@ -82,7 +82,32 @@ def load_symbols(directory):
             (ram if kind == 'ram' else rom)[addr] = name
             if comment.strip():
                 com[(kind, addr)] = comment.strip()
+            if kind == 'ram':
+                n = symbol_size(comment.strip())
+                if n > 1:
+                    RAM_SIZE[addr] = n
     return ram, rom, com
+
+
+RAM_SIZE = {}
+
+
+def symbol_size(comment):
+    """Size of a RAM symbol from its comment: "[n] ...", "... ([n])", "N-byte ...",
+    "16-bit ..." or "... (16-bit)".  Accesses inside the range are written as name+offset."""
+    import re
+    m = re.match(r'\[(\d+)\]', comment) or re.search(r'\(\[(\d+)\]\)', comment)
+    if m:
+        return int(m.group(1))
+    m = re.match(r'(\d+)-byte\b', comment)
+    if m:
+        return int(m.group(1))
+    m = re.match(r'(\d+) tiles\b', comment)
+    if m:
+        return int(m.group(1))
+    if re.match(r'16-bit\b', comment) or '(16-bit)' in comment:
+        return 2
+    return 1
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -552,6 +577,17 @@ class Rom:
             self.labels[o] = '@L' + self.labels[o][-4:]
         self.locals = cand
 
+    def ram_name(self, v):
+        """Name for a RAM address: its own symbol, or base+offset inside a sized symbol."""
+        if v in self.ram_sym:
+            return self.ram_sym[v]
+        best = None
+        for base, n in RAM_SIZE.items():
+            if base < v < base + n and base in self.ram_sym:
+                if best is None or base > best:
+                    best = base
+        return f'{self.ram_sym[best]}+{v - best}' if best is not None else None
+
     # ---------------------------------------------------------- output
     def operand(self, off, mode, v, m):
         def addr_text(abs_mode):
@@ -564,8 +600,9 @@ class Rom:
                     if s in self.labels:
                         d = t - s
                         return self.labels[s] + (f'+{d}' if d else '')
-            if v in self.ram_sym:
-                return ('a:' if abs_mode and v < 0x100 else '') + self.ram_sym[v]
+            nm = self.ram_name(v)
+            if nm:
+                return ('a:' if abs_mode and v < 0x100 else '') + nm
             if abs_mode:
                 return f'a:${v:04X}' if v < 0x100 else f'${v:04X}'
             return f'${v:02X}'
@@ -582,9 +619,9 @@ class Rom:
         if mode == 'zpy':
             return addr_text(False) + ',y'
         if mode == 'izx':
-            return f'({self.ram_sym.get(v, "$%02X" % v)},x)'
+            return f'({self.ram_name(v) or "$%02X" % v},x)'
         if mode == 'izy':
-            return f'({self.ram_sym.get(v, "$%02X" % v)}),y'
+            return f'({self.ram_name(v) or "$%02X" % v}),y'
         if mode == 'abs':
             return addr_text(True)
         if mode == 'abx':

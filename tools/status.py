@@ -69,7 +69,7 @@ def main():
                 code_static += 1
             else:
                 code_traced += 1
-            for mm in re.finditer(r'\$([0-9A-F]{2,4})\b', t):
+            for mm in re.finditer(r'(?<!#)\$([0-9A-F]{2,4})\b', t.split(';')[0]):
                 v = int(mm.group(1), 16)
                 if v < 0x800 or 0x6000 <= v < 0x8000:
                     ram_used.add(v)

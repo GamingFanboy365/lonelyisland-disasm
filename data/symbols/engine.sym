@@ -346,3 +346,24 @@ ram $0700 unused_page7        ; $0700-$07FF: cleared by Init, never used
 rom $1E1EB ClearPadState      ; ReadPadsSafe: the two reads differed -> pad1/pad2 new and held = 0 (static only)
 rom $1E220 FlushRowBufferNone ; shared RTS for FlushRowBuffer (nothing pending)
 rom $1E2CA FlushColumnBufferNone ; shared RTS for FlushColumnBuffer (nothing pending)
+# dead object system (DrawObjects $F781): WRAM tables, one byte per object (8 objects)
+ram $6020 obj_y                 ; [8] world y, low byte (dead object system)
+ram $6028 obj_y_hi              ; [8] world y, high byte
+ram $6038 obj_x                 ; [8] world x, low byte
+ram $6040 obj_x_hi              ; [8] world x, high byte
+ram $6048 obj_screen_y          ; [8] screen y (world y - camera)
+ram $6050 obj_screen_x          ; [8] screen x
+ram $6058 obj_msprite           ; [8] metasprite id ($FF = none)
+ram $60B8 obj_flags             ; [8] bits 7-6: object active
+ram $60C8 obj_flags2            ; [8] bit 7: screen-fixed (no camera subtraction)
+ram $60E8 obj_reload            ; [8] bit 7: load CHR/palettes/header data from the metasprite header
+ram $6130 obj_hdr0A             ; [8] metasprite header byte $0A (with $0B-$11: hitbox-like data, graphics_data.md §5)
+ram $6138 obj_hdr0B             ; [8] metasprite header byte $0B
+ram $6140 obj_hdr0C             ; [8] metasprite header byte $0C
+ram $6148 obj_hdr0D             ; [8] metasprite header byte $0D
+ram $6158 obj_bank              ; [8] PRG bank holding the object's metasprite data
+ram $6160 obj_chr               ; [8] CHR page / msprite_chr for the object
+ram $61D0 obj_hdr0E             ; [8] metasprite header byte $0E
+ram $61D8 obj_hdr0F             ; [8] metasprite header byte $0F
+ram $61E0 obj_hdr10             ; [8] metasprite header byte $10
+ram $61E8 obj_hdr11             ; [8] metasprite header byte $11

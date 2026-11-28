@@ -223,6 +223,7 @@ cleared by `ClearGameVars` when a minigame starts and by `InitMapVars` when it e
 by different minigames (the name reflects the first or main use; see the minigame
 tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game/runner.md)).
 
+<!-- ramtable:0600-06FF -->
 | Address | Name | Meaning | Defined in |
 |---|---|---|---|
 | `$0600` | `game_rng` | 16-bit ($0600/$0601) frame counter used as random source by the minigames | `gameflow.sym` |
@@ -235,12 +236,16 @@ tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game
 | `$060A` | `step_from_x` | player x when its current map step started (the follower heads there) | `runner_map.sym` |
 | `$060B` | `step_from_y` | player y when its current map step started | `runner_map.sym` |
 | `$060C` | `div8_rem` | SplitBy8: remainder (also scratch in bank 11) | `runner_map.sym` |
+| `$060D` | `saved_cursor_hi` | bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem) | `gameflow.sym` |
 | `$060E` | `div8_floor` | SplitBy8: A rounded down to a multiple of 8 (also scratch in bank 11) | `runner_map.sym` |
+| `$060F` | `saved_rect_h` | bank-11 rectangle drawing: rect_h saved (rect_w in div8_floor) | `gameflow.sym` |
 | `$0610` | `snap_x_frac` | RunnerSnapToCell: x & 7 | `runner_map.sym` |
 | `$0611` | `snap_y_frac` | RunnerSnapToCell: y & 7 | `runner_map.sym` |
 | `$0614` | `div_remainder` | RandomMod8: remainder of the 16-bit division (the result) | `gameflow.sym` |
+| `$0615` | `div_remainder_hi` | RandomMod8: high byte of the 16-bit remainder | `gameflow.sym` |
 | `$061A` | `jump_active` | [2] 1 = airborne (jumping or falling) | `runner_map.sym` |
 | `$061B` | `monkey_jump_active` | jump_active of the monkey | `runner_map.sym` |
+| `$061E` | `colour_swap_tmp` | SwapMapColours: temporary for the palette swap | `gameflow.sym` |
 | `$0620` | `walker_x_tmp` | working copy of walker x ([2]) | `gameflow.sym` |
 | `$0622` | `walker_y_tmp` | working copy of walker y ([2]) | `gameflow.sym` |
 | `$0624` | `player_anim_timer` | frames (0-9) until the next walk-cycle frame of walker 0 | `runner_map.sym` |
@@ -371,6 +376,7 @@ tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game
 | `$06D3` | `second_ticks` | 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte | `gameflow.sym` |
 | `$06D5` | `jump_falling` | [2] 0 rising, 1 falling | `runner_map.sym` |
 | `$06D6` | `monkey_falling` | jump_falling of the monkey | `runner_map.sym` |
+| `$06D7` | `unused_06D7` | set to 1 at game start, never read | `gameflow.sym` |
 | `$06D8` | `a_lock` | 1 = A ignored (airborne); cleared on floor | `runner_map.sym` |
 | `$06DA` | `stage_won` | 1 = current minigame won | `gameflow.sym` |
 | `$06DB` | `stage_lost` | 1 = current minigame lost (location is not marked cleared) | `gameflow.sym` |
@@ -403,6 +409,7 @@ tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game
 | `$06FD` | `map_grid_size` | bytes copied by LoadMapGrid ($E0) | `gameflow.sym` |
 | `$06FE` | `map_index` | selects grid copy in MapGridTable/MazeGridTable; always 0 | `gameflow.sym` |
 | `$06FF` | `water_anim_timer` | frames until the next map colour swap (32) | `gameflow.sym` |
+<!-- /ramtable -->
 
 ## `$0700-$07FF`
 
@@ -421,3 +428,35 @@ tables in [`game/gameflow.md`](game/gameflow.md) §8 and [`game/runner.md`](game
 | `$6B00-$6BFF` | — | 256 | backup copy of `$6500` | S |
 | `$6C00-$6C22` | — | 35 | backup copy of `$06DC-$06FE` | S |
 | `$7C00-$7FFF` | — | 1 KiB | 32x32 attribute grid written only by unreferenced scroll-map helpers | S |
+
+### Work RAM variables (from the symbol files)
+
+<!-- ramtable:6000-7FFF -->
+| Address | Name | Meaning | Defined in |
+|---|---|---|---|
+| `$6000` | `window_shapes` | [5] shape id per window (shape game) | `gameflow.sym` |
+| `$6020` | `obj_y` | [8] world y, low byte (dead object system) | `engine.sym` |
+| `$6028` | `obj_y_hi` | [8] world y, high byte | `engine.sym` |
+| `$6038` | `obj_x` | [8] world x, low byte | `engine.sym` |
+| `$6040` | `obj_x_hi` | [8] world x, high byte | `engine.sym` |
+| `$6048` | `obj_screen_y` | [8] screen y (world y - camera) | `engine.sym` |
+| `$6050` | `obj_screen_x` | [8] screen x | `engine.sym` |
+| `$6058` | `obj_msprite` | [8] metasprite id ($FF = none) | `engine.sym` |
+| `$6060` | `saved_result` | [2] stage_won/stage_lost kept across InitMapVars | `gameflow.sym` |
+| `$60B8` | `obj_flags` | [8] bits 7-6: object active | `engine.sym` |
+| `$60C8` | `obj_flags2` | [8] bit 7: screen-fixed (no camera subtraction) | `engine.sym` |
+| `$60E8` | `obj_reload` | [8] bit 7: load CHR/palettes/header data from the metasprite header | `engine.sym` |
+| `$6130` | `obj_hdr0A` | [8] metasprite header byte $0A (with $0B-$11: hitbox-like data, graphics_data.md §5) | `engine.sym` |
+| `$6138` | `obj_hdr0B` | [8] metasprite header byte $0B | `engine.sym` |
+| `$6140` | `obj_hdr0C` | [8] metasprite header byte $0C | `engine.sym` |
+| `$6148` | `obj_hdr0D` | [8] metasprite header byte $0D | `engine.sym` |
+| `$6158` | `obj_bank` | [8] PRG bank holding the object's metasprite data | `engine.sym` |
+| `$6160` | `obj_chr` | [8] CHR page / msprite_chr for the object | `engine.sym` |
+| `$61D0` | `obj_hdr0E` | [8] metasprite header byte $0E | `engine.sym` |
+| `$61D8` | `obj_hdr0F` | [8] metasprite header byte $0F | `engine.sym` |
+| `$61E0` | `obj_hdr10` | [8] metasprite header byte $10 | `engine.sym` |
+| `$61E8` | `obj_hdr11` | [8] metasprite header byte $11 | `engine.sym` |
+| `$6500` | `map_grid` | 16x14 cell codes of the island (or maze), row-major | `gameflow.sym` |
+| `$6B00` | `map_grid_backup` | copy of map_grid while a minigame runs | `gameflow.sym` |
+| `$6C00` | `map_state_backup` | copy of $06DC-$06FE while a minigame runs | `gameflow.sym` |
+<!-- /ramtable -->

@@ -261,12 +261,16 @@ nt_step                  = $0608  ; 16-bit nametable offset step (DrawMazeStrawb
 step_from_x              = $060A  ; player x when its current map step started (the follower heads there)
 step_from_y              = $060B  ; player y when its current map step started
 div8_rem                 = $060C  ; SplitBy8: remainder (also scratch in bank 11)
+saved_cursor_hi          = $060D  ; bank-11 rectangle drawing: nt_cursor high byte saved (low byte in div8_rem)
 div8_floor               = $060E  ; SplitBy8: A rounded down to a multiple of 8 (also scratch in bank 11)
+saved_rect_h             = $060F  ; bank-11 rectangle drawing: rect_h saved (rect_w in div8_floor)
 snap_x_frac              = $0610  ; RunnerSnapToCell: x & 7
 snap_y_frac              = $0611  ; RunnerSnapToCell: y & 7
 div_remainder            = $0614  ; RandomMod8: remainder of the 16-bit division (the result)
+div_remainder_hi         = $0615  ; RandomMod8: high byte of the 16-bit remainder
 jump_active              = $061A  ; [2] 1 = airborne (jumping or falling)
 monkey_jump_active       = $061B  ; jump_active of the monkey
+colour_swap_tmp          = $061E  ; SwapMapColours: temporary for the palette swap
 walker_x_tmp             = $0620  ; working copy of walker x ([2])
 walker_y_tmp             = $0622  ; working copy of walker y ([2])
 player_anim_timer        = $0624  ; frames (0-9) until the next walk-cycle frame of walker 0
@@ -397,6 +401,7 @@ banana_y                 = $06CE  ; [4] screen y
 second_ticks             = $06D3  ; 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte
 jump_falling             = $06D5  ; [2] 0 rising, 1 falling
 monkey_falling           = $06D6  ; jump_falling of the monkey
+unused_06D7              = $06D7  ; set to 1 at game start, never read
 a_lock                   = $06D8  ; 1 = A ignored (airborne); cleared on floor
 stage_won                = $06DA  ; 1 = current minigame won
 stage_lost               = $06DB  ; 1 = current minigame lost (location is not marked cleared)
@@ -431,7 +436,27 @@ map_index                = $06FE  ; selects grid copy in MapGridTable/MazeGridTa
 water_anim_timer         = $06FF  ; frames until the next map colour swap (32)
 unused_page7             = $0700  ; $0700-$07FF: cleared by Init, never used
 window_shapes            = $6000  ; [5] shape id per window (shape game)
+obj_y                    = $6020  ; [8] world y, low byte (dead object system)
+obj_y_hi                 = $6028  ; [8] world y, high byte
+obj_x                    = $6038  ; [8] world x, low byte
+obj_x_hi                 = $6040  ; [8] world x, high byte
+obj_screen_y             = $6048  ; [8] screen y (world y - camera)
+obj_screen_x             = $6050  ; [8] screen x
+obj_msprite              = $6058  ; [8] metasprite id ($FF = none)
 saved_result             = $6060  ; [2] stage_won/stage_lost kept across InitMapVars
+obj_flags                = $60B8  ; [8] bits 7-6: object active
+obj_flags2               = $60C8  ; [8] bit 7: screen-fixed (no camera subtraction)
+obj_reload               = $60E8  ; [8] bit 7: load CHR/palettes/header data from the metasprite header
+obj_hdr0A                = $6130  ; [8] metasprite header byte $0A (with $0B-$11: hitbox-like data, graphics_data.md §5)
+obj_hdr0B                = $6138  ; [8] metasprite header byte $0B
+obj_hdr0C                = $6140  ; [8] metasprite header byte $0C
+obj_hdr0D                = $6148  ; [8] metasprite header byte $0D
+obj_bank                 = $6158  ; [8] PRG bank holding the object's metasprite data
+obj_chr                  = $6160  ; [8] CHR page / msprite_chr for the object
+obj_hdr0E                = $61D0  ; [8] metasprite header byte $0E
+obj_hdr0F                = $61D8  ; [8] metasprite header byte $0F
+obj_hdr10                = $61E0  ; [8] metasprite header byte $10
+obj_hdr11                = $61E8  ; [8] metasprite header byte $11
 map_grid                 = $6500  ; 16x14 cell codes of the island (or maze), row-major
 map_grid_backup          = $6B00  ; copy of map_grid while a minigame runs
 map_state_backup         = $6C00  ; copy of $06DC-$06FE while a minigame runs

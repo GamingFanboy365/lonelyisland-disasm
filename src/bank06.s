@@ -422,7 +422,7 @@ CollFloor:
 	lda walker_y,y
 	sta nt_step
 	lda coll_class
-	sta $0609
+	sta nt_step+1
 	lda walker_y,y
 	sec
 	sbc #$08
@@ -433,7 +433,7 @@ CollFloor:
 	beq @LB180
 	lda nt_step
 	sta walker_y,y
-	lda $0609
+	lda nt_step+1
 	sta coll_class
 @LB180:
 	jmp RunnerLandCheck

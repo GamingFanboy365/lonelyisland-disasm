@@ -53,9 +53,9 @@ DrawWindowShapes:
 	lda #$00
 	sta window_index
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	lda #$01
-	sta $06E2
+	sta nt_cursor+1
 	lda #$03
 	sta rect_w
 	lda #$02
@@ -70,9 +70,9 @@ DrawWindowShapes:
 	lda WindowTileDst,y
 	sta nt_cursor
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	lda #$01
-	sta $06E2
+	sta nt_cursor+1
 	lda #$01
 	sta rect_cols
 	lda #$02
@@ -475,7 +475,7 @@ JankenReadPad:
 	lda #$00
 	sta janken_hand
 	clc
-	inc $0601
+	inc game_rng+1
 	jmp @LA40E
 @LA3ED:
 	lda pad1_new
@@ -484,7 +484,7 @@ JankenReadPad:
 	lda #$01
 	sta janken_hand
 	clc
-	inc $0601
+	inc game_rng+1
 	jmp @LA40E
 @LA3FF:
 	lda pad1_held
@@ -521,13 +521,13 @@ JankenDrawHands:
 	lda #$42
 	sta nt_cursor
 	lda #$01
-	sta $06E2
+	sta nt_cursor+1
 	jmp @LA453
 @LA449:
 	lda #$98
 	sta nt_cursor
 	lda #$01
-	sta $06E2
+	sta nt_cursor+1
 @LA453:
 	ldy loop_index
 	lda janken_hand,y
@@ -536,7 +536,7 @@ JankenDrawHands:
 	lda #$00
 	sta rect_src
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp @LA4C4
@@ -548,7 +548,7 @@ JankenDrawHands:
 	lda #$C0
 	sta rect_src
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp @LA4C4
@@ -560,7 +560,7 @@ JankenDrawHands:
 	lda #$80
 	sta rect_src
 	lda #$05
-	sta $06DE
+	sta rect_src+1
 	jsr DrawTileRect
 	jsr EndFrame
 	jmp @LA4C4
@@ -572,7 +572,7 @@ JankenDrawHands:
 	lda #$80
 	sta rect_src
 	lda #$05
-	sta $06DE
+	sta rect_src+1
 	jsr DrawTileRect
 	jsr EndFrame
 @LA4C4:
@@ -604,18 +604,18 @@ JankenCpuChoice:
 	beq @LA503
 	clc
 	inc game_rng
-	inc $0601
+	inc game_rng+1
 @LA503:
 	lda game_rng
 	asl a
 	asl a
 	sta snap_x
-	lda $0601
+	lda game_rng+1
 	lsr a
 	clc
 	adc snap_x
 	and #$03
-	sta $067C
+	sta janken_hand+1
 	lda #$00
 	sta mg_scratch_lo
 	sta mg_scratch_hi
@@ -671,7 +671,7 @@ JankenEndRound:
 	inc janken_player_score
 	jmp @LA59D
 @LA592:
-	lda $067F
+	lda round_point+1
 	cmp #$01
 	bne @LA59D
 	clc
@@ -682,7 +682,7 @@ JankenEndRound:
 	sta scene_frames
 	sta input_frozen
 	sta round_point
-	sta $067F
+	sta round_point+1
 	sta janken_phase
 	sta janken_round_done
 	sta janken_round_busy
@@ -696,8 +696,8 @@ JankenEndRound:
 	sta rect_src
 	sta nt_cursor
 	lda #$01
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda #$06
 	sta rect_w
 	lda #$02
@@ -712,8 +712,8 @@ JankenEndRound:
 	sta rect_src
 	sta nt_cursor
 	lda #$01
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda #$06
 	sta rect_w
 	lda #$02
@@ -733,17 +733,17 @@ JankenJudge:
 	lda janken_hand
 	cmp #$00
 	bne @LA664
-	lda $067C
+	lda janken_hand+1
 	cmp #$02
 	beq @LA64D
-	lda $067C
+	lda janken_hand+1
 	cmp #$03
 	beq @LA64D
 	lda janken_hand
-	cmp $067C
+	cmp janken_hand+1
 	beq @LA661
 	lda #$01
-	sta $067F
+	sta round_point+1
 	lda #$05
 	sta player_anim_len
 	lda #$03
@@ -764,14 +764,14 @@ JankenJudge:
 	lda janken_hand
 	cmp #$01
 	bne @LA6A3
-	lda $067C
+	lda janken_hand+1
 	cmp #$00
 	beq @LA691
 	lda janken_hand
-	cmp $067C
+	cmp janken_hand+1
 	beq @LA6A0
 	lda #$01
-	sta $067F
+	sta round_point+1
 	lda #$10
 	sta sound_request
 	lda #$05
@@ -792,17 +792,17 @@ JankenJudge:
 	lda janken_hand
 	cmp #$02
 	bne @LA6E4
-	lda $067C
+	lda janken_hand+1
 	cmp #$01
 	beq @LA6D2
 	lda janken_hand
-	cmp $067C
+	cmp janken_hand+1
 	beq @LA6E1
-	lda $067C
+	lda janken_hand+1
 	cmp #$03
 	beq @LA6E1
 	lda #$01
-	sta $067F
+	sta round_point+1
 	lda #$05
 	sta player_anim_len
 	lda #$03
@@ -821,17 +821,17 @@ JankenJudge:
 	lda janken_hand
 	cmp #$03
 	bne @LA722
-	lda $067C
+	lda janken_hand+1
 	cmp #$01
 	beq @LA713
 	lda janken_hand
-	cmp $067C
+	cmp janken_hand+1
 	beq @LA722
-	lda $067C
+	lda janken_hand+1
 	cmp #$02
 	beq @LA722
 	lda #$01
-	sta $067F
+	sta round_point+1
 	lda #$05
 	sta player_anim_len
 	lda #$03
@@ -938,7 +938,7 @@ JankenAnimResult:
 	lda #$00
 	sta loop_index
 	lda round_point
-	cmp $067F
+	cmp round_point+1
 	bne @LA7EE
 	lda #$00
 	sta janken_phase
@@ -963,7 +963,7 @@ JankenAnimResult:
 	jsr DrawMetasprite
 	clc
 	inc loop_index
-	lda $067F
+	lda round_point+1
 	cmp #$01
 	bne @LA82D
 	ldy loop_index
@@ -1012,12 +1012,12 @@ JankenDrawScore:
 	lda #$40
 	sta rect_src
 	lda #$06
-	sta $06DE
+	sta rect_src+1
 	lda #$02
 	sta rect_w
 	sta rect_h
 	lda #$03
-	sta $06E2
+	sta nt_cursor+1
 	lda #$01
 	sta rect_cols
 	sta rect_rows
@@ -1030,7 +1030,7 @@ JankenDrawScore:
 	jsr DrawTileRect
 	jmp @LA8BC
 @LA8A9:
-	lda $067F
+	lda round_point+1
 	cmp #$01
 	bne @LA8BC
 	ldy janken_cpu_score
@@ -1085,8 +1085,8 @@ BellsMoveSwapSprites:
 	lda #$00
 	sta walker_x_tmp
 	sta walker_y_tmp
-	sta $0621
-	sta $0623
+	sta walker_x_tmp+1
+	sta walker_y_tmp+1
 	ldy loop_index
 	lda swap_bell_x,y
 	sta walker_x_tmp,y
@@ -1106,8 +1106,8 @@ BellsMoveSwapSprites:
 	jmp @LA95B
 @LA953:
 	lda #$52
-	ldx $0688
-	ldy $068A
+	ldx swap_bell_x+1
+	ldy swap_bell_y+1
 @LA95B:
 	jsr DrawMetasprite
 	clc
@@ -1148,17 +1148,17 @@ BellsHideFriend:
 	cmp #$01
 	bne @LA9CF
 	lda swap_bells
-	cmp $068C
+	cmp swap_bells+1
 	bne @LA9CF
 	clc
 	inc game_rng
 	lda game_rng
 	clc
-	adc $0601
+	adc game_rng+1
 	sta game_rng
-	lda $0601
+	lda game_rng+1
 	adc #$00
-	sta $0601
+	sta game_rng+1
 	jmp @LA984
 @LA9CF:
 	clc
@@ -1168,11 +1168,11 @@ BellsHideFriend:
 	bcs @LA9EF
 	lda game_rng
 	clc
-	adc $0601
+	adc game_rng+1
 	sta game_rng
-	lda $0601
+	lda game_rng+1
 	adc #$00
-	sta $0601
+	sta game_rng+1
 	jmp @LA984
 @LA9EF:
 	lda penguin_launched
@@ -1213,21 +1213,21 @@ RandomMod8:
 	sta snap_x
 	sta snap_y
 	sta div_remainder
-	sta $0615
+	sta div_remainder_hi
 	lda #$08
 	sta snap_x
 	lda game_rng
 	and #$01
 	bne @LAA5B
 	clc
-	inc $0601
+	inc game_rng+1
 @LAA5B:
 	lda game_rng
 	asl a
 	asl a
 	asl a
 	sta mg_scratch_hi
-	lda $0601
+	lda game_rng+1
 	lsr a
 	lsr a
 	clc
@@ -1296,15 +1296,15 @@ BellsStartSwap:
 	sta swap_x0
 	lda swap_bell_y
 	sta swap_y0
-	lda $0688
+	lda swap_bell_x+1
 	sta snap_x_frac
-	lda $068A
+	lda swap_bell_y+1
 	sta snap_y_frac
 	lda swap_bell_x
-	cmp $0688
+	cmp swap_bell_x+1
 	bne @LAB27
 	lda swap_bell_y
-	cmp $068A
+	cmp swap_bell_y+1
 	bcs @LAB1F
 	lda #$01
 	sta swap_type
@@ -1315,10 +1315,10 @@ BellsStartSwap:
 	jmp @LAB7C
 @LAB27:
 	lda swap_bell_y
-	cmp $068A
+	cmp swap_bell_y+1
 	bne @LAB47
 	lda swap_bell_x
-	cmp $0688
+	cmp swap_bell_x+1
 	bcc @LAB3F
 	lda #$03
 	sta swap_type
@@ -1329,10 +1329,10 @@ BellsStartSwap:
 	jmp @LAB7C
 @LAB47:
 	lda swap_bell_y
-	cmp $068A
+	cmp swap_bell_y+1
 	bcs @LAB67
 	lda swap_bell_x
-	cmp $0688
+	cmp swap_bell_x+1
 	bcs @LAB5F
 	lda #$05
 	sta swap_type
@@ -1343,7 +1343,7 @@ BellsStartSwap:
 	jmp @LAB7C
 @LAB67:
 	lda swap_bell_x
-	cmp $0688
+	cmp swap_bell_x+1
 	bcs @LAB77
 	lda #$08
 	sta swap_type
@@ -1838,11 +1838,11 @@ DrawBellOpen:
 	lda BellTileLo,y
 	sta nt_cursor
 	lda BellTileHi,y
-	sta $06E2
+	sta nt_cursor+1
 	lda #$00
 	sta rect_src
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	lda #$01
 	sta rect_cols
 	lda #$02
@@ -1860,8 +1860,8 @@ RestoreBellTiles:
 	sta nt_cursor
 	sta rect_src
 	lda BellTileHi,y
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda #$01
 	sta rect_cols
 	lda #$02
@@ -1951,7 +1951,7 @@ EraseSwapBells:
 	lda #$08
 	sta rect_src
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	lda #$04
 	sta rect_w
 	lda #$02
@@ -1963,7 +1963,7 @@ EraseSwapBells:
 	lda BellTileLo,y
 	sta nt_cursor
 	lda BellTileHi,y
-	sta $06E2
+	sta nt_cursor+1
 	lda #$01
 	sta rect_cols
 	lda #$03
@@ -1996,8 +1996,8 @@ BellsFinishSwap:
 	sta nt_cursor
 	sta rect_src
 	lda BellTileHi,y
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda #$01
 	sta rect_cols
 	lda #$03
@@ -2017,11 +2017,11 @@ BellsTrackHidden:
 	lda swap_bells
 	cmp hiding_bell
 	bne @LB160
-	lda $068C
+	lda swap_bells+1
 	sta hiding_bell
 	jmp @LB16E
 @LB160:
-	lda $068C
+	lda swap_bells+1
 	cmp hiding_bell
 	bne @LB16E
 	lda swap_bells
@@ -2607,7 +2607,7 @@ MazeMoveMonkeys:
 @LB672:
 	ldy loop_index
 	lda monkey_x,y
-	sta $0621
+	sta walker_x_tmp+1
 	lda monkey_dir,y
 	sta monkey_dir_tmp
 	lda loop_index
@@ -2624,7 +2624,7 @@ MazeMoveMonkeys:
 	sta walker1_target_px
 	jsr MoveMonkey
 	ldy loop_index
-	lda $0621
+	lda walker_x_tmp+1
 	sta monkey_x,y
 	clc
 	inc loop_index
@@ -2651,11 +2651,11 @@ MoveMonkey:
 @LB6D7:
 	lda #$00
 	sta monkey_tick,y
-	lda $0621
+	lda walker_x_tmp+1
 	clc
 	adc #$01
-	sta $0621
-	lda $0621
+	sta walker_x_tmp+1
+	lda walker_x_tmp+1
 	cmp walker1_target_px
 	bcs @LB6F0
 	jmp @LB772
@@ -2692,14 +2692,14 @@ MoveMonkey:
 @LB734:
 	lda #$00
 	sta monkey_tick,y
-	lda $0621
+	lda walker_x_tmp+1
 	sec
 	sbc #$01
-	sta $0621
-	lda $0621
+	sta walker_x_tmp+1
+	lda walker_x_tmp+1
 	cmp walker1_target_px
 	beq @LB755
-	lda $0621
+	lda walker_x_tmp+1
 	cmp walker1_target_px
 	bcc @LB755
 	jmp @LB772
@@ -2743,15 +2743,15 @@ DrawMazeStrawberries:
 	lda #$98
 	sta rect_src
 	lda #$03
-	sta $06DE
+	sta rect_src+1
 	lda #$00
 	sta nt_cursor
 	lda #$00
-	sta $06E2
+	sta nt_cursor+1
 	lda #$02
 	sta nt_step
 	lda #$00
-	sta $0609
+	sta nt_step+1
 	sta loop_index
 	lda #$00
 	sta loop_index
@@ -2776,18 +2776,18 @@ DrawMazeStrawberries:
 	lda #$22
 	sta nt_step
 	lda #$00
-	sta $0609
+	sta nt_step+1
 	lda nt_cursor
 	clc
 	adc nt_step
 	sta nt_cursor
-	lda $06E2
-	adc $0609
-	sta $06E2
+	lda nt_cursor+1
+	adc nt_step+1
+	sta nt_cursor+1
 	lda #$02
 	sta nt_step
 	lda #$00
-	sta $0609
+	sta nt_step+1
 	sta jump_timer
 	jmp @LB820
 @LB80D:
@@ -2795,9 +2795,9 @@ DrawMazeStrawberries:
 	clc
 	adc nt_step
 	sta nt_cursor
-	lda $06E2
-	adc $0609
-	sta $06E2
+	lda nt_cursor+1
+	adc nt_step+1
+	sta nt_cursor+1
 @LB820:
 	jmp @LB7BC
 @LB823:
@@ -2806,8 +2806,8 @@ DrawMazeStrawberries:
 PickStrawberryCell:
 	lda nt_cursor
 	sta strawberry_saved_nt
-	lda $06E2
-	sta $0629
+	lda nt_cursor+1
+	sta strawberry_saved_nt+1
 	lda player_cell
 	sta snap_x_frac
 	lda walker_dir
@@ -2818,10 +2818,10 @@ PickStrawberryCell:
 	sbc #$40
 	sta nt_cursor
 	sta rect_src
-	lda $06E2
+	lda nt_cursor+1
 	sbc #$00
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda player_cell
 	sec
 	sbc #$10
@@ -2836,10 +2836,10 @@ PickStrawberryCell:
 	adc #$40
 	sta nt_cursor
 	sta rect_src
-	lda $06E2
+	lda nt_cursor+1
 	adc #$00
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda player_cell
 	clc
 	adc #$10
@@ -2854,10 +2854,10 @@ PickStrawberryCell:
 	sbc #$02
 	sta nt_cursor
 	sta rect_src
-	lda $06E2
+	lda nt_cursor+1
 	sbc #$00
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda player_cell
 	sec
 	sbc #$01
@@ -2872,10 +2872,10 @@ PickStrawberryCell:
 	adc #$02
 	sta nt_cursor
 	sta rect_src
-	lda $06E2
+	lda nt_cursor+1
 	adc #$00
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda player_cell
 	clc
 	adc #$01
@@ -2985,8 +2985,8 @@ DrawStrawberryCount:
 @LB9BD:
 	lda nt_cursor
 	sta counter_saved_nt
-	lda $06E2
-	sta $0639
+	lda nt_cursor+1
+	sta counter_saved_nt+1
 	lda rect_w
 	sta snap_x
 	lda rect_h
@@ -2996,12 +2996,12 @@ DrawStrawberryCount:
 	lda #$02
 	sta rect_h
 	lda #$03
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda #$00
 	sta loop_index
 	sta hud_digits
-	sta $0630
+	sta hud_digits+1
 	lda strawberries
 	sta hud_digits
 @LB9F8:
@@ -3013,7 +3013,7 @@ DrawStrawberryCount:
 	sbc #$0A
 	sta hud_digits
 	clc
-	inc $0630
+	inc hud_digits+1
 	jmp @LB9F8
 @LBA0F:
 	ldy loop_index
@@ -3032,8 +3032,8 @@ DrawStrawberryCount:
 	bcc @LBA0F
 	lda counter_saved_nt
 	sta nt_cursor
-	lda $0639
-	sta $06E2
+	lda counter_saved_nt+1
+	sta nt_cursor+1
 	lda snap_x
 	sta rect_w
 	lda snap_y
@@ -3073,21 +3073,21 @@ UpdateCountdown:
 @LBA8C:
 	lda nt_cursor
 	sta div8_rem
-	lda $06E2
-	sta $060D
+	lda nt_cursor+1
+	sta saved_cursor_hi
 	lda rect_w
 	sta div8_floor
 	lda rect_h
-	sta $060F
+	sta saved_rect_h
 	lda #$00
 	sta loop_index
 	sta hud_digits
-	sta $0630
+	sta hud_digits+1
 	lda time_left
 	sta hud_digits
 	lda #$03
-	sta $06DE
-	sta $06E2
+	sta rect_src+1
+	sta nt_cursor+1
 	lda #$01
 	sta rect_w
 	lda #$02
@@ -3101,7 +3101,7 @@ UpdateCountdown:
 	sbc #$0A
 	sta hud_digits
 	clc
-	inc $0630
+	inc hud_digits+1
 	jmp @LBAC7
 @LBADE:
 	ldy loop_index
@@ -3120,11 +3120,11 @@ UpdateCountdown:
 	bcc @LBADE
 	lda div8_rem
 	sta nt_cursor
-	lda $060D
-	sta $06E2
+	lda saved_cursor_hi
+	sta nt_cursor+1
 	lda div8_floor
 	sta rect_w
-	lda $060F
+	lda saved_rect_h
 	sta rect_h
 	lda #$00
 	sta time_redraw
@@ -3141,16 +3141,16 @@ DrawHudBar:
 	lda #$40
 	sta rect_src
 	lda #$03
-	sta $06DE
+	sta rect_src+1
 	lda #$80
 	sta nt_cursor
 	lda #$03
-	sta $06E2
+	sta nt_cursor+1
 	jsr QueueTileRect
 	lda #$02
 	sta nt_step
 	lda #$00
-	sta $0609
+	sta nt_step+1
 	lda #$00
 	sta loop_index
 @LBB56:
@@ -3164,9 +3164,9 @@ DrawHudBar:
 	clc
 	adc nt_step
 	sta nt_cursor
-	lda $06E2
-	adc $0609
-	sta $06E2
+	lda nt_cursor+1
+	adc nt_step+1
+	sta nt_cursor+1
 	jmp @LBB56
 @LBB7A:
 	lda #$00
@@ -3224,16 +3224,16 @@ DrawTileRect:
 	clc
 	adc snap_y
 	sta nt_cursor
-	lda $06E2
+	lda nt_cursor+1
 	adc #$00
-	sta $06E2
+	sta nt_cursor+1
 	lda rect_src
 	clc
 	adc snap_y
 	sta rect_src
-	lda $06DE
+	lda rect_src+1
 	adc #$00
-	sta $06DE
+	sta rect_src+1
 	lda mg_scratch_lo
 	sta rect_cols
 	jmp @LBB91
@@ -3247,11 +3247,11 @@ DrawTileRect:
 QueueTileRect:
 	lda rect_src
 	sta ptr2
-	lda $06DE
+	lda rect_src+1
 	sta ptr2_hi
 	lda nt_cursor
 	sta ptr1
-	lda $06E2
+	lda nt_cursor+1
 	sta ptr1_hi
 	lda rect_w
 	sta count
@@ -3263,11 +3263,11 @@ QueueTileRect:
 QueueTileRectAttr:
 	lda rect_src
 	sta ptr2
-	lda $06DE
+	lda rect_src+1
 	sta ptr2_hi
 	lda nt_cursor
 	sta ptr1
-	lda $06E2
+	lda nt_cursor+1
 	sta ptr1_hi
 	lda rect_w
 	sta count
@@ -3276,11 +3276,11 @@ QueueTileRectAttr:
 	jsr QueueNametableRect
 	lda rect_src
 	sta ptr2
-	lda $06DE
+	lda rect_src+1
 	sta ptr2_hi
 	lda nt_cursor
 	sta ptr1
-	lda $06E2
+	lda nt_cursor+1
 	sta ptr1_hi
 	lda rect_w
 	sta count
@@ -3346,15 +3346,15 @@ TickCounters:
 	adc #$01
 	sta game_rng
 	lda #$00
-	adc $0601
-	sta $0601
+	adc game_rng+1
+	sta game_rng+1
 	lda second_ticks
 	clc
 	adc #$01
 	sta second_ticks
 	lda #$00
-	adc $06D4
-	sta $06D4
+	adc second_ticks+1
+	sta second_ticks+1
 	rts
 ; $06DC-$06FE (35 bytes) -> map_state_backup
 SaveMapState:
@@ -3565,13 +3565,13 @@ AnimateHourglass:
 	bne @LBED5
 	lda nt_cursor
 	sta hourglass_saved_nt
-	lda $06E2
-	sta $062B
+	lda nt_cursor+1
+	sta hourglass_saved_nt+1
 	lda #$44
 	sta nt_cursor
 	lda #$03
-	sta $06E2
-	sta $06DE
+	sta nt_cursor+1
+	sta rect_src+1
 	lda hourglass_frame
 	cmp #$07
 	bcc @LBEBD
@@ -3584,8 +3584,8 @@ AnimateHourglass:
 	jsr QueueTileRect
 	lda hourglass_saved_nt
 	sta nt_cursor
-	lda $062B
-	sta $06E2
+	lda hourglass_saved_nt+1
+	sta nt_cursor+1
 @LBED5:
 	rts
 ; all 5 LocationCells == 1 in map_grid -> all_cleared
@@ -3619,7 +3619,7 @@ OpenVolcanoPath:
 	lda #$1A
 	sta rect_src
 	lda #$01
-	sta $06DE
+	sta rect_src+1
 	lda #$02
 	sta rect_w
 	sta rect_h
@@ -3628,7 +3628,7 @@ OpenVolcanoPath:
 	lda BridgeTilesLo,y
 	sta nt_cursor
 	lda BridgeTilesHi,y
-	sta $06E2
+	sta nt_cursor+1
 	jsr QueueTileRect
 	ldy loop_index
 	lda BridgeCells,y

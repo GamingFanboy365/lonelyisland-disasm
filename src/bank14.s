@@ -147,11 +147,11 @@ InitMapVars:
 	lda #$C4
 	sta nt_cursor
 	lda #$01
-	sta $06E2
+	sta nt_cursor+1
 	lda #$10
 	sta step_pixels
 	lda #$01
-	sta $06D7
+	sta unused_06D7
 	lda #$02
 	sta unused_0678
 	lda #$02
@@ -393,7 +393,7 @@ RunShapesGame:
 	lda #$C2
 	sta nt_cursor
 	lda #$02
-	sta $06E2
+	sta nt_cursor+1
 	lda #$02
 	sta rect_w
 	sta rect_h
@@ -807,7 +807,7 @@ RunMazeGame:
 	lda #$C2
 	sta nt_cursor
 	lda #$02
-	sta $06E2
+	sta nt_cursor+1
 	lda #$02
 	sta rect_w
 	sta rect_h
@@ -825,19 +825,19 @@ RunMazeGame:
 	lda #$C8
 	sta monkey_x
 	lda #$18
-	sta $0645
+	sta monkey_x+1
 	lda #$78
-	sta $0646
+	sta monkey_x+2
 	lda #$60
 	sta monkey_y
 	lda #$80
-	sta $0648
+	sta monkey_y+1
 	lda #$C0
-	sta $0649
+	sta monkey_y+2
 	lda #$00
 	sta monkey_dir
-	sta $0642
-	sta $0643
+	sta monkey_dir+1
+	sta monkey_dir+2
 	lda #$10
 	sta step_pixels
 	lda #$02
@@ -927,12 +927,12 @@ DrawClearedLocations:
 	asl a
 	sta rect_src
 	lda #$04
-	sta $06DE
+	sta rect_src+1
 	ldy location_id
 	lda ClearedOverlayLo,y
 	sta nt_cursor
 	lda ClearedOverlayHi,y
-	sta $06E2
+	sta nt_cursor+1
 	lda #$02
 	sta rect_w
 	sta rect_h
@@ -1335,8 +1335,8 @@ CellStrawberry:
 	jsr QueueTileRect
 	lda strawberry_saved_nt
 	sta nt_cursor
-	lda $0629
-	sta $06E2
+	lda strawberry_saved_nt+1
+	sta nt_cursor+1
 	lda #$01
 	sta strawberries_redraw
 	ldy player_cell
@@ -1416,10 +1416,10 @@ CellVolcano:  ; (not seen executing; reached by static analysis)
 ; swap palette_buf $0401/$0402 (island-map colour cycling)
 SwapMapColours:
 	lda pal_bg0_c1
-	sta $061E
+	sta colour_swap_tmp
 	lda pal_bg0_c2
 	sta pal_bg0_c1
-	lda $061E
+	lda colour_swap_tmp
 	sta pal_bg0_c2
 	rts
 ; box around ($065F,$0660) -> $0659-$065C
@@ -1620,9 +1620,9 @@ StepUp:
 	sec
 	sbc #$40
 	sta nt_cursor
-	lda $06E2
+	lda nt_cursor+1
 	sbc #$00
-	sta $06E2
+	sta nt_cursor+1
 @LD2F0:
 	jsr EndStep
 @LD2F3:
@@ -1680,9 +1680,9 @@ StepDown:
 	clc
 	adc #$40
 	sta nt_cursor
-	lda $06E2
+	lda nt_cursor+1
 	adc #$00
-	sta $06E2
+	sta nt_cursor+1
 @LD37B:
 	jmp StepWalkerDone
 ; direction 3
@@ -1745,9 +1745,9 @@ StepLeft:
 	sec
 	sbc #$02
 	sta nt_cursor
-	lda $06E2
+	lda nt_cursor+1
 	sbc #$00
-	sta $06E2
+	sta nt_cursor+1
 @LD413:
 	jmp StepWalkerDone
 ; direction 4
@@ -1802,9 +1802,9 @@ StepRight:
 	clc
 	adc #$02
 	sta nt_cursor
-	lda $06E2
+	lda nt_cursor+1
 	adc #$00
-	sta $06E2
+	sta nt_cursor+1
 @LD498:
 	jsr EndStep
 @LD49B:

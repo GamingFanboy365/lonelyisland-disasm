@@ -3558,39 +3558,39 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	stx tmp2
 @LF78B:  ; (not seen executing; found by linear sweep)
 	ldx tmp2
-	lda $60B8,x
+	lda obj_flags,x
 	and #$C0
 	beq @LF7E1
-	lda $6058,x
+	lda obj_msprite,x
 	cmp #$FF
 	beq @LF7E1
-	lda $60C8,x
+	lda obj_flags2,x
 	and #$80
 	bne @LF7C2
-	lda $6020,x
+	lda obj_y,x
 	sec
 	sbc cam_y
-	sta $6048,x
-	lda $6028,x
+	sta obj_screen_y,x
+	lda obj_y_hi,x
 	sbc cam_y_hi
 	bne @LF7E1
-	lda $6038,x
+	lda obj_x,x
 	sec
 	sbc cam_x
-	sta $6050,x
-	lda $6040,x
+	sta obj_screen_x,x
+	lda obj_x_hi,x
 	sbc cam_x_hi
 	bne @LF7E1
 @LF7C2:  ; (not seen executing; found by linear sweep)
-	lda $6048,x
+	lda obj_screen_y,x
 	sta msprite_y
-	lda $6050,x
+	lda obj_screen_x,x
 	sta msprite_x
 	lda saved_result,x
 	sta msprite_attr
-	lda $6160,x
+	lda obj_chr,x
 	sta msprite_chr
-	lda $6158,x
+	lda obj_bank,x
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	jsr DrawObject
@@ -3606,7 +3606,7 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	rts
 ; unreferenced: one object (palette/hitbox load + metasprite)
 DrawObject:  ; (not seen executing; found by linear sweep)
-	lda $6058,x
+	lda obj_msprite,x
 	asl a
 	tay
 	lda $8001,y
@@ -3619,15 +3619,15 @@ DrawObject:  ; (not seen executing; found by linear sweep)
 	lda $8102,y
 	sta ptr2_hi
 @LF80C:  ; (not seen executing; found by linear sweep)
-	lda $60E8,x
+	lda obj_reload,x
 	and #$80
 	beq @LF824
 	jsr SetSpriteChrFromHeader
 	jsr LoadMetaspritePalettes
 	jsr LoadObjectHeaderData
-	lda $60E8,x
+	lda obj_reload,x
 	and #$7F
-	sta $60E8,x
+	sta obj_reload,x
 @LF824:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetaspriteData
 	rts
@@ -3635,28 +3635,28 @@ DrawObject:  ; (not seen executing; found by linear sweep)
 LoadObjectHeaderData:  ; (not seen executing; found by linear sweep)
 	ldy #$0A
 	lda (ptr2),y
-	sta $6130,x
+	sta obj_hdr0A,x
 	iny
 	lda (ptr2),y
-	sta $6138,x
+	sta obj_hdr0B,x
 	iny
 	lda (ptr2),y
-	sta $6140,x
+	sta obj_hdr0C,x
 	iny
 	lda (ptr2),y
-	sta $6148,x
+	sta obj_hdr0D,x
 	iny
 	lda (ptr2),y
-	sta $61D0,x
+	sta obj_hdr0E,x
 	iny
 	lda (ptr2),y
-	sta $61D8,x
+	sta obj_hdr0F,x
 	iny
 	lda (ptr2),y
-	sta $61E0,x
+	sta obj_hdr10,x
 	iny
 	lda (ptr2),y
-	sta $61E8,x
+	sta obj_hdr11,x
 	rts
 ; (dead object system) metasprite header bytes 0-1 -> SetSpriteChrBanks
 SetSpriteChrFromHeader:  ; (not seen executing; found by linear sweep)
@@ -3894,69 +3894,69 @@ DrawMetaspriteData:
 HideAllSprites:
 	lda #$F8
 	sta oam_buffer
-	sta $0204
-	sta $0208
-	sta $020C
-	sta $0210
-	sta $0214
-	sta $0218
-	sta $021C
-	sta $0220
-	sta $0224
-	sta $0228
-	sta $022C
-	sta $0230
-	sta $0234
-	sta $0238
-	sta $023C
-	sta $0240
-	sta $0244
-	sta $0248
-	sta $024C
-	sta $0250
-	sta $0254
-	sta $0258
-	sta $025C
-	sta $0260
-	sta $0264
-	sta $0268
-	sta $026C
-	sta $0270
-	sta $0274
-	sta $0278
-	sta $027C
-	sta $0280
-	sta $0284
-	sta $0288
-	sta $028C
-	sta $0290
-	sta $0294
-	sta $0298
-	sta $029C
-	sta $02A0
-	sta $02A4
-	sta $02A8
-	sta $02AC
-	sta $02B0
-	sta $02B4
-	sta $02B8
-	sta $02BC
-	sta $02C0
-	sta $02C4
-	sta $02C8
-	sta $02CC
-	sta $02D0
-	sta $02D4
-	sta $02D8
-	sta $02DC
-	sta $02E0
-	sta $02E4
-	sta $02E8
-	sta $02EC
-	sta $02F0
-	sta $02F4
-	sta $02F8
-	sta $02FC
+	sta oam_buffer+4
+	sta oam_buffer+8
+	sta oam_buffer+12
+	sta oam_buffer+16
+	sta oam_buffer+20
+	sta oam_buffer+24
+	sta oam_buffer+28
+	sta oam_buffer+32
+	sta oam_buffer+36
+	sta oam_buffer+40
+	sta oam_buffer+44
+	sta oam_buffer+48
+	sta oam_buffer+52
+	sta oam_buffer+56
+	sta oam_buffer+60
+	sta oam_buffer+64
+	sta oam_buffer+68
+	sta oam_buffer+72
+	sta oam_buffer+76
+	sta oam_buffer+80
+	sta oam_buffer+84
+	sta oam_buffer+88
+	sta oam_buffer+92
+	sta oam_buffer+96
+	sta oam_buffer+100
+	sta oam_buffer+104
+	sta oam_buffer+108
+	sta oam_buffer+112
+	sta oam_buffer+116
+	sta oam_buffer+120
+	sta oam_buffer+124
+	sta oam_buffer+128
+	sta oam_buffer+132
+	sta oam_buffer+136
+	sta oam_buffer+140
+	sta oam_buffer+144
+	sta oam_buffer+148
+	sta oam_buffer+152
+	sta oam_buffer+156
+	sta oam_buffer+160
+	sta oam_buffer+164
+	sta oam_buffer+168
+	sta oam_buffer+172
+	sta oam_buffer+176
+	sta oam_buffer+180
+	sta oam_buffer+184
+	sta oam_buffer+188
+	sta oam_buffer+192
+	sta oam_buffer+196
+	sta oam_buffer+200
+	sta oam_buffer+204
+	sta oam_buffer+208
+	sta oam_buffer+212
+	sta oam_buffer+216
+	sta oam_buffer+220
+	sta oam_buffer+224
+	sta oam_buffer+228
+	sta oam_buffer+232
+	sta oam_buffer+236
+	sta oam_buffer+240
+	sta oam_buffer+244
+	sta oam_buffer+248
+	sta oam_buffer+252
 	lda #$00
 	sta oam_index
 	rts
@@ -4013,49 +4013,49 @@ LoadSpritePalette:
 	sta pal_spr_c0_3,x
 	iny
 	lda (ptr2),y
-	sta $0411,x
+	sta palette_buf+17,x
 	iny
 	lda (ptr2),y
-	sta $0412,x
+	sta palette_buf+18,x
 	iny
 	lda (ptr2),y
-	sta $0413,x
+	sta palette_buf+19,x
 	iny
 	lda (ptr2),y
 	sta pal_spr_c4_7,x
 	iny
 	lda (ptr2),y
-	sta $0431,x
+	sta palette_buf+49,x
 	iny
 	lda (ptr2),y
-	sta $0432,x
+	sta palette_buf+50,x
 	iny
 	lda (ptr2),y
-	sta $0433,x
+	sta palette_buf+51,x
 	iny
 	lda (ptr2),y
 	sta pal_spr_c8_11,x
 	iny
 	lda (ptr2),y
-	sta $0451,x
+	sta palette_buf+81,x
 	iny
 	lda (ptr2),y
-	sta $0452,x
+	sta palette_buf+82,x
 	iny
 	lda (ptr2),y
-	sta $0453,x
+	sta palette_buf+83,x
 	iny
 	lda (ptr2),y
 	sta pal_spr_c12_15,x
 	iny
 	lda (ptr2),y
-	sta $0471,x
+	sta palette_buf+113,x
 	iny
 	lda (ptr2),y
-	sta $0472,x
+	sta palette_buf+114,x
 	iny
 	lda (ptr2),y
-	sta $0473,x
+	sta palette_buf+115,x
 	lda palette_buf,x
 	sta pal_spr_c0_3,x
 	rts

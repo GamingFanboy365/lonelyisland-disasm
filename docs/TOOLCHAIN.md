@@ -138,7 +138,11 @@ cmp a.txt b.txt
    ram $0030 prg_bank_8000      ; current $8000 bank
    rom $1E191 ApplyPrg8000      ; ROM offset = bank * $2000 + (CPU address - bank base)
    ```
-3. `python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py`
+   A RAM symbol can give its size at the start of its comment — `[8]`, `256-byte`,
+   `16-bit` (or `... ([2])` / `(16-bit)` at the end) — and accesses inside it are then
+   written as `name+offset` (e.g. `oam_buffer+4`, `game_rng+1`).
+3. `python3 tools/disasm.py && python3 tools/build.py && python3 tools/status.py && python3 tools/ramdoc.py`
+   (`ramdoc.py` regenerates the symbol tables in `docs/RAM.md`)
 4. Write what you learned in `docs/`.
 
 ## 8. Licensing hygiene
