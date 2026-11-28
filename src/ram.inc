@@ -1,0 +1,131 @@
+; RAM variables (from data/symbols/*.sym).  See docs/RAM.md.
+
+soft_sp                  = $000D  ; software stack pointer for the unused SoftStack* routines
+ppuctrl_shadow           = $0018  ; written to $2000 every NMI
+ppumask_shadow           = $0019  ; written to $2001 every NMI
+scroll_x                 = $001A  ; written to $2005 every NMI
+scroll_y                 = $001B  ; written to $2005 every NMI
+irq_ppuaddr_hi           = $001C  ; IrqRasterSplit: first $2006 write (unused)
+irq_ppuaddr_lo           = $001D  ; IrqRasterSplit: second $2006 write (unused)
+mirroring_shadow         = $001E  ; written to $4106 every NMI
+irq_scanline             = $001F  ; scanline IRQ latch value ($FF at init)
+irq_ppuctrl              = $0020  ; IrqRasterSplit: $2000 value (unused)
+irq_ppumask              = $0021  ; IrqRasterSplit: $2001 value (unused)
+irq_scroll_x             = $0022  ; IrqRasterSplit: $2005 first write (unused)
+irq_scroll_y             = $0023  ; IrqRasterSplit: $2005 second write (unused)
+vt_videoctrl_shadow      = $0024  ; written to $2010 every NMI
+vt_chrhigh_shadow        = $0025  ; written to $2018 every NMI
+frame_counter            = $0026  ; 24-bit, incremented every completed frame ($26-$28)
+vram_queue_read          = $002C  ; read index into the $0300 VRAM queue ring
+vram_queue_write         = $002D  ; write index into the $0300 VRAM queue ring
+prg_bank_8000            = $0030  ; current $8000 bank
+prg_bank_a000            = $0031  ; current $A000 bank
+pad1_new                 = $0034  ; buttons newly pressed this frame, pad 1 (A B Sel Start U D L R = bit 7..0)
+pad2_new                 = $0035  ; buttons newly pressed this frame, pad 2
+pad1_held                = $0036  ; buttons held, pad 1
+pad2_held                = $0037  ; buttons held, pad 2
+oam_index                = $0038  ; next free byte in the $0200 OAM buffer
+saved_sp                 = $0039  ; S saved by the stack-pull row/column uploads
+irq_vector               = $003A  ; IRQ calls JMP ($003A); $FCC3 at init, never changed
+nmi_vector               = $003C  ; NMI calls JMP ($003C); $FC36 at init, never changed
+nmi_flags                = $003E  ; bit 7 set: frame not ready, skip the per-frame video updates; bit 5: objects being drawn (dead code)
+rng_seed                 = $0040  ; LCG x*21+1, stepped by EndFrame; never read by the game
+chr_bank_bg0             = $0041  ; -> $2016
+chr_bank_bg1             = $0042  ; -> $2017
+chr_bank_sp0             = $0043  ; -> $2012
+chr_bank_sp1             = $0044  ; -> $2013
+chr_bank_sp2             = $0045  ; -> $2014
+chr_bank_sp3             = $0046  ; -> $2015
+irq_enable               = $0047  ; 0 = scanline IRQ off (always), 1 = on
+chr_base                 = $0048  ; CHR bank offset from $01FE at boot (multicart relocation; 0 here)
+boot_param               = $0049  ; copied from $01FF at boot, never used
+screen_layout            = $004A  ; screen header +0: nametable layout (JumpTableDispatch index)
+screen_videoctrl         = $004B  ; screen header +1: bits ORed into $2010
+screen_chr_bg0           = $004C  ; screen header +4: BG CHR bank 0
+screen_chr_bg1           = $004D  ; screen header +5: BG CHR bank 1
+screen_nt_index          = $004E  ; screen header +8: nametable data index (1 KiB units from bank 5)
+screen_nt_offset         = $004F  ; screen header +9: low byte of the nametable data address
+screen_palette_ptr       = $0050  ; screen header +10/+11: pointer to 64 two-byte BG colours
+screen_id                = $0052  ; screen number for LoadScreen
+screen_chrhigh           = $0053  ; screen header +6: ORed into $2018 (bit 3 BKPAGE)
+screen_nt_select         = $0055  ; low 2 bits -> $2000 nametable select
+screen_scroll_y          = $0058  ; initial scroll_y for LoadScreen
+screen_scroll_x          = $0059  ; initial scroll_x for LoadScreen
+scrollmap_id             = $005C  ; scroll map number for LoadScrollMap
+cam_screen_row           = $005E  ; scroll map: screen row of the camera
+cam_screen_col           = $005F  ; scroll map: screen column of the camera
+cam_meta_row             = $0062  ; scroll map: metatile row (0-15) inside the screen
+cam_meta_col             = $0063  ; scroll map: metatile column (0-15) inside the screen
+cam_tile_row             = $0066  ; scroll map: nametable tile row (0-29) at the top edge
+cam_tile_col             = $0067  ; scroll map: nametable tile column (0-31) at the left edge
+map_height               = $006E  ; scroll map header +0: height in screens
+map_width                = $006F  ; scroll map header +1: width in screens
+scroll_dy                = $007E  ; signed scroll speed y (pixels/frame)
+scroll_dx                = $007F  ; signed scroll speed x (pixels/frame)
+scroll_allow             = $0080  ; bits 0-3 = right/left/down/up allowed (from screen flags); bit 7 = ?
+scrollmap_bank           = $0081  ; bank holding the scroll map data
+scroll_flags             = $0087  ; $80 = engine active; bits 0-3 move R/L/D/U pending; bit 4 row / bit 5 column buffer ready
+row_buf_vram             = $0088  ; 16-bit PPU address for FlushRowBuffer
+col_buf_vram             = $008A  ; 16-bit PPU address for FlushColumnBuffer
+cam_y                    = $008C  ; 16-bit camera world y
+cam_x                    = $008E  ; 16-bit camera world x
+scrollmap_attr_bank      = $0094  ; bank holding the map attribute/collision data (9)
+map_wrap                 = $0095  ; bit 6 wrap horizontally, bit 7 vertically (never set)
+msprite_y                = $00A9  ; DrawMetasprite base y
+msprite_x                = $00AB  ; DrawMetasprite base x
+msprite_attr             = $00AE  ; DrawMetasprite attribute XOR (bits 0 and 5 used)
+msprite_chr              = $00B3  ; high nibble: tile offset; low bits: sprite CHR slot count for SetSpriteChrBanks
+snd_data_ptr             = $00F0  ; (2) driver pointer to the current stream byte (driver-only zero page $F0-$FD)
+snd_period               = $00FC  ; (2) period being written
+row_buffer               = $0100  ; 32 tiles for FlushRowBuffer
+col_buffer               = $0120  ; 32 tiles for FlushColumnBuffer
+attr_shadow              = $0140  ; 2 x 64-byte copies of the attribute tables
+oam_buffer               = $0200  ; 256-byte OAM shadow, DMA'd every NMI
+vram_queue               = $0300  ; 256-byte ring of VRAM write records
+palette_buf              = $0400  ; 128-byte palette, VT DMA to $3F00 every NMI
+palette_buf_hi           = $0480  ; second bytes of the 2-byte colours (COLCOMP only; never uploaded)
+snd_ch_timer             = $0501  ; [6] frames left before the next event is read
+snd_ch_sound             = $0507  ; [6] sound id owning the channel (0 = idle); also the priority
+snd_ch_unit              = $050D  ; [6] frames per length unit ($Dn / $E6 / raw $0n)
+snd_ch_flags             = $0513  ; [6] b0 raw(SFX) format, b1-2 envelope phase, b3 loop open, b5 inside $FD call, b6 resting, b7 sweep/hold
+snd_ch_loop_count        = $0519  ; [6] $FB/$FE repeat counter
+snd_ch_ptr_lo            = $0525  ; [6] stream pointer
+snd_ch_ptr_hi            = $052B  ; [6]
+snd_ch_loop_lo           = $0531  ; [6] address after the last $FB
+snd_ch_loop_hi           = $0537  ; [6]
+snd_ch_ret_lo            = $0549  ; [6] return address of a $FD call
+snd_ch_ret_hi            = $054F  ; [6]
+snd_ch_last_hi           = $0555  ; [6] last period-high value written ($4003 is only rewritten when it changes); $F8 after start
+snd_cur_channel          = $0558  ; channel being updated (X)
+snd_ch_env_level         = $055B  ; [6] current envelope level
+snd_cur_regofs           = $055D  ; APU register offset of the channel being updated (0/4/8/C)
+snd_cur_sound            = $055E  ; sound id being started by SndStart
+snd_ch_volume            = $0561  ; [6] volume / attenuation nibble ($0563 = triangle linear parameter)
+snd_tri_timer            = $0564  ; triangle frame counter for the linear-counter cut (reset on each note)
+snd_ch_ctrl              = $0567  ; [6] high bits for $4000/$4004/$400C (duty, halt, constant volume)
+snd_pause                = $0569  ; pause flag (only sound $27 keeps running) - never set by the game
+snd_speed_div            = $056A  ; $EE speed divider, only read by the dead entry SndUpdateDivided
+snd_ch_atten             = $056D  ; [6] attenuation subtracted from envelope levels ($Fn, $Dn)
+snd_speed_count          = $0570  ; counter for snd_speed_div
+snd_ch_fx                = $0572  ; [6] b4 vibrato on, b5 alternate volume mode ($E9), b7 misc
+snd_dmc_kit              = $0584  ; DMC kit offset chosen by drum-track $En (3/$0F/$1B)
+snd_ch_detune            = $0586  ; [6] $ED/$EF: period offset (bit7 set = add, else subtract)
+snd_tri_linear           = $0589  ; last value written to $4008
+snd_ch_octave            = $058B  ; [6] octave 0-5 (period >> 5-octave)
+snd_ch_transpose         = $058E  ; [6] transpose in table bytes (2 per semitone); bit7 = downwards
+snd_ch_period_lo         = $0591  ; [3] base period of the current note (vibrato/echo reference)
+snd_ch_period_hi         = $0594  ; [3]
+snd_ch_envelope          = $0597  ; [6] envelope number (index into SndEnvTable); bit7 = linear decay
+snd_ch_env_timer         = $0599  ; [6] frames until the next envelope step
+snd_ch_env_pos           = $059B  ; [6] position in the envelope sequence
+snd_ch_release_at        = $05A1  ; [6] frames-left threshold where the release phase starts
+snd_ch_release_frac      = $05A3  ; [6] release point in 16ths of the note length
+snd_ch_decay_rate        = $05A5  ; [6] frames per release decay step
+snd_ch_last_lo           = $05A9  ; [2] last period-low written for pulse 1/2 (restored after an SFX)
+snd_ch_vib_table         = $05B1  ; [2] vibrato sequence number
+snd_ch_release_mode      = $05B9  ; [2] $E9 parameter
+snd_ch_echo              = $05BB  ; [2] $EC echo setting ($80 = off)
+snd_ch_decay             = $05BF  ; [2] release decay amount subtracted from envelope levels
+snd_echo_lo              = $05C1  ; [8] ring of the last 4 note periods for pulse 1 / pulse 2
+snd_echo_hi              = $05C9  ; [8]
+sound_request            = $05CD  ; $FF idle, $FE stop all, else sound/song number for bank 10

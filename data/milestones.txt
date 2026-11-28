@@ -1,0 +1,20 @@
+# Project milestones used by tools/status.py.
+# area | weight | percent done | description
+disasm | 3 | 100 | Byte-identical rebuild from source (tools/build.py)
+disasm | 2 | 100 | Opcode descrambling; descrambled ROM verified frame-identical
+disasm | 1 | 100 | Trace-driven code/data separation tooling
+docs | 2 | 100 | VT03 hardware reference (docs/VT03.md)
+docs | 2 | 0 | Engine and RAM map (docs/game/engine.md, docs/RAM.md)
+docs | 2 | 0 | Game flow and minigames (docs/game/gameflow.md)
+docs | 1 | 0 | Sound driver (docs/game/sound.md)
+docs | 2 | 0 | Graphics data formats (docs/game/graphics_data.md)
+docs | 1 | 0 | Unused content (docs/UNUSED.md)
+docs | 1 | 0 | MediaWiki articles (wiki/)
+nes | 2 | 100 | Stage 1 IPS: descrambled ROM (submapper 0, still VT03)
+nes | 2 | 100 | Graphics converter: 4bpp scene -> NES palettes + 2bpp CHR (tools/convert_gfx.py)
+nes | 2 | 0 | Convert every palette and graphics set the game uses (batch, consistent tiles)
+nes | 3 | 0 | Code patches: palette upload 128 -> 32 bytes, drop $2010/$2018 writes
+nes | 3 | 0 | Code patches: CHR banking and sprite CHR extension -> MMC3 banks
+nes | 2 | 0 | Code patches: PRG banking and IRQ -> MMC3 registers
+nes | 2 | 0 | Stage 2 IPS: MMC3 (mapper 4) ROM that boots to the island map
+nes | 3 | 0 | All minigames playable on a standard NES; test on hardware/accurate emulators

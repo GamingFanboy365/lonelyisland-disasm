@@ -1,0 +1,144 @@
+# Sound driver (bank 10, mapped at $8000 by the NMI).  See docs/game/sound.md.
+# sound_request ($05CD), StopSound and PlaySound are in engine.sym.
+# Channel arrays are indexed by driver channel X: 0 pulse1 music, 1 pulse2 music,
+# 2 triangle music, 3 drum track (triggers ch5 SFX or DMC), 4 pulse1 SFX, 5 noise SFX.
+# --- RAM: request / global
+ram $0507 snd_ch_sound         ; [6] sound id owning the channel (0 = idle); also the priority
+ram $0501 snd_ch_timer         ; [6] frames left before the next event is read
+ram $050D snd_ch_unit          ; [6] frames per length unit ($Dn / $E6 / raw $0n)
+ram $0513 snd_ch_flags         ; [6] b0 raw(SFX) format, b1-2 envelope phase, b3 loop open, b5 inside $FD call, b6 resting, b7 sweep/hold
+ram $0519 snd_ch_loop_count    ; [6] $FB/$FE repeat counter
+ram $0525 snd_ch_ptr_lo        ; [6] stream pointer
+ram $052B snd_ch_ptr_hi        ; [6]
+ram $0531 snd_ch_loop_lo       ; [6] address after the last $FB
+ram $0537 snd_ch_loop_hi       ; [6]
+ram $0549 snd_ch_ret_lo        ; [6] return address of a $FD call
+ram $054F snd_ch_ret_hi        ; [6]
+ram $0555 snd_ch_last_hi       ; [6] last period-high value written ($4003 is only rewritten when it changes); $F8 after start
+ram $0558 snd_cur_channel      ; channel being updated (X)
+ram $055B snd_ch_env_level     ; [6] current envelope level
+ram $055D snd_cur_regofs       ; APU register offset of the channel being updated (0/4/8/C)
+ram $055E snd_cur_sound        ; sound id being started by SndStart
+ram $0561 snd_ch_volume        ; [6] volume / attenuation nibble ($0563 = triangle linear parameter)
+ram $0564 snd_tri_timer        ; triangle frame counter for the linear-counter cut (reset on each note)
+ram $0567 snd_ch_ctrl          ; [6] high bits for $4000/$4004/$400C (duty, halt, constant volume)
+ram $0569 snd_pause            ; pause flag (only sound $27 keeps running) - never set by the game
+ram $056A snd_speed_div        ; $EE speed divider, only read by the dead entry SndUpdateDivided
+ram $056D snd_ch_atten         ; [6] attenuation subtracted from envelope levels ($Fn, $Dn)
+ram $0570 snd_speed_count      ; counter for snd_speed_div
+ram $0572 snd_ch_fx            ; [6] b4 vibrato on, b5 alternate volume mode ($E9), b7 misc
+ram $0584 snd_dmc_kit          ; DMC kit offset chosen by drum-track $En (3/$0F/$1B)
+ram $0586 snd_ch_detune        ; [6] $ED/$EF: period offset (bit7 set = add, else subtract)
+ram $0589 snd_tri_linear       ; last value written to $4008
+ram $058B snd_ch_octave        ; [6] octave 0-5 (period >> 5-octave)
+ram $058E snd_ch_transpose     ; [6] transpose in table bytes (2 per semitone); bit7 = downwards
+ram $0591 snd_ch_period_lo     ; [3] base period of the current note (vibrato/echo reference)
+ram $0594 snd_ch_period_hi     ; [3]
+ram $0597 snd_ch_envelope      ; [6] envelope number (index into SndEnvTable); bit7 = linear decay
+ram $0599 snd_ch_env_timer     ; [6] frames until the next envelope step
+ram $059B snd_ch_env_pos       ; [6] position in the envelope sequence
+ram $05A1 snd_ch_release_at    ; [6] frames-left threshold where the release phase starts
+ram $05A3 snd_ch_release_frac  ; [6] release point in 16ths of the note length
+ram $05A5 snd_ch_decay_rate    ; [6] frames per release decay step
+ram $05A9 snd_ch_last_lo       ; [2] last period-low written for pulse 1/2 (restored after an SFX)
+ram $05B1 snd_ch_vib_table     ; [2] vibrato sequence number
+ram $05B9 snd_ch_release_mode  ; [2] $E9 parameter
+ram $05BB snd_ch_echo          ; [2] $EC echo setting ($80 = off)
+ram $05BF snd_ch_decay         ; [2] release decay amount subtracted from envelope levels
+ram $05C1 snd_echo_lo          ; [8] ring of the last 4 note periods for pulse 1 / pulse 2
+ram $05C9 snd_echo_hi          ; [8]
+ram $00F0 snd_data_ptr         ; (2) driver pointer to the current stream byte (driver-only zero page $F0-$FD)
+ram $00FC snd_period           ; (2) period being written
+# --- ROM: bank 10 code
+rom $14001 SndResetChannels    ; free all 6 channels, then SndSilenceApu (used when music starts)
+rom $14013 SndSilenceApu       ; triangle off, pulse/noise volume 0, sweeps off
+rom $14045 SndStart            ; A = sound id: >=$37 DMC sample, >=$28 music (resets channels), else SFX
+rom $14059 SndLoadHeader       ; read the sound header, claim channels whose current id <= new id
+rom $140F6 SndSetPause         ; dead code: pause/unpause
+rom $14112 SndMutePulse
+rom $1411C SndRestorePulse1    ; restore pulse-1 music volume/period after the pulse SFX ends
+rom $14142 SndUpdateDivided    ; dead entry: speed divider + pause check, then SndUpdateChannels
+rom $14163 SndUpdateChannels   ; per-frame loop over the 6 channels
+rom $14182 SndUpdateChannel    ; count down, read the next event or run envelope/vibrato
+rom $1421D SndTriDecay         ; triangle: shorten the linear counter every 16 frames
+rom $14249 SndEnvStep          ; step the volume envelope sequence
+rom $14286 SndWriteVolume      ; level - attenuation (min 1) | ctrl bits -> $4000+x
+rom $142F5 SndEnvLinear        ; envelope "off" ($0597 bit7): linear decay
+rom $14309 SndEnvSustain
+rom $14310 SndCheckRelease     ; enter release phase when frames left < snd_ch_release_at
+rom $14343 SndEnvEnd           ; $FF in an envelope: hold
+rom $1435A SndEnvRelease       ; release phase: echo, then decay by one level every decay_rate frames
+rom $143DD SndVibratoStep
+rom $144A6 SndParseEvent       ; read events until one takes time; raw or music format by flags bit0
+rom $144AC SndParseMusic       ; music format: note/rest/$Dn/$En/$Fn
+rom $144D9 SndParseDrum        ; drum-track format (channel 3)
+rom $1450D SndPlayDrum         ; drum n -> SFX 1-5 on the noise channel or a DMC sample
+rom $14535 SndCmdDrumKit       ; drum track $En: choose DMC kit
+rom $14567 SndPlayDmc          ; A = sound id >= $37: DMC entry id-$35
+rom $14598 SndParseRaw         ; raw (SFX) format: $0n header, VH LL frames
+rom $1468B SndTriNote
+rom $1472C SndNote             ; music note $00-$BF
+rom $14769 SndNotePitch        ; note + transpose -> period table, shifted by octave
+rom $147D4 SndWritePeriod      ; write $4002/$4003 (high byte only when it changed)
+rom $14832 SndEchoPush
+rom $14878 SndApplyDetune
+rom $148A4 SndSetDuration      ; timer = unit * (low nibble + 1)
+rom $148F5 SndCalcRelease
+rom $14920 SndApuGate          ; X channel -> X register offset; carry set = pulse-1 music muted by SFX
+rom $14934 SndCmdRest          ; $Cn
+rom $1495E SndCmdInstrument    ; $Dn: unit, ctrl/volume, envelope, release
+rom $149C4 SndCmdExt           ; $En: octave (n<6) or extended command via SndExtCmdTable
+rom $149F3 SndExtCmdTable      ; $E6-$EF handlers
+rom $14A07 SndCmdSetUnit       ; $E6 xx
+rom $14A1E SndCmdSetEnvelope   ; $E7 xx
+rom $14A30 SndCmdSetRelease    ; $E8 xx
+rom $14A34 SndCmdDuty          ; $E9 xx
+rom $14A66 SndCmdTranspose     ; $EA xx
+rom $14A79 SndCmdVibrato       ; $EB tt dd
+rom $14AC9 SndCmdEcho          ; $EC xx
+rom $14AF9 SndCmdDetune        ; $ED xx / $EF xx
+rom $14B06 SndCmdSpeed         ; $EE xx (speed divider, has no effect: its reader is dead code)
+rom $14B24 SndCmdLoop          ; $FE nn (nn=$FF: $FE $FF lo hi = jump)
+rom $14B94 SndCmdFlow          ; $Fn dispatcher: $F0-$FA attenuation, $FB-$FF flow control
+rom $14BB4 SndCmdLoopStart     ; $FB
+rom $14BCE SndCmdClearCall     ; $FC
+rom $14BDA SndCmdCall          ; $FD lo hi = call, $FD inside a call = return
+rom $14C19 SndCmdEnd           ; $FF: free the channel, run its SndEndHandlers entry
+rom $14C37 SndEndMute
+rom $14C48 SndEndTriangle
+rom $14C58 SndEndSfxPulse      ; pulse SFX finished: give pulse 1 back to the music
+rom $14C85 SndEndNoise
+rom $14C8E SndSavePtr
+rom $14CAB SndApuDelay         ; 10 NOPs after every APU write
+rom $14CB6 SoundUpdate         ; NMI entry: handle sound_request, then SndUpdateChannels
+rom $14CED SndStartRequest     ; sound_request -> SndRequestTable -> SndStart
+rom $14CF7 SndDrumSfx
+rom $14D09 SndStub             ; leftover: returns A=7, Y=$31/$3D; result unused
+# --- ROM: bank 10 data
+rom $14D18 SndDrumMap          ; drum 0-B -> sound id (1-5 noise SFX, $37-$3B DMC)
+rom $14D24 SndChannelRegOffset ; channel -> APU register offset 0,4,8,C,0,C
+rom $14D2A SndEnvHandlers
+rom $14D32 SndEndHandlers
+rom $14D3E SndCmdGroupTable    ; $Cx,$Dx,$Ex,$Fx handlers
+rom $14D46 SndPeriodTableLow   ; 12 NTSC periods C1-B1 (reached by downward transpose)
+rom $14D5E SndPeriodTable      ; 24 NTSC periods C2-B3 ($06AE..$01C5)
+rom $14D8E SndHdrNoise         ; headers of sounds 1-5 (noise hits, drum-track only)
+rom $14DA2 SndEnvTable         ; 49 pointers: envelopes $00-$28, vibrato shapes $29-$30
+rom $14E04 SndEnvData
+rom $14F6C SndDmcTable         ; 28 x (rate, DAC, address, length) - points into bank 14 code
+rom $14FDC SndNoiseData        ; noise hits used by sounds 1-5
+rom $14FF9 SndRequestTable     ; 48 bytes: request number -> sound id
+rom $15029 SndHeaderTable      ; sound id -> header (count-1, then channel, pointer per channel)
+rom $1507B SndHdrMusic         ; sound $28 header (the only music)
+rom $15085 SndMusicPulse1
+rom $15147 SndMusicPulse2
+rom $151FF SndMusicTriangle
+rom $152A9 SndHdrSfx06
+rom $152BE SndHdrSfx07
+rom $152C8 SndHdrSfx08
+rom $152D6 SndHdrSfx09
+rom $152EE SndHdrSfx0A
+rom $1535C SndHdrSfx0B
+rom $153D2 SndHdrSfx0C
+rom $153DC SndHdrSfx0D
+rom $153E6 SndHdrSfx0E

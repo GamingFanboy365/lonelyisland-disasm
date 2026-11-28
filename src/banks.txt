@@ -1,0 +1,16 @@
+00 graphics
+01 graphics
+02 graphics
+03 graphics
+04 graphics
+05 code/data @ $8000
+06 code/data @ $A000
+07 code/data @ $8000
+08 graphics
+09 code/data @ $8000
+10 code/data @ $8000
+11 code/data @ $A000
+12 graphics
+13 graphics
+14 code/data @ $C000
+15 code/data @ $E000

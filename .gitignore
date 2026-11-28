@@ -1,0 +1,6 @@
+# The ROM is not distributed; put your own dump at rom/Lonely_Island.nes
+rom/*.nes
+build/
+out/
+__pycache__/
+*.pyc

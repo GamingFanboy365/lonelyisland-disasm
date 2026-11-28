@@ -1,0 +1,191 @@
+# Engine symbols (fixed banks 14/15).  Format: ram|rom $ADDR Name ; comment
+# rom addresses are ROM offsets (bank * $2000 + offset in bank), not CPU addresses.
+# See docs/game/engine.md and docs/RAM.md.
+
+# ---- reset / frame / interrupts (bank 15) ----
+rom $1FFD4 Reset              ; CPU reset vector: clear RAM and work RAM, set $410B, go to Init
+rom $1FB41 Init               ; hardware init, clear VRAM/RAM, install NMI/IRQ vectors, falls into MainLoop
+rom $1FBEC MainLoop           ; one-shot start: set PPU shadows, stop sound, clear OAM, JSR GameLoop (never returns)
+rom $1FC0F NMI                ; NMI: call the vblank handler in nmi_vector, then the bank-10 driver
+rom $1FC32 CallNmiVector      ; JMP (nmi_vector)
+rom $1FC36 VblankDefault      ; default vblank handler: CHR banks, row/col buffers, VRAM queue, palette DMA, OAM DMA, scroll, video regs
+rom $1FCAF IRQ                ; IRQ/BRK vector: save regs, JMP (irq_vector); never fires in play
+rom $1FCBF CallIrqVector      ; JMP (irq_vector)
+rom $1FCC3 IrqRasterSplit     ; default irq_vector: delay, ack IRQ, reload PPUADDR/scroll/$2000/$2001 from $1C-$23 (unused)
+rom $1FCEC MulticartBootTable ; 6 bytes for the launcher stub below (unused)
+rom $1FCF2 MulticartLauncher  ; unreferenced, still-scrambled multicart launcher: sets $4100/$410x from table, JMP ($FFFC)
+rom $1E094 WaitForVblank      ; wait until frame_counter changes
+rom $1E09B WaitVblankPoll     ; poll $2002 until a new vblank starts (used with NMI off)
+rom $1E0A6 WaitVblankEndPoll  ; poll $2002 until vblank ends (unused)
+rom $1E527 EndFrame           ; step RNG, open nmi_flags gate, wait one frame, close gate
+rom $1E48B SetupScanlineIrq   ; vblank: if irq_enable, program $4101/$4102 from irq_scanline and enable; else disable
+
+# ---- PPU uploads ----
+rom $1E0B1 UploadPalette      ; VT DMA 128 bytes $0400 -> $3F00 (NTSC: start at $3F01 to undo the DMA off-by-one)
+rom $1E104 FlushVramQueue     ; write queued records from $0300 ring buffer to the PPU
+rom $1E221 FlushRowBuffer     ; if scroll_flags bit4: 32 bytes $0100-$011F -> PPU row at row_buf_vram (stack-pull trick)
+rom $1E2CB FlushColumnBuffer  ; if scroll_flags bit5: 32 bytes $0120-$013F -> PPU column at col_buf_vram (+32 mode)
+rom $1E3D5 BlankPalette       ; fill palette_buf $0400-$043F with $0E (black)
+rom $1E4F6 ScreenOn           ; ppumask_shadow |= $1E
+rom $1E4FD ScreenOff          ; BlankPalette, ppumask_shadow &= ~$18 (BG and sprites off)
+rom $1E509 SetSprites8x16     ; ppuctrl_shadow |= $20
+rom $1E510 SetSprites8x8      ; ppuctrl_shadow &= ~$20 (unused)
+rom $1E36F ScreenPosToVramAddr ; ($16,$17)+scroll -> nametable address in $04/$05 (unused, guess)
+rom $1E3AF QueueTilePair      ; queue 2 bytes $00/$01 at ScreenPosToVramAddr (unused)
+
+# ---- screens (static backgrounds) ----
+rom $1E4AF LoadScreen         ; A = screen id (0-4): LoadScreenData with bank save/restore
+rom $1E666 LoadScreenData     ; rendering off; read 12-byte header from ScreenTable; nametables, CHR, BG palette
+rom $1E7DB LoadScreenNametables ; JumpTableDispatch on header byte 0 (1 or 2 nametables)
+rom $1E848 UploadNametable    ; copy 1 KiB nametable from bank 5+ to PPU ($00/$01), attributes to attr_shadow
+rom $1E8FA QueueNametableRect ; queue a w*h tile rectangle from the screen's nametable data to VRAM ($02/$03)
+rom $1E98D QueueAttributeRect ; attribute counterpart of QueueNametableRect (not seen executing)
+rom $1C300 ScreenTable        ; .word pointers to the 12-byte screen headers (5 screens)
+
+# ---- scrolling map engine ----
+rom $1E4C2 LoadScrollMap      ; A = scroll map id; camera from $8C-$8F; LoadScrollMapData with bank save/restore
+rom $1EB43 LoadScrollMapData  ; read map header, CHR, palette, draw the first screen column by column
+rom $1E4E9 UpdateScroll       ; ScrollEngineStep with bank save/restore (called from bank 6)
+rom $1F08A ScrollEngineStep   ; if scroll_flags == $80: clamp dx/dy, move scroll, build new row/column
+rom $1ED6B ScrollMapFillScreen ; draw 32 columns with NMI off (initial screen)
+rom $1EDB3 BuildMapRow        ; build one 32-tile row into row_buffer + queue its attributes
+rom $1EE6E BuildMapColumn     ; build one column into col_buffer + queue its attributes
+rom $1F39D GetMapScreenFlags  ; flags byte of map screen (row $60, col $61) from ($7A)
+rom $1F5EF GetMapAttrAt       ; A = attribute/collision byte at world y $12/$13, x $14/$15 (bank $94)
+rom $1C5C6 ScrollMapTable     ; .word pointers to 4-byte scroll map descriptors (bank, videoctrl, header ptr)
+
+# ---- sprites ----
+rom $1E521 ClearOam           ; JMP HideAllSprites
+rom $1F9CB HideAllSprites     ; Y=$F8 for all 64 OAM entries, oam_index = 0
+rom $1E49D DrawMetasprite     ; A = metasprite id, X = x, Y = y (bank 7 must be at $8000)
+rom $1FA92 DrawMetaspriteById ; look up id in bank 7 table at $8001, then DrawMetaspriteData
+rom $1F97C DrawMetaspriteData ; emit (count at +$13) 4-byte entries dy,dx,tile,attr into OAM at oam_index
+rom $1F865 SetSpriteChrBanks  ; $00/$01 = CHR address; msprite_chr: bits0-2 count, bits6-7 first slot
+rom $1FAAE LoadSpritePalettes ; 4 x 16 colours from ($04) into the sprite half of palette_buf
+rom $1FADB LoadSpritePalette  ; one 16-colour sprite palette, X = 0/4/8/12
+rom $1F781 DrawObjects        ; unreferenced: draw 8 objects from WRAM tables $6020-$61EF
+rom $1F7F1 DrawObject         ; unreferenced: one object (palette/hitbox load + metasprite)
+
+# ---- controllers ----
+rom $1E524 ReadPads           ; JMP ReadPadsWrap
+rom $1E1BC ReadPadsWrap       ; JSR ReadPadsSafe
+rom $1E1C0 ReadPadsSafe       ; read both pads twice; if the reads differ, report nothing this frame
+rom $1E1DC UpdatePadState     ; X = port: pad_new = raw & ~held; pad_held = raw
+rom $1E1F6 ReadPadsRaw        ; strobe and shift 8 bits of $4016/$4017 (D0|D1) into $00,X / $01,X
+
+# ---- banking, dispatch, helpers ----
+rom $1E150 JumpTableDispatch  ; JSR here with A = index; an inline .word table follows the JSR
+rom $1E191 ApplyPrg8000       ; prg_bank_8000 -> $4107
+rom $1E197 ApplyPrgA000       ; prg_bank_a000 -> $4108
+rom $1E19D ApplyChrBanks      ; chr_bank_* shadows -> $2016-$2017, $2012-$2015
+rom $1E028 RandomStep         ; rng_seed = rng_seed * 21 + 1
+rom $1E039 MemCopy            ; copy ($04) -> ($02), $06/$07 bytes (unused)
+rom $1E06D MemFill            ; fill ($02) with $00, $06/$07 bytes
+rom $1E3ED Mul8               ; $00 * $01 -> A:$02 (hi also in $03)
+rom $1E403 Div32By16          ; $00-$03 / $04-$05 -> quotient $00-$03, remainder $06-$07 (not seen executing)
+rom $1E443 WordToDecimal      ; $06/$07 -> 5 decimal digits in $10-$14 (unused)
+rom $1E46B PowersOfTenLo      ; 10000,1000,100,10,1 low bytes
+rom $1E470 PowersOfTenHi      ; 10000,1000,100,10,1 high bytes
+rom $1E001 SoftStackInit      ; soft_sp = $FF (unused software stack in $0600 page)
+rom $1E006 SoftStackPush      ; push A (via X) (unused)
+rom $1E00F SoftStackPop       ; pop A (via X) (unused)
+rom $1E017 SoftStackPushY     ; push A (via Y) (unused)
+rom $1E020 SoftStackPopY      ; pop A (via Y) (unused)
+rom $1E517 StopSound          ; sound_request = $FE (unused)
+rom $1E51D PlaySound          ; sound_request = A (unused)
+
+# ---- bank 14 ----
+rom $1C5D0 GameLoop           ; top-level game sequence (never returns)
+rom $1D138 SwapMapColours     ; swap palette_buf $0401/$0402 (island-map colour cycling)
+rom $1D225 AnimateMapPalette  ; every 32 frames ($06FF countdown) SwapMapColours
+rom $1D49E StartScrollRight   ; scroll_dy = 0, scroll_dx = 1, scroll_flags = $80 (called from bank 6)
+rom $1D4BA SineTable          ; 256 x signed word, -sin(i*2pi/256)*256 (unused)
+rom $1D6BA CosineTable        ; 256 x signed word, cos(i*2pi/256)*256 (unused)
+rom $1D8BA ArctanTable        ; 257 bytes, atan(i/256) in 1/256-turn units (0..$20) (unused)
+
+# ---- zero page ----
+ram $000D soft_sp             ; software stack pointer for the unused SoftStack* routines
+ram $0018 ppuctrl_shadow      ; written to $2000 every NMI
+ram $0019 ppumask_shadow      ; written to $2001 every NMI
+ram $001A scroll_x            ; written to $2005 every NMI
+ram $001B scroll_y            ; written to $2005 every NMI
+ram $001C irq_ppuaddr_hi      ; IrqRasterSplit: first $2006 write (unused)
+ram $001D irq_ppuaddr_lo      ; IrqRasterSplit: second $2006 write (unused)
+ram $001E mirroring_shadow    ; written to $4106 every NMI
+ram $001F irq_scanline        ; scanline IRQ latch value ($FF at init)
+ram $0020 irq_ppuctrl         ; IrqRasterSplit: $2000 value (unused)
+ram $0021 irq_ppumask         ; IrqRasterSplit: $2001 value (unused)
+ram $0022 irq_scroll_x        ; IrqRasterSplit: $2005 first write (unused)
+ram $0023 irq_scroll_y        ; IrqRasterSplit: $2005 second write (unused)
+ram $0024 vt_videoctrl_shadow ; written to $2010 every NMI
+ram $0025 vt_chrhigh_shadow   ; written to $2018 every NMI
+ram $0026 frame_counter       ; 24-bit, incremented every completed frame ($26-$28)
+ram $002C vram_queue_read     ; read index into the $0300 VRAM queue ring
+ram $002D vram_queue_write    ; write index into the $0300 VRAM queue ring
+ram $0030 prg_bank_8000       ; current $8000 bank
+ram $0031 prg_bank_a000       ; current $A000 bank
+ram $0034 pad1_new            ; buttons newly pressed this frame, pad 1 (A B Sel Start U D L R = bit 7..0)
+ram $0035 pad2_new            ; buttons newly pressed this frame, pad 2
+ram $0036 pad1_held           ; buttons held, pad 1
+ram $0037 pad2_held           ; buttons held, pad 2
+ram $0038 oam_index           ; next free byte in the $0200 OAM buffer
+ram $0039 saved_sp            ; S saved by the stack-pull row/column uploads
+ram $003A irq_vector          ; IRQ calls JMP ($003A); $FCC3 at init, never changed
+ram $003C nmi_vector          ; NMI calls JMP ($003C); $FC36 at init, never changed
+ram $003E nmi_flags           ; bit 7 set: frame not ready, skip the per-frame video updates; bit 5: objects being drawn (dead code)
+ram $0040 rng_seed            ; LCG x*21+1, stepped by EndFrame; never read by the game
+ram $0041 chr_bank_bg0        ; -> $2016
+ram $0042 chr_bank_bg1        ; -> $2017
+ram $0043 chr_bank_sp0        ; -> $2012
+ram $0044 chr_bank_sp1        ; -> $2013
+ram $0045 chr_bank_sp2        ; -> $2014
+ram $0046 chr_bank_sp3        ; -> $2015
+ram $0047 irq_enable          ; 0 = scanline IRQ off (always), 1 = on
+ram $0048 chr_base            ; CHR bank offset from $01FE at boot (multicart relocation; 0 here)
+ram $0049 boot_param          ; copied from $01FF at boot, never used
+ram $004A screen_layout       ; screen header +0: nametable layout (JumpTableDispatch index)
+ram $004B screen_videoctrl    ; screen header +1: bits ORed into $2010
+ram $004C screen_chr_bg0      ; screen header +4: BG CHR bank 0
+ram $004D screen_chr_bg1      ; screen header +5: BG CHR bank 1
+ram $004E screen_nt_index     ; screen header +8: nametable data index (1 KiB units from bank 5)
+ram $004F screen_nt_offset    ; screen header +9: low byte of the nametable data address
+ram $0050 screen_palette_ptr  ; screen header +10/+11: pointer to 64 two-byte BG colours
+ram $0052 screen_id           ; screen number for LoadScreen
+ram $0053 screen_chrhigh      ; screen header +6: ORed into $2018 (bit 3 BKPAGE)
+ram $0055 screen_nt_select    ; low 2 bits -> $2000 nametable select
+ram $0058 screen_scroll_y     ; initial scroll_y for LoadScreen
+ram $0059 screen_scroll_x     ; initial scroll_x for LoadScreen
+ram $005C scrollmap_id        ; scroll map number for LoadScrollMap
+ram $005E cam_screen_row      ; scroll map: screen row of the camera
+ram $005F cam_screen_col      ; scroll map: screen column of the camera
+ram $0062 cam_meta_row        ; scroll map: metatile row (0-15) inside the screen
+ram $0063 cam_meta_col        ; scroll map: metatile column (0-15) inside the screen
+ram $0066 cam_tile_row        ; scroll map: nametable tile row (0-29) at the top edge
+ram $0067 cam_tile_col        ; scroll map: nametable tile column (0-31) at the left edge
+ram $006E map_height          ; scroll map header +0: height in screens
+ram $006F map_width           ; scroll map header +1: width in screens
+ram $007E scroll_dy           ; signed scroll speed y (pixels/frame)
+ram $007F scroll_dx           ; signed scroll speed x (pixels/frame)
+ram $0080 scroll_allow        ; bits 0-3 = right/left/down/up allowed (from screen flags); bit 7 = ?
+ram $0081 scrollmap_bank      ; bank holding the scroll map data
+ram $0087 scroll_flags        ; $80 = engine active; bits 0-3 move R/L/D/U pending; bit 4 row / bit 5 column buffer ready
+ram $0088 row_buf_vram        ; 16-bit PPU address for FlushRowBuffer
+ram $008A col_buf_vram        ; 16-bit PPU address for FlushColumnBuffer
+ram $008C cam_y               ; 16-bit camera world y
+ram $008E cam_x               ; 16-bit camera world x
+ram $0094 scrollmap_attr_bank ; bank holding the map attribute/collision data (9)
+ram $0095 map_wrap            ; bit 6 wrap horizontally, bit 7 vertically (never set)
+ram $00A9 msprite_y           ; DrawMetasprite base y
+ram $00AB msprite_x           ; DrawMetasprite base x
+ram $00AE msprite_attr        ; DrawMetasprite attribute XOR (bits 0 and 5 used)
+ram $00B3 msprite_chr         ; high nibble: tile offset; low bits: sprite CHR slot count for SetSpriteChrBanks
+
+# ---- $0100-$07FF ----
+ram $0100 row_buffer          ; 32 tiles for FlushRowBuffer
+ram $0120 col_buffer          ; 32 tiles for FlushColumnBuffer
+ram $0140 attr_shadow         ; 2 x 64-byte copies of the attribute tables
+ram $0200 oam_buffer          ; 256-byte OAM shadow, DMA'd every NMI
+ram $0300 vram_queue          ; 256-byte ring of VRAM write records
+ram $0400 palette_buf         ; 128-byte palette, VT DMA to $3F00 every NMI
+ram $0480 palette_buf_hi      ; second bytes of the 2-byte colours (COLCOMP only; never uploaded)
+ram $05CD sound_request       ; $FF idle, $FE stop all, else sound/song number for bank 10
