@@ -13,7 +13,8 @@ WAV recording).  Anything marked *(guess)* is an interpretation that was not
 checked by measurement.
 
 Symbols are in `data/symbols/sound.sym` (`sound_request`, `StopSound` and
-`PlaySound` were already in `engine.sym`).  `tools/sounddump.py` prints the
+`PlaySound` were already in `engine.sym`); §11 lists the names added in round 2
+(every routine entry, table, stream and RAM byte of the driver now has a name).  `tools/sounddump.py` prints the
 request table, the sound headers and a decoded listing of every stream.
 
 ---
@@ -25,7 +26,7 @@ request table, the sound headers and a decoded listing of every stream.
 | Driver bank | 10 (`$8000`), ROM `$14000` |
 | Entry, once per frame | `SoundUpdate` `$8CB6` (ROM `$14CB6`), called from `NMI` (`$FC0F`) after the vblank work |
 | Game interface | one RAM byte, `sound_request` (`$05CD`) |
-| Driver RAM | `$0501-$05CC`, zero page `$F0-$FD` (used by nothing else in the game) |
+| Driver RAM | `$0500-$05CC` (+ `$05CD-$05D0`, see §10), zero page `$F0-$FD` (used by nothing else in the game) |
 | Channels | 6 logical channels: 3 music, 1 drum track, 2 SFX |
 | APU registers written at run time | `$4000-$4003`, `$4004-$4007`, `$4008-$400B`, `$4015` |
 | Never written at run time | noise `$400C-$400F` (only cleared at power-on), DMC `$4010-$4013`, VT03 `$4020-$4035` |
@@ -282,15 +283,12 @@ never requests — so in practice the **noise channel is silent for the whole ga
   about 20 cycles per write, a few hundred cycles per frame.
 * **DMC.**  `SndDmcTable` points into `$C000-$DFFF` (fixed bank 14, game code), so a
   sample would play code bytes.  Nothing reaches it; a port can drop it.
-* **Plain build hazard.**  The handlers of `$E6`, `$E7` and `$E8`
-  (`SndCmdSetUnit` `$8A07` … `$8A33`, ROM `$14A07-$14A33`) are only reached through the
-  `SndExtCmdTable` pointer table and were never executed, so the disassembler emits
-  them as `.byte` with their opcodes still **scrambled**, and
-  `build/lonely_island_plain.nes` keeps them scrambled (checked: `$14A34` is
-  descrambled there, `$14A07` is not).  The game's data never uses these commands, so
-  nothing breaks today; a port that writes new music with them must have these
-  bytes descrambled (e.g. by teaching the disassembler that the table holds code
-  pointers).
+* **Former plain-build hazard (resolved).**  Round 1 found that the handlers of `$E6`, `$E7` and
+  `$E8` (`SndCmdSetUnit` `$8A07` … `$8A33`, ROM `$14A07-$14A33`), reached only through the
+  `SndExtCmdTable` pointer table, were emitted as scrambled `.byte`s.  The disassembler now declares
+  that table as code pointers, the handlers are disassembled, and `build/lonely_island_plain.nes`
+  has them descrambled (checked: ROM `$14A07` is `$C8` = `INY` in the plain build, `$A8` in the
+  original).  New music may use these commands.
 
 ## 10. Unused / curiosities
 
@@ -326,3 +324,87 @@ never requests — so in practice the **noise channel is silent for the whole ga
 * **Unreferenced helpers** `StopSound` `$E517` and `PlaySound` `$E51D` (engine.sym), and
   five unreachable `lda #$FE / sta $05CD / rts` stubs after `jmp LC676`
   (`$C800`, `$C94E`, `$CA2F`, `$CB29`, `$CCF1`).
+* **Echo ring overlaps `sound_request`.**  `snd_echo_hi` (`$05C9`) is indexed 0-3 for pulse 1 and
+  4-7 for pulse 2, so it covers `$05C9-$05D0`: pulse 1 echo would overwrite `snd_drum_pending`
+  (`$05CB`) and pulse 2 echo would overwrite **`sound_request` (`$05CD`)** and `$05CE-$05D0`.
+  Nothing uses the `$EC` echo command, so this never happens.
+* `SndEndSfxPulse` stores X in `$058A` (`snd_unused_58a`) and the raw-format header stores the
+  channel-4 sweep byte in `$057A` (`snd_sfx_sweep`); neither is ever read.  `snd_ch_last_hi`
+  (`$0555`, [6]) skips channel 3, and its slot 3 (`$0558`) is reused as `snd_cur_channel`.
+
+## 11. Names added in round 2
+
+ROM offset = CPU address + `$C000`.
+
+### Zero page
+
+| Addr | Name | Use |
+|---|---|---|
+| `$F0/$F1` | `snd_data_ptr`, `snd_data_ptr_hi` | stream pointer of the channel being parsed (`(snd_data_ptr),y`) |
+| `$F2/$F3` | `snd_tmp`, `snd_tmp_hi` | scratch; envelope / vibrato table pointer; target of every `JMP ($00F2)` dispatch; saved X in `SndResetChannels` |
+| `$F4/$F5` | `snd_tmp2`, `snd_tmp2_hi` | scratch; saved X/Y in `SndLoadHeader`; 16-bit product in `SndCalcRelease`; loop counts |
+| `$F6/$F7` | `snd_load_ptr`, `_hi` | `SndLoadHeader`: first byte of the claimed stream (chooses raw/music format) |
+| `$F8/$F9` | `snd_hdr_ptr`, `_hi` | `SndLoadHeader`: sound header |
+| `$FA` | `snd_hdr_count` | `SndLoadHeader`: header entries left |
+| `$FC/$FD` | `snd_period`, `snd_period_hi` | period being computed and written |
+
+`$FB`, `$FE` and `$FF` are not used.  The driver never touches the engine's temporaries `$00-$17`.
+
+### RAM
+
+| Addr | Name | Use |
+|---|---|---|
+| `$0500` | `snd_pause_req` | read only by the dead `SndUpdateDivided` |
+| `$0508-$050C` | `snd_pulse2_sound`, `snd_tri_sound`, `snd_drumtrk_sound`, `snd_sfx_pulse_sound`, `snd_sfx_noise_sound` | elements 1-5 of `snd_ch_sound` (accessed directly by the stop-all code and `SndApuGate`) |
+| `$0516`, `$0517` | `snd_drumtrk_flags`, `snd_sfx_pulse_flags` | elements 3 and 4 of `snd_ch_flags` |
+| `$0563` | `snd_tri_param` | element 2 of `snd_ch_volume`: triangle linear-counter parameter |
+| `$057A` | `snd_sfx_sweep` | write-only |
+| `$058A` | `snd_unused_58a` | write-only |
+| `$059D`, `$059F` | `snd_ch_env_loop_count`, `snd_ch_env_loop_pos` | envelope `$FE nn` counter and `$FB` position |
+| `$05A7` | `snd_ch_decay_timer` | release decay countdown |
+| `$05AB`, `$05AD`, `$05AF` | `snd_ch_vib_delay`, `snd_ch_vib_hold`, `snd_ch_vib_depth` | vibrato delay (frames), hold counter (`$FF` = shape ended), depth *(partly guess)* |
+| `$05B3`, `$05B5`, `$05B7` | `snd_ch_vib_pos`, `snd_ch_vib_loop_pos`, `snd_ch_vib_loop_count` | position, `$FB` position and `$FE` counter in the vibrato shape |
+| `$05BD` | `snd_ch_echo_pos` | echo ring write index (0-3) |
+| `$05CB` | `snd_drum_pending` | sound id kept across the `SndStub` call in `SndDrumSfx` |
+
+### Routines and shared code paths
+
+| CPU | Name | Notes |
+|---|---|---|
+| `$812E` | `SndRestorePeriod` | tail of `SndRestorePulse1`: rewrite the saved period |
+| `$8181` | `SndUpdateRts` | shared `RTS` |
+| `$81D5`, `$81DE`, `$81ED` | `SndUpdateEffects`, `SndUpdateVibrato`, `SndUpdateEnvelope` | per-frame part of `SndUpdateChannel` |
+| `$820D` | `SndEchoReplay` | echo: re-push the base period |
+| `$8259`, `$82BE` | `SndEnvRead`, `SndEnvControl` | envelope byte reader and its `$FB/$FE/$FF` handling |
+| `$8283` | `SndSetEnvLevel` | store the level, fall into `SndWriteVolume` |
+| `$8333` | `SndApplyReleaseMode` | release-mode bit 1 -> `snd_ch_fx` bit 5 |
+| `$834D`, `$834E` | `SndEnvRts`, `SndReleaseFixedLevel` | |
+| `$8424`, `$8439`, `$844F` | `SndVibScale`, `SndVibAddPeriod`, `SndVibSubPeriod` | vibrato offset × depth, added to / subtracted from the base period |
+| `$8469` | `SndVibControl` | vibrato shape `$FB/$FE/$FF` |
+| `$8560`, `$8570` | `SndPlayDrumDmc`, `SndPlayDmcEntry` | DMC path (dead) |
+| `$862F` | `SndRawFrame` | one raw-format step |
+| `$86D1` | `SndNoteLinearEnv` | note start with a linear-decay envelope |
+| `$86F9` | `SndResetVolumeMode` | |
+| `$8710` | `SndNoteTransposeDown` | negative transpose via `SndPeriodTableLow` |
+| `$8782`, `$8783`, `$878E` | `SndNoteIndex`, `SndNoteLookup`, `SndNoteOctaveShift` | period lookup and octave shift |
+| `$8805`, `$8807`, `$8817` | `SndWritePeriodForce`, `SndWritePeriodHiA`, `SndWritePeriodLo` | parts of `SndWritePeriod` |
+| `$889D` | `SndDrumDuration` | drum track (dead) |
+| `$88A8` | `SndSetDurationA` | `SndSetDuration` with the length in A (used by rests) |
+| `$899C` | `SndParseRelease` | release byte, shared by `$Dn` and `$E8` |
+| `$89BD` | `SndInstrumentTriangle` | `$Dn aa` on the triangle |
+| `$8B15`, `$8B41`, `$8B4D`, `$8B57`, `$8B65` | `SndLoopBack`, `SndContinueParse`, `SndLoopCount`, `SndJumpToChannelPtr`, `SndLoopDone` | `$FE` loop / jump handling |
+| `$8C02` | `SndCmdReturn` | `$FD` inside a call |
+| `$8C9E` | `SndReadCallTarget` | `$FD lo hi`: channel pointer = operand |
+
+### Data
+
+| CPU | Name | Notes |
+|---|---|---|
+| `$8D92-$8D9E` | `SndHdrNoise2`-`SndHdrNoise5` | headers of sounds 2-5 (`SndHdrNoise` is sound 1) |
+| `$8E04-$8F5D` | `SndEnv00`-`SndEnv28`, `SndVib29`-`SndVib30` | one label per `SndEnvTable` entry (`SndEnvData` = envelope `$00`); `SndEnv17` is the only one used |
+| `$8F6D-$8F6F` | `SndDmcTableDac`, `SndDmcTableAddr`, `SndDmcTableLen` | columns 1-3 of `SndDmcTable` (column 0 = rate) |
+| `$8FE2`, `$8FEF` | `SndNoiseHit03`, `SndNoiseHit04` | noise streams of sounds 3 and 4/5 (`SndNoiseData` = sounds 1/2) |
+| `$92AD-$941D` | `SndSfx06Ch4` … `SndSfx0ECh5` | SFX streams, named `SndSfx<id>Ch<channel>`: `06`-`09`, `0C`, `0D` on channel 4; `0A`, `0B`, `0E` on channels 4 and 5 |
+| `$945C` | `SndUnusedSpace` | `$945C-$9FFF`, zeros |
+
+The music streams keep their round-1 names `SndMusicPulse1/2` and `SndMusicTriangle`.

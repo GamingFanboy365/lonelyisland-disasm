@@ -124,7 +124,7 @@ rom $14D46 SndPeriodTableLow   ; 12 NTSC periods C1-B1 (reached by downward tran
 rom $14D5E SndPeriodTable      ; 24 NTSC periods C2-B3 ($06AE..$01C5)
 rom $14D8E SndHdrNoise         ; headers of sounds 1-5 (noise hits, drum-track only)
 rom $14DA2 SndEnvTable         ; 49 pointers: envelopes $00-$28, vibrato shapes $29-$30
-rom $14E04 SndEnvData
+rom $14E04 SndEnvData          ; envelope bytes; envelope $00 starts here
 rom $14F6C SndDmcTable         ; 28 x (rate, DAC, address, length) - points into bank 14 code
 rom $14FDC SndNoiseData        ; noise hits used by sounds 1-5
 rom $14FF9 SndRequestTable     ; 48 bytes: request number -> sound id
@@ -142,3 +142,152 @@ rom $1535C SndHdrSfx0B
 rom $153D2 SndHdrSfx0C
 rom $153DC SndHdrSfx0D
 rom $153E6 SndHdrSfx0E
+
+# ==== round 2: remaining bank-10 entries, tables and streams ====
+# --- RAM
+ram $0500 snd_pause_req        ; compared with snd_pause by the dead SndUpdateDivided; never written (0)
+ram $0508 snd_pulse2_sound     ; snd_ch_sound[1] (music pulse 2)
+ram $0509 snd_tri_sound        ; snd_ch_sound[2] (music triangle)
+ram $050A snd_drumtrk_sound    ; snd_ch_sound[3] (drum track, never used)
+ram $050B snd_sfx_pulse_sound  ; snd_ch_sound[4]: non-zero = pulse 1 is taken by an SFX (SndApuGate mutes the music)
+ram $050C snd_sfx_noise_sound  ; snd_ch_sound[5] (noise SFX)
+ram $0516 snd_drumtrk_flags    ; snd_ch_flags[3]: bit 7 = DMC kit selected by $En
+ram $0517 snd_sfx_pulse_flags  ; snd_ch_flags[4]
+ram $0563 snd_tri_param        ; snd_ch_volume[2]: triangle linear-counter parameter from $Dn aa
+ram $057A snd_sfx_sweep        ; last sweep byte of a channel-4 raw header (written, never read)
+ram $058A snd_unused_58a       ; SndEndSfxPulse stores X here; never read
+ram $059D snd_ch_env_loop_count ; [2] envelope $FE nn repeat counter
+ram $059F snd_ch_env_loop_pos  ; [2] envelope position after the last $FB
+ram $05A7 snd_ch_decay_timer   ; [2] frames until the next release decay step (reloaded from snd_ch_decay_rate)
+ram $05AB snd_ch_vib_delay     ; [2] vibrato delay in frames ($EB dd high nibble x unit)
+ram $05AD snd_ch_vib_hold      ; [2] vibrato hold/delay counter; $FF = shape ended (period frozen)
+ram $05AF snd_ch_vib_depth     ; [2] vibrato depth multiplier ($EB dd low nibble)
+ram $05B3 snd_ch_vib_pos       ; [2] position in the vibrato shape
+ram $05B5 snd_ch_vib_loop_pos  ; [2] shape position after the last $FB
+ram $05B7 snd_ch_vib_loop_count ; [2] shape $FE nn repeat counter
+ram $05BD snd_ch_echo_pos      ; [2] write index (0-3) into the echo ring snd_echo_lo/hi
+ram $05CB snd_drum_pending     ; sound id saved by SndDrumSfx around the SndStub call
+ram $00F1 snd_data_ptr_hi      ; high byte of snd_data_ptr
+ram $00F2 snd_tmp              ; driver scratch / pointer lo: envelope and table pointers, JMP ($00F2) dispatch, saved X/Y
+ram $00F3 snd_tmp_hi           ; high byte of snd_tmp
+ram $00F4 snd_tmp2             ; scratch: saved X in SndLoadHeader, product lo in SndCalcRelease, loop counts
+ram $00F5 snd_tmp2_hi          ; scratch: saved Y in SndLoadHeader, product hi in SndCalcRelease
+ram $00F6 snd_load_ptr         ; SndLoadHeader: start of the channel stream being claimed (first byte picks the format)
+ram $00F7 snd_load_ptr_hi
+ram $00F8 snd_hdr_ptr          ; SndLoadHeader: pointer to the sound header
+ram $00F9 snd_hdr_ptr_hi
+ram $00FA snd_hdr_count        ; SndLoadHeader: channel entries left in the header
+ram $00FD snd_period_hi        ; high byte of snd_period
+# --- ROM: code
+rom $1420D SndEchoReplay       ; echo: reload the note's base period and SndEchoPush (static only)
+rom $14283 SndSetEnvLevel      ; A -> snd_ch_env_level, then falls into SndWriteVolume
+rom $14333 SndApplyReleaseMode ; release-mode bit 1 -> snd_ch_fx bit 5 (alternate volume mode)
+rom $14424 SndVibScale         ; snd_tmp *= snd_ch_vib_depth (repeated add)
+rom $14439 SndVibAddPeriod     ; snd_period = base period + snd_tmp
+rom $1444F SndVibSubPeriod     ; snd_period = base period - snd_tmp
+rom $1462F SndRawFrame         ; raw format: one VH LL (pulse) / VP (noise) step -> volume and period
+rom $146D1 SndNoteLinearEnv    ; note with envelope bit 7: start the linear decay instead of a table
+rom $146F9 SndResetVolumeMode  ; clear snd_ch_fx bit 5, set it again if release-mode bit 0
+rom $14710 SndNoteTransposeDown ; negative transpose: index into SndPeriodTableLow
+rom $14805 SndWritePeriodForce ; write the period high byte (and low) unconditionally
+rom $148A8 SndSetDurationA     ; A = length nibble: timer = unit * (A+1), vibrato/release reset
+rom $1489D SndDrumDuration     ; drum track: save pointer, then SndPlayDrum
+rom $1499C SndParseRelease     ; read the release byte (shared by $Dn and $E8)
+rom $14B15 SndLoopBack         ; $FE nn: continue at the saved loop address
+rom $14B57 SndJumpToChannelPtr ; reload snd_data_ptr from the channel pointer and keep parsing
+rom $14C02 SndCmdReturn        ; $FD inside a call: return to snd_ch_ret
+rom $14C9E SndReadCallTarget   ; channel pointer = operand word (used by $FD call)
+# --- ROM: data
+rom $14D92 SndHdrNoise2        ; header of sound 2 (same stream as sound 1)
+rom $14D96 SndHdrNoise3        ; header of sound 3
+rom $14D9A SndHdrNoise4        ; header of sound 4
+rom $14D9E SndHdrNoise5        ; header of sound 5 (same stream as sound 4)
+rom $14F6D SndDmcTableDac      ; byte 1 of each SndDmcTable entry -> $4011
+rom $14F6E SndDmcTableAddr     ; byte 2 -> $4012
+rom $14F6F SndDmcTableLen      ; byte 3 -> $4013
+rom $14FE2 SndNoiseHit03       ; noise stream of sound 3 (11 frames)
+rom $14FEF SndNoiseHit04       ; noise stream of sounds 4 and 5 (8 frames)
+rom $152AD SndSfx06Ch4         ; SFX $06 pulse stream
+rom $152C2 SndSfx07Ch4         ; SFX $07 pulse stream
+rom $152CC SndSfx08Ch4         ; SFX $08 pulse stream
+rom $152DA SndSfx09Ch4         ; SFX $09 pulse stream
+rom $152F5 SndSfx0ACh4         ; SFX $0A pulse stream
+rom $15346 SndSfx0ACh5         ; SFX $0A noise stream
+rom $15363 SndSfx0BCh4         ; SFX $0B pulse stream
+rom $15393 SndSfx0BCh5         ; SFX $0B noise stream
+rom $153D6 SndSfx0CCh4         ; SFX $0C pulse stream
+rom $153E0 SndSfx0DCh4         ; SFX $0D pulse stream (copy of $07)
+rom $153ED SndSfx0ECh4         ; SFX $0E pulse stream (copy of $0B)
+rom $1541D SndSfx0ECh5         ; SFX $0E noise stream (copy of $0B)
+# --- envelopes (SndEnvTable entries); only $17 is used by the game
+rom $14E0A SndEnv01           ; volume envelope $01
+rom $14E10 SndEnv02           ; volume envelope $02
+rom $14E16 SndEnv03           ; volume envelope $03
+rom $14E1C SndEnv04           ; volume envelope $04
+rom $14E23 SndEnv05           ; volume envelope $05
+rom $14E29 SndEnv06           ; volume envelope $06
+rom $14E2F SndEnv07           ; volume envelope $07
+rom $14E35 SndEnv08           ; volume envelope $08
+rom $14E3C SndEnv09           ; volume envelope $09
+rom $14E40 SndEnv0A           ; volume envelope $0A
+rom $14E46 SndEnv0B           ; volume envelope $0B
+rom $14E4C SndEnv0C           ; volume envelope $0C
+rom $14E56 SndEnv0D           ; volume envelope $0D
+rom $14E5C SndEnv0E           ; volume envelope $0E
+rom $14E62 SndEnv0F           ; volume envelope $0F
+rom $14E67 SndEnv10           ; volume envelope $10
+rom $14E6E SndEnv11           ; volume envelope $11
+rom $14E75 SndEnv12           ; volume envelope $12
+rom $14E7B SndEnv13           ; volume envelope $13
+rom $14E80 SndEnv14           ; volume envelope $14
+rom $14E86 SndEnv15           ; volume envelope $15
+rom $14E8D SndEnv16           ; volume envelope $16
+rom $14E93 SndEnv17           ; volume envelope $17 (the only one used: all music parts)
+rom $14E9A SndEnv18           ; volume envelope $18
+rom $14EA0 SndEnv19           ; volume envelope $19
+rom $14EA9 SndEnv1A           ; volume envelope $1A
+rom $14EAE SndEnv1B           ; volume envelope $1B
+rom $14EB5 SndEnv1C           ; volume envelope $1C
+rom $14EBB SndEnv1D           ; volume envelope $1D
+rom $14EC2 SndEnv1E           ; volume envelope $1E
+rom $14EC8 SndEnv1F           ; volume envelope $1F
+rom $14ECE SndEnv20           ; volume envelope $20
+rom $14ED7 SndEnv21           ; volume envelope $21
+rom $14EDF SndEnv22           ; volume envelope $22
+rom $14EE5 SndEnv23           ; volume envelope $23
+rom $14EEA SndEnv24           ; volume envelope $24
+rom $14EF0 SndEnv25           ; volume envelope $25
+rom $14EF7 SndEnv26           ; volume envelope $26
+rom $14EFE SndEnv27           ; volume envelope $27
+rom $14F04 SndEnv28           ; volume envelope $28
+rom $14F0B SndVib29           ; vibrato shape $29 (via $EB $79)
+rom $14F1A SndVib2A           ; vibrato shape $2A (via $EB $7A)
+rom $14F29 SndVib2B           ; vibrato shape $2B (via $EB $7B)
+rom $14F38 SndVib2C           ; vibrato shape $2C (via $EB $7C)
+rom $14F47 SndVib2D           ; vibrato shape $2D (via $EB $7D)
+rom $14F4C SndVib2E           ; vibrato shape $2E (via $EB $7E)
+rom $14F4D SndVib2F           ; vibrato shape $2F (via $EB $7F)
+rom $14F5D SndVib30           ; vibrato shape $30 (via $EB $80)
+# --- shared branch targets (cross routine boundaries)
+rom $1412E SndRestorePeriod    ; tail of SndRestorePulse1/SndMutePulse: rewrite the saved period lo/hi
+rom $14181 SndUpdateRts        ; shared RTS of SndUpdateChannels/SndUpdateChannel
+rom $141D5 SndUpdateEffects    ; per-frame: release check, then vibrato and envelope
+rom $141DE SndUpdateVibrato    ; per-frame: count down the vibrato hold
+rom $141ED SndUpdateEnvelope   ; per-frame: envelope timer, then SndEnvHandlers[phase]
+rom $14259 SndEnvRead          ; read the next envelope byte
+rom $142BE SndEnvControl       ; envelope byte >= $FB: loop start / repeat / end
+rom $1434D SndEnvRts           ; shared RTS
+rom $1434E SndReleaseFixedLevel ; release mode bits 2-3: write a fixed release level
+rom $14469 SndVibControl       ; vibrato byte >= $FB: loop start / repeat / end
+rom $14560 SndPlayDrumDmc      ; drum track in kit mode: DMC entry = drum + snd_dmc_kit
+rom $14570 SndPlayDmcEntry     ; A = DMC table entry: program $4010-$4013 and start
+rom $14782 SndNoteIndex        ; X = period-table index (after transpose)
+rom $14783 SndNoteLookup       ; period = SndPeriodTable[X]
+rom $1478E SndNoteOctaveShift  ; shift the period right by 5 - octave, store as the base period
+rom $14807 SndWritePeriodHiA   ; A = period high byte: remember it and write $4003+x
+rom $14817 SndWritePeriodLo    ; write the period low byte ($4002+x)
+rom $149BD SndInstrumentTriangle ; $Dn on the triangle: aa -> snd_tri_param
+rom $14B41 SndContinueParse    ; after a jump/loop: parse in the channel's format
+rom $14B4D SndLoopCount        ; $FE nn: count the pass, loop back or fall through
+rom $14B65 SndLoopDone         ; $FE nn: last pass, continue after the command
+rom $1545C SndUnusedSpace      ; $945C-$9FFF: zeros, end of the sound data

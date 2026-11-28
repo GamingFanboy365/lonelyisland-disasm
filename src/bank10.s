@@ -9,7 +9,7 @@
 ; free all 6 channels, then SndSilenceApu (used when music starts)
 SndResetChannels:
 	lda #$00
-	stx $F2
+	stx snd_tmp
 	tax
 @L8006:
 	sta snd_ch_sound,x
@@ -17,7 +17,7 @@ SndResetChannels:
 	cpx #$06
 	bcc @L8006
 	sta snd_speed_div
-	ldx $F2
+	ldx snd_tmp
 ; triangle off, pulse/noise volume 0, sweeps off
 SndSilenceApu:
 	lda #$0B
@@ -53,22 +53,22 @@ SndStart:
 	jmp SndLoadHeader
 ; read the sound header, claim channels whose current id <= new id
 SndLoadHeader:
-	stx $F4
-	sty $F5
+	stx snd_tmp2
+	sty snd_tmp2_hi
 	lda snd_cur_sound
 	asl a
 	tay
 	lda SndHeaderTable,y
-	sta $F8
+	sta snd_hdr_ptr
 	iny
 	lda SndHeaderTable,y
-	sta $F9
+	sta snd_hdr_ptr_hi
 	ldy #$00
-	lda ($F8),y
-	sta $FA
+	lda (snd_hdr_ptr),y
+	sta snd_hdr_count
 @L8073:
 	iny
-	lda ($F8),y
+	lda (snd_hdr_ptr),y
 	tax
 	lda snd_cur_sound
 	cmp snd_ch_sound,x
@@ -78,13 +78,13 @@ SndLoadHeader:
 	jmp @L80EA
 @L8084:
 	iny
-	lda ($F8),y
+	lda (snd_hdr_ptr),y
 	sta snd_ch_ptr_lo,x
-	sta $F6
+	sta snd_load_ptr
 	iny
-	lda ($F8),y
+	lda (snd_hdr_ptr),y
 	sta snd_ch_ptr_hi,x
-	sta $F7
+	sta snd_load_ptr_hi
 	lda #$00
 	sta snd_ch_loop_count,x
 	lda #$01
@@ -106,13 +106,13 @@ SndLoadHeader:
 	beq @L80CE
 	sta snd_ch_release_mode,x
 	lda #$01
-	sta $05AD,x
+	sta snd_ch_vib_hold,x
 	lda #$80
 	sta snd_ch_echo,x
 @L80CE:
-	sty $F2
+	sty snd_tmp
 	ldy #$00
-	lda ($F6),y
+	lda (snd_load_ptr),y
 	iny
 	cmp #$10
 	bcc @L80DE
@@ -122,16 +122,16 @@ SndLoadHeader:
 @L80DE:
 	tya
 	sta snd_ch_flags,x
-	ldy $F2
+	ldy snd_tmp
 	lda snd_cur_sound
 	sta snd_ch_sound,x
 @L80EA:
-	dec $FA
+	dec snd_hdr_count
 	bmi @L80F1
 	jmp @L8073
 @L80F1:
-	ldx $F4
-	ldy $F5
+	ldx snd_tmp2
+	ldy snd_tmp2_hi
 	rts
 ; dead code: pause/unpause
 SndSetPause:  ; (not seen executing; found by linear sweep)
@@ -140,7 +140,7 @@ SndSetPause:  ; (not seen executing; found by linear sweep)
 	beq @L8100
 	jmp SndSilenceApu
 @L8100:  ; (not seen executing; found by linear sweep)
-	lda $050B
+	lda snd_sfx_pulse_sound
 	bne @L8111
 	lda snd_ch_sound
 	beq @L8111
@@ -153,7 +153,7 @@ SndMutePulse:
 	lda #$30
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-	bne L10_812E
+	bne SndRestorePeriod
 ; restore pulse-1 music volume/period after the pulse SFX ends
 SndRestorePulse1:
 	lda snd_ch_flags,x
@@ -163,7 +163,8 @@ SndRestorePulse1:
 	lda snd_ch_env_level,x
 	jsr SndWriteVolume
 	ldx #$00
-L10_812E:
+; tail of SndRestorePulse1/SndMutePulse: rewrite the saved period lo/hi
+SndRestorePeriod:
 	lda snd_ch_last_lo,x
 	sta SQ1_LO,y
 	jsr SndApuDelay
@@ -183,7 +184,7 @@ SndUpdateDivided:  ; (not seen executing; found by linear sweep)
 	sta snd_speed_count
 	rts
 @L8158:  ; (not seen executing; found by linear sweep)
-	lda $0500
+	lda snd_pause_req
 	cmp snd_pause
 	beq SndUpdateChannels
 	jsr SndSetPause
@@ -200,11 +201,12 @@ SndUpdateChannels:
 @L8175:
 	inx
 	cpx #$06
-	beq L10_8181
+	beq SndUpdateRts
 	lda SndChannelRegOffset,x
 	tay
 	jmp @L8167
-L10_8181:
+; shared RTS of SndUpdateChannels/SndUpdateChannel
+SndUpdateRts:
 	rts
 ; count down, read the next event or run envelope/vibrato
 SndUpdateChannel:
@@ -213,7 +215,7 @@ SndUpdateChannel:
 	beq @L8191
 	lda snd_ch_sound,x
 	cmp #$27
-	bne L10_8181
+	bne SndUpdateRts
 @L8191:
 	dec snd_ch_timer,x
 	bne @L81A8
@@ -221,46 +223,49 @@ SndUpdateChannel:
 	lda snd_ch_ptr_lo,x
 	sta snd_data_ptr
 	lda snd_ch_ptr_hi,x
-	sta $F1
+	sta snd_data_ptr_hi
 	lda snd_ch_flags,x
 	jmp SndParseEvent
 @L81A8:
 	cpx #$02
 	beq SndTriDecay
-	bcs L10_8181
+	bcs SndUpdateRts
 	lda snd_ch_flags,x
 	and #$41
-	bne L10_8181
+	bne SndUpdateRts
 	lda snd_ch_echo,x
-	bmi @L81DE
+	bmi SndUpdateVibrato
 	lda snd_ch_unit,x
-	sta $F2
+	sta snd_tmp
 	lda snd_ch_echo,x
 	and #$10
 	beq @L81CB
-	lda $F2
+	lda snd_tmp
 	asl a
-	sta $F2
+	sta snd_tmp
 @L81CB:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_timer,x
 @L81CE:  ; (not seen executing; reached by static analysis)
 	sec
-	sbc $F2
-	beq @L820D
+	sbc snd_tmp
+	beq SndEchoReplay
 	bcs @L81CE
-@L81D5:  ; (not seen executing; reached by static analysis)
+; per-frame: release check, then vibrato and envelope
+SndUpdateEffects:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$06
 	cmp #$06
-	beq @L81ED
-@L81DE:
+	beq SndUpdateEnvelope
+; per-frame: count down the vibrato hold
+SndUpdateVibrato:
 	lda snd_ch_fx,x
 	and #$10
-	beq @L81ED
-	dec $05AD,x
-	bne @L81ED
-	inc $05AD,x
-@L81ED:
+	beq SndUpdateEnvelope
+	dec snd_ch_vib_hold,x
+	bne SndUpdateEnvelope
+	inc snd_ch_vib_hold,x
+; per-frame: envelope timer, then SndEnvHandlers[phase]
+SndUpdateEnvelope:
 	dec snd_ch_env_timer,x
 	bne @L820C
 	inc snd_ch_env_timer,x
@@ -269,20 +274,21 @@ SndUpdateChannel:
 	and #$06
 	tay
 	lda SndEnvHandlers,y
-	sta $F2
+	sta snd_tmp
 	iny
 	lda SndEnvHandlers,y
-	sta $F3
-	jmp ($00F2)
+	sta snd_tmp_hi
+	jmp (snd_tmp)
 @L820C:
 	rts
-@L820D:  ; (not seen executing; reached by static analysis)
+; echo: reload the note's base period and SndEchoPush (static only)
+SndEchoReplay:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_lo,x
 	sta snd_period
 	lda snd_ch_period_hi,x
-	sta $FD
+	sta snd_period_hi
 	jsr SndEchoPush
-	jmp @L81D5
+	jmp SndUpdateEffects
 ; triangle: shorten the linear counter every 16 frames
 SndTriDecay:
 	inc snd_tri_timer
@@ -311,16 +317,17 @@ SndEnvStep:
 	asl a
 	tay
 	lda SndEnvTable,y
-	sta $F2
+	sta snd_tmp
 	iny
 	lda SndEnvTable,y
-	sta $F3
-L10_8259:
+	sta snd_tmp_hi
+; read the next envelope byte
+SndEnvRead:
 	lda snd_ch_env_pos,x
 	tay
-	lda ($F2),y
+	lda (snd_tmp),y
 	cmp #$FB
-	bcs L10_82BE
+	bcs SndEnvControl
 	cmp #$10
 	bcc @L826E
 	lsr a
@@ -330,17 +337,18 @@ L10_8259:
 	sta snd_ch_env_timer,x
 @L826E:
 	inc snd_ch_env_pos,x
-	lda ($F2),y
+	lda (snd_tmp),y
 	and #$0F
-	beq L10_8283
+	beq SndSetEnvLevel
 	sec
 	sbc snd_ch_decay,x
 	bcc @L8281
 	beq @L8281
-	bne L10_8283
+	bne SndSetEnvLevel
 @L8281:  ; (not seen executing; reached by static analysis)
 	lda #$01
-L10_8283:
+; A -> snd_ch_env_level, then falls into SndWriteVolume
+SndSetEnvLevel:
 	sta snd_ch_env_level,x
 ; level - attenuation (min 1) | ctrl bits -> $4000+x
 SndWriteVolume:
@@ -351,11 +359,11 @@ SndWriteVolume:
 	bcc @L82B0
 	beq @L82B0
 @L8293:
-	sta $F2
+	sta snd_tmp
 	lda snd_ch_fx,x
 	and #$20
 	bne @L82B4
-	lda $F2
+	lda snd_tmp
 	ora snd_ch_ctrl,x
 @L82A1:
 	jsr SndApuGate
@@ -371,32 +379,33 @@ SndWriteVolume:
 @L82B4:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_release_mode,x
 	and #$F0
-	ora $F2
+	ora snd_tmp
 	jmp @L82A1
-L10_82BE:
+; envelope byte >= $FB: loop start / repeat / end
+SndEnvControl:
 	cmp #$FE
 	beq @L82D0
 	bcs SndEnvEnd
 	inc snd_ch_env_pos,x
 	lda snd_ch_env_pos,x
-	sta $059F,x
-	jmp L10_8259
+	sta snd_ch_env_loop_pos,x
+	jmp SndEnvRead
 @L82D0:  ; (not seen executing; reached by static analysis)
 	iny
-	inc $059D,x
-	lda ($F2),y
-	cmp $059D,x
+	inc snd_ch_env_loop_count,x
+	lda (snd_tmp),y
+	cmp snd_ch_env_loop_count,x
 	bne @L82EC
 	lda #$00
-	sta $059D,x
-	sta $059F,x
+	sta snd_ch_env_loop_count,x
+	sta snd_ch_env_loop_pos,x
 	inc snd_ch_env_pos,x
 	inc snd_ch_env_pos,x
-	jmp L10_8259
+	jmp SndEnvRead
 @L82EC:  ; (not seen executing; reached by static analysis)
-	lda $059F,x
+	lda snd_ch_env_loop_pos,x
 	sta snd_ch_env_pos,x
-	jmp L10_8259
+	jmp SndEnvRead
 ; envelope "off" ($0597 bit7): linear decay
 SndEnvLinear:  ; (not seen executing; reached by static analysis)
 	dec snd_ch_env_pos,x
@@ -404,7 +413,7 @@ SndEnvLinear:  ; (not seen executing; reached by static analysis)
 	dec snd_ch_env_level,x
 	bmi @L8305
 	lda snd_ch_env_level,x
-	jmp L10_8283
+	jmp SndSetEnvLevel
 @L8305:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_env_level,x
 	rts
@@ -417,18 +426,19 @@ SndCheckRelease:
 	lda snd_ch_flags,x
 	and #$06
 	cmp #$06
-	beq L10_834D
+	beq SndEnvRts
 	lda snd_ch_timer,x
 	cmp snd_ch_release_at,x
-	bcs L10_834D
+	bcs SndEnvRts
 	lda snd_ch_flags,x
 	ora #$06
 	sta snd_ch_flags,x
 	lda snd_ch_release_mode,x
 	and #$0C
-	bne L10_834E
-	jmp L10_8333
-L10_8333:
+	bne SndReleaseFixedLevel
+	jmp SndApplyReleaseMode
+; release-mode bit 1 -> snd_ch_fx bit 5 (alternate volume mode)
+SndApplyReleaseMode:
 	lda snd_ch_release_mode,x
 	and #$02
 	beq @L8342
@@ -443,29 +453,31 @@ SndEnvEnd:
 	ora #$04
 	and #$FD
 	sta snd_ch_flags,x
-L10_834D:
+; shared RTS
+SndEnvRts:
 	rts
-L10_834E:  ; (not seen executing; reached by static analysis)
+; release mode bits 2-3: write a fixed release level
+SndReleaseFixedLevel:  ; (not seen executing; reached by static analysis)
 	lsr a
 	lsr a
-	sta $F2
-	jsr L10_8333
-	lda $F2
-	jmp L10_8283
+	sta snd_tmp
+	jsr SndApplyReleaseMode
+	lda snd_tmp
+	jmp SndSetEnvLevel
 ; release phase: echo, then decay by one level every decay_rate frames
 SndEnvRelease:
 	lda snd_ch_echo,x
 	bmi @L8389
-	sty $F2
+	sty snd_tmp
 	lda snd_ch_echo,x
 	and #$0F
-	sta $F4
-	lda $05BD,x
+	sta snd_tmp2
+	lda snd_ch_echo_pos,x
 	sec
 	sbc #$01
 	and #$03
 	sec
-	sbc $F4
+	sbc snd_tmp2
 	and #$03
 	cpx #$01
 	bne @L837B
@@ -475,17 +487,17 @@ SndEnvRelease:
 	lda snd_echo_lo,y
 	sta snd_period
 	lda snd_echo_hi,y
-	sta $FD
-	jsr L10_8805
+	sta snd_period_hi
+	jsr SndWritePeriodForce
 @L8389:
 	lda snd_ch_release_mode,x
 	and #$0C
-	bne L10_834D
+	bne SndEnvRts
 	lda snd_ch_envelope,x
 	bmi @L83BA
 	lda snd_ch_env_pos,x
 	bmi @L83BA
-	dec $05A7,x
+	dec snd_ch_decay_timer,x
 	beq @L83A2
 	jmp SndEnvStep
 @L83A2:
@@ -497,13 +509,13 @@ SndEnvRelease:
 	sta snd_ch_decay,x
 @L83B1:
 	lda snd_ch_decay_rate,x
-	sta $05A7,x
+	sta snd_ch_decay_timer,x
 	jmp SndEnvStep
 @L83BA:  ; (not seen executing; reached by static analysis)
-	dec $05A7,x
-	bne L10_834D
+	dec snd_ch_decay_timer,x
+	bne SndEnvRts
 	lda snd_ch_decay_rate,x
-	sta $05A7,x
+	sta snd_ch_decay_timer,x
 	dec snd_ch_env_level,x
 	bmi @L83D3
 	lda #$01
@@ -521,109 +533,113 @@ SndVibratoStep:  ; (not seen executing; reached by static analysis)
 	asl a
 	tay
 	lda SndEnvTable,y
-	sta $F2
+	sta snd_tmp
 	iny
 	lda SndEnvTable,y
-	sta $F3
-	lda $05B3,x
+	sta snd_tmp_hi
+	lda snd_ch_vib_pos,x
 	tay
-	lda ($F2),y
+	lda (snd_tmp),y
 	cmp #$FB
-	bcs L10_8469
+	bcs SndVibControl
 	cmp #$10
 	bcc @L8402
 	lsr a
 	lsr a
 	lsr a
 	lsr a
-	sta $05AD,x
+	sta snd_ch_vib_hold,x
 @L8402:  ; (not seen executing; reached by static analysis)
-	inc $05B3,x
-	lda ($F2),y
+	inc snd_ch_vib_pos,x
+	lda (snd_tmp),y
 	and #$0F
-	sta $F2
+	sta snd_tmp
 	cmp #$08
 	bcs @L8416
-	jsr L10_8424
-	jsr L10_8439
+	jsr SndVibScale
+	jsr SndVibAddPeriod
 	rts
 @L8416:  ; (not seen executing; reached by static analysis)
 	lda #$10
 	sec
-	sbc $F2
-	sta $F2
-	jsr L10_8424
-	jsr L10_844F
+	sbc snd_tmp
+	sta snd_tmp
+	jsr SndVibScale
+	jsr SndVibSubPeriod
 	rts
-L10_8424:  ; (not seen executing; reached by static analysis)
-	lda $05AF,x
+; snd_tmp *= snd_ch_vib_depth (repeated add)
+SndVibScale:  ; (not seen executing; reached by static analysis)
+	lda snd_ch_vib_depth,x
 	tax
-	lda $F2
+	lda snd_tmp
 @L842A:  ; (not seen executing; reached by static analysis)
 	dex
 	beq @L8433
 	clc
-	adc $F2
+	adc snd_tmp
 	jmp @L842A
 @L8433:  ; (not seen executing; reached by static analysis)
 	ldx snd_cur_channel
-	sta $F2
+	sta snd_tmp
 	rts
-L10_8439:  ; (not seen executing; reached by static analysis)
+; snd_period = base period + snd_tmp
+SndVibAddPeriod:  ; (not seen executing; reached by static analysis)
 	clc
 	adc snd_ch_period_lo,x
 	sta snd_period
 	bcc @L8449
 	lda snd_ch_period_hi,x
-	sta $FD
-	inc $FD
+	sta snd_period_hi
+	inc snd_period_hi
 	rts
 @L8449:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_hi,x
-	sta $FD
+	sta snd_period_hi
 	rts
-L10_844F:  ; (not seen executing; reached by static analysis)
+; snd_period = base period - snd_tmp
+SndVibSubPeriod:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_lo,x
 	sec
-	sbc $F2
+	sbc snd_tmp
 	bcs @L8461
 	sta snd_period
 	lda snd_ch_period_hi,x
-	sta $FD
-	dec $FD
+	sta snd_period_hi
+	dec snd_period_hi
 	rts
 @L8461:  ; (not seen executing; reached by static analysis)
 	sta snd_period
 	lda snd_ch_period_hi,x
-	sta $FD
+	sta snd_period_hi
 	rts
-L10_8469:  ; (not seen executing; reached by static analysis)
+; vibrato byte >= $FB: loop start / repeat / end
+SndVibControl:  ; (not seen executing; reached by static analysis)
 	cmp #$FE
 	beq @L847B
 	bcs @L84A0
-	inc $05B3,x
-	lda $05B3,x
-	sta $05B5,x
+	inc snd_ch_vib_pos,x
+	lda snd_ch_vib_pos,x
+	sta snd_ch_vib_loop_pos,x
 	jmp SndVibratoStep
 @L847B:  ; (not seen executing; reached by static analysis)
 	iny
-	inc $05B7,x
-	lda ($F2),y
-	cmp $05B7,x
+	inc snd_ch_vib_loop_count,x
+	lda (snd_tmp),y
+	cmp snd_ch_vib_loop_count,x
 	bne @L8497
 	lda #$00
-	sta $05B7,x
-	sta $05B5,x
-	inc $05B3,x
-	inc $05B3,x
+	sta snd_ch_vib_loop_count,x
+	sta snd_ch_vib_loop_pos,x
+	inc snd_ch_vib_pos,x
+	inc snd_ch_vib_pos,x
 	jmp SndVibratoStep
 @L8497:  ; (not seen executing; reached by static analysis)
-	lda $05B5,x
-	sta $05B3,x
+	lda snd_ch_vib_loop_pos,x
+	sta snd_ch_vib_pos,x
 	jmp SndVibratoStep
 @L84A0:  ; (not seen executing; reached by static analysis)
 	lda #$FF
-	sta $05AD,x
+	sta snd_ch_vib_hold,x
 	rts
 ; read events until one takes time; raw or music format by flags bit0
 SndParseEvent:
@@ -647,14 +663,14 @@ SndParseMusic:
 	lsr a
 	tax
 	lda SndCmdGroupTable,x
-	sta $F2
+	sta snd_tmp
 	inx
 	lda SndCmdGroupTable,x
-	sta $F3
+	sta snd_tmp_hi
 	ldx snd_cur_channel
 	lda (snd_data_ptr),y
 	and #$0F
-	jmp ($00F2)
+	jmp (snd_tmp)
 ; drum-track format (channel 3)
 SndParseDrum:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
@@ -701,8 +717,8 @@ SndPlayDrum:  ; (not seen executing; reached by static analysis)
 	rts
 @L8522:  ; (not seen executing; reached by static analysis)
 	tax
-	lda $0516
-	bmi L10_8560
+	lda snd_drumtrk_flags
+	bmi SndPlayDrumDmc
 	lda SndDrumMap,x
 	ldx snd_cur_channel
 	cmp #$37
@@ -732,18 +748,20 @@ SndCmdDrumKit:  ; (not seen executing; reached by static analysis)
 	lda #$1B
 	sta snd_dmc_kit
 	bne @L854A
-L10_8560:  ; (not seen executing; reached by static analysis)
+; drum track in kit mode: DMC entry = drum + snd_dmc_kit
+SndPlayDrumDmc:  ; (not seen executing; reached by static analysis)
 	txa
 	clc
 	adc snd_dmc_kit
-	bne L10_8570
+	bne SndPlayDmcEntry
 ; A = sound id >= $37: DMC entry id-$35
 SndPlayDmc:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc #$35
 	sta snd_cur_sound
 	lda snd_cur_sound
-L10_8570:  ; (not seen executing; reached by static analysis)
+; A = DMC table entry: program $4010-$4013 and start
+SndPlayDmcEntry:  ; (not seen executing; reached by static analysis)
 	asl a
 	asl a
 	tax
@@ -751,11 +769,11 @@ L10_8570:  ; (not seen executing; reached by static analysis)
 	sta SND_CHN
 	lda SndDmcTable,x
 	sta DMC_FREQ
-	lda D10_8F6D,x
+	lda SndDmcTableDac,x
 	sta DMC_RAW
-	lda D10_8F6E,x
+	lda SndDmcTableAddr,x
 	sta DMC_START
-	lda D10_8F6F,x
+	lda SndDmcTableLen,x
 	sta DMC_LEN
 	lda #$1F
 	sta SND_CHN
@@ -783,11 +801,11 @@ SndParseRaw:
 @L85B6:
 	and #$F0
 	cmp #$00
-	bne @L862F
+	bne SndRawFrame
 	lda (snd_data_ptr),y
 	and #$0F
 	bne @L85C5
-	jmp @L862F
+	jmp SndRawFrame
 @L85C5:
 	sta snd_ch_unit,x
 	lda snd_ch_flags,x
@@ -815,7 +833,7 @@ SndParseRaw:
 @L85F7:
 	cpx #$04
 	bne @L85FE
-	sta $057A
+	sta snd_sfx_sweep
 @L85FE:
 	jsr SndApuGate
 	bcs @L8609
@@ -842,7 +860,8 @@ SndParseRaw:
 	bne @L860D
 	iny
 	jmp SndParseRaw
-@L862F:
+; raw format: one VH LL (pulse) / VP (noise) step -> volume and period
+SndRawFrame:
 	cpx #$05
 	bne @L863A
 	lda (snd_data_ptr),y
@@ -879,7 +898,7 @@ SndParseRaw:
 	and #$0F
 	cpx #$05
 	beq @L867D
-	sta $FD
+	sta snd_period_hi
 	lda (snd_data_ptr),y
 	beq @L867D
 	iny
@@ -898,18 +917,18 @@ SndTriNote:
 	inx
 	lda #$00
 	sta snd_tri_timer
-	lda $0563
-	sta $F2
+	lda snd_tri_param
+	sta snd_tmp
 	beq @L86B4
 	cmp #$80
 	bcs @L86CB
-	inc $F2
-	lda $F2
+	inc snd_tmp
+	lda snd_tmp
 @L86A5:
 	dex
 	beq @L86B0
 	clc
-	adc $F2
+	adc snd_tmp
 	bcs @L86B4
 	jmp @L86A5
 @L86B0:
@@ -931,11 +950,12 @@ SndTriNote:
 	sec
 	sbc #$80
 	jmp @L86B6
-L10_86D1:  ; (not seen executing; reached by static analysis)
+; note with envelope bit 7: start the linear decay instead of a table
+SndNoteLinearEnv:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta snd_ch_env_timer,x
 	lda snd_ch_volume,x
-	jsr L10_8283
+	jsr SndSetEnvLevel
 	lda snd_ch_envelope,x
 	and #$0F
 	sta snd_ch_env_pos,x
@@ -947,7 +967,8 @@ L10_86D1:  ; (not seen executing; reached by static analysis)
 	and #$DF
 	sta snd_ch_fx,x
 	jmp SndNotePitch
-L10_86F9:
+; clear snd_ch_fx bit 5, set it again if release-mode bit 0
+SndResetVolumeMode:
 	lda snd_ch_fx,x
 	and #$DF
 	sta snd_ch_fx,x
@@ -959,13 +980,14 @@ L10_86F9:
 	sta snd_ch_fx,x
 @L870F:
 	rts
-L10_8710:  ; (not seen executing; reached by static analysis)
+; negative transpose: index into SndPeriodTableLow
+SndNoteTransposeDown:  ; (not seen executing; reached by static analysis)
 	and #$7F
-	sta $F4
+	sta snd_tmp2
 	txa
 	sec
-	sbc $F4
-	bcs L10_8782
+	sbc snd_tmp2
+	bcs SndNoteIndex
 	sec
 	sbc #$E8
 	tax
@@ -973,8 +995,8 @@ L10_8710:  ; (not seen executing; reached by static analysis)
 	sta snd_period
 	inx
 	lda SndPeriodTableLow,x
-	sta $FD
-	jmp L10_878E
+	sta snd_period_hi
+	jmp SndNoteOctaveShift
 ; music note $00-$BF
 SndNote:
 	jsr SndSetDuration
@@ -982,19 +1004,19 @@ SndNote:
 	bne @L8736
 	jmp SndTriNote
 @L8736:
-	jsr L10_86F9
+	jsr SndResetVolumeMode
 	lda snd_ch_envelope,x
-	bmi L10_86D1
+	bmi SndNoteLinearEnv
 	lda #$00
 	sta snd_ch_decay,x
 	sta snd_ch_env_pos,x
-	sta $059F,x
-	sta $059D,x
+	sta snd_ch_env_loop_pos,x
+	sta snd_ch_env_loop_count,x
 	sta snd_ch_env_timer,x
 	inc snd_ch_env_timer,x
-	sty $F4
+	sty snd_tmp2
 	jsr SndEnvStep
-	ldy $F4
+	ldy snd_tmp2
 	lda snd_ch_flags,x
 	and #$B9
 	sta snd_ch_flags,x
@@ -1013,20 +1035,23 @@ SndNotePitch:
 	pha
 	ldy snd_cur_channel
 	lda snd_ch_transpose,y
-	beq L10_8783
-	bmi L10_8710
+	beq SndNoteLookup
+	bmi SndNoteTransposeDown
 	txa
 	clc
 	adc snd_ch_transpose,y
-L10_8782:
+; X = period-table index (after transpose)
+SndNoteIndex:
 	tax
-L10_8783:
+; period = SndPeriodTable[X]
+SndNoteLookup:
 	lda SndPeriodTable,x
 	sta snd_period
 	inx
 	lda SndPeriodTable,x
-	sta $FD
-L10_878E:
+	sta snd_period_hi
+; shift the period right by 5 - octave, store as the base period
+SndNoteOctaveShift:
 	pla
 	tay
 	ldx snd_cur_channel
@@ -1035,7 +1060,7 @@ L10_878E:
 @L8797:
 	cpx #$05
 	beq @L87A2
-	lsr $FD
+	lsr snd_period_hi
 	ror snd_period
 	inx
 	bne @L8797
@@ -1043,7 +1068,7 @@ L10_878E:
 	ldx snd_cur_channel
 	lda snd_period
 	sta snd_ch_period_lo,x
-	lda $FD
+	lda snd_period_hi
 	sta snd_ch_period_hi,x
 	cpx #$02
 	beq @L87CE
@@ -1054,7 +1079,7 @@ L10_878E:
 	lda snd_ch_fx,x
 	and #$10
 	beq @L87CE
-	lda $05AB,x
+	lda snd_ch_vib_delay,x
 	bne @L87CE
 	tya
 	pha
@@ -1067,38 +1092,41 @@ L10_878E:
 ; write $4002/$4003 (high byte only when it changed)
 SndWritePeriod:
 	cpx #$05
-	beq L10_8805
+	beq SndWritePeriodForce
 	jsr SndApplyDetune
 	cpx #$02
-	beq L10_8805
+	beq SndWritePeriodForce
 	lda snd_ch_fx,x
 	and #$10
 	beq @L87EE
-	lda $05AD,x
+	lda snd_ch_vib_hold,x
 	cmp #$FF
 	bne @L87EE
 	rts
 @L87EE:
-	lda $FD
+	lda snd_period_hi
 	cmp snd_ch_last_hi,x
-	bne L10_8807
+	bne SndWritePeriodHiA
 	lda snd_ch_flags,x
 	and #$81
 	cmp #$81
-	beq L10_8805
+	beq SndWritePeriodForce
 	lda snd_ch_ctrl,x
 	and #$10
-	bne L10_8817
-L10_8805:
-	lda $FD
-L10_8807:
+	bne SndWritePeriodLo
+; write the period high byte (and low) unconditionally
+SndWritePeriodForce:
+	lda snd_period_hi
+; A = period high byte: remember it and write $4003+x
+SndWritePeriodHiA:
 	sta snd_ch_last_hi,x
 	ora #$08
 	jsr SndApuGate
-	bcs L10_8817
+	bcs SndWritePeriodLo
 	sta SQ1_HI,x
 	jsr SndApuDelay
-L10_8817:
+; write the period low byte ($4002+x)
+SndWritePeriodLo:
 	lda snd_period
 	ldx snd_cur_channel
 	cpx #$02
@@ -1113,14 +1141,14 @@ L10_8817:
 	ldx snd_cur_channel
 	rts
 SndEchoPush:  ; (not seen executing; reached by static analysis)
-	sty $F2
-	lda $05BD,x
+	sty snd_tmp
+	lda snd_ch_echo_pos,x
 	cpx #$01
 	bne @L883D
 	ora #$04
 @L883D:  ; (not seen executing; reached by static analysis)
 	tay
-	lda $FD
+	lda snd_period_hi
 	sta snd_echo_hi,y
 	lda snd_period
 	sta snd_echo_lo,y
@@ -1131,47 +1159,48 @@ SndEchoPush:  ; (not seen executing; reached by static analysis)
 	and #$BF
 	sta snd_ch_echo,x
 	lda #$03
-	sta $F4
+	sta snd_tmp2
 @L885B:  ; (not seen executing; reached by static analysis)
 	iny
-	lda $FD
+	lda snd_period_hi
 	sta snd_echo_hi,y
 	lda snd_period
 	sta snd_echo_lo,y
-	dec $F4
+	dec snd_tmp2
 	bne @L885B
 @L886A:  ; (not seen executing; reached by static analysis)
-	ldy $F2
-	inc $05BD,x
-	lda $05BD,x
+	ldy snd_tmp
+	inc snd_ch_echo_pos,x
+	lda snd_ch_echo_pos,x
 	and #$03
-	sta $05BD,x
+	sta snd_ch_echo_pos,x
 	rts
 SndApplyDetune:
 	lda snd_ch_detune,x
-	sta $F2
+	sta snd_tmp
 	beq @L8890
 	bpl @L8891
 	and #$7F
-	sta $F2
+	sta snd_tmp
 	lda snd_period
 	clc
-	adc $F2
+	adc snd_tmp
 	sta snd_period
 	bcc @L8890
-	inc $FD
+	inc snd_period_hi
 @L8890:
 	rts
 @L8891:  ; (not seen executing; reached by static analysis)
 	lda snd_period
 	sec
-	sbc $F2
+	sbc snd_tmp
 	sta snd_period
 	bcs @L889C
-	dec $FD
+	dec snd_period_hi
 @L889C:  ; (not seen executing; reached by static analysis)
 	rts
-L10_889D:  ; (not seen executing; reached by static analysis)
+; drum track: save pointer, then SndPlayDrum
+SndDrumDuration:  ; (not seen executing; reached by static analysis)
 	jsr SndSavePtr
 	dey
 	jmp SndPlayDrum
@@ -1179,14 +1208,15 @@ L10_889D:  ; (not seen executing; reached by static analysis)
 SndSetDuration:
 	lda (snd_data_ptr),y
 	and #$0F
-L10_88A8:
-	sta $F2
+; A = length nibble: timer = unit * (A+1), vibrato/release reset
+SndSetDurationA:
+	sta snd_tmp
 	beq @L88B9
 	lda snd_ch_unit,x
 @L88AF:
 	clc
 	adc snd_ch_unit,x
-	dec $F2
+	dec snd_tmp
 	bne @L88AF
 	beq @L88BC
 @L88B9:  ; (not seen executing; reached by static analysis)
@@ -1198,51 +1228,51 @@ L10_88A8:
 	lda snd_ch_fx,x
 	and #$10
 	beq @L88DE
-	lda $05AB,x
-	sta $05AD,x
-	inc $05AD,x
+	lda snd_ch_vib_delay,x
+	sta snd_ch_vib_hold,x
+	inc snd_ch_vib_hold,x
 	lda #$00
-	sta $05B3,x
-	sta $05B7,x
-	sta $05B5,x
+	sta snd_ch_vib_pos,x
+	sta snd_ch_vib_loop_count,x
+	sta snd_ch_vib_loop_pos,x
 @L88DE:
 	cpx #$02
 	beq @L88F4
 	cpx #$03
-	beq L10_889D
+	beq SndDrumDuration
 	lda snd_ch_release_frac,x
 	jsr SndCalcRelease
 	sta snd_ch_release_at,x
 	lda #$01
-	sta $05A7,x
+	sta snd_ch_decay_timer,x
 @L88F4:
 	rts
 SndCalcRelease:
 	and #$0F
-	sta $F2
+	sta snd_tmp
 	lda #$00
-	sta $F4
-	sta $F5
+	sta snd_tmp2
+	sta snd_tmp2_hi
 @L88FF:
-	dec $F2
+	dec snd_tmp
 	bmi @L8911
 	clc
 	lda snd_ch_timer,x
-	adc $F4
-	sta $F4
+	adc snd_tmp2
+	sta snd_tmp2
 	bcc @L88FF
-	inc $F5
+	inc snd_tmp2_hi
 	bne @L88FF
 @L8911:
 	asl a
-	rol $F5
+	rol snd_tmp2_hi
 	asl a
-	rol $F5
+	rol snd_tmp2_hi
 	asl a
-	rol $F5
+	rol snd_tmp2_hi
 	asl a
-	rol $F5
-	lda $F5
+	rol snd_tmp2_hi
+	lda snd_tmp2_hi
 	rts
 ; X channel -> X register offset; carry set = pulse-1 music muted by SFX
 SndApuGate:
@@ -1257,13 +1287,13 @@ SndApuGate:
 	pla
 	rts
 @L892C:
-	lda $050B
+	lda snd_sfx_pulse_sound
 	beq @L8925
 	sec
 	bne @L8926
 ; $Cn
 SndCmdRest:
-	jsr L10_88A8
+	jsr SndSetDurationA
 	lda #$00
 	cpx #$02
 	bne @L8943
@@ -1287,7 +1317,7 @@ SndCmdInstrument:
 	iny
 	lda (snd_data_ptr),y
 	cpx #$02
-	beq L10_89BD
+	beq SndInstrumentTriangle
 	and #$F0
 	sta snd_ch_ctrl,x
 	lda (snd_data_ptr),y
@@ -1315,7 +1345,8 @@ SndCmdInstrument:
 @L8998:
 	sta snd_ch_atten,x
 	iny
-L10_899C:
+; read the release byte (shared by $Dn and $E8)
+SndParseRelease:
 	lda (snd_data_ptr),y
 	and #$0F
 	sta snd_ch_release_frac,x
@@ -1330,20 +1361,21 @@ L10_899C:
 	lda #$01
 	sta snd_ch_decay_rate,x
 @L89B6:
-	sta $05A7,x
+	sta snd_ch_decay_timer,x
 	iny
 	jmp SndParseMusic
-L10_89BD:
-	sta $0563
+; $Dn on the triangle: aa -> snd_tri_param
+SndInstrumentTriangle:
+	sta snd_tri_param
 	iny
 	jmp SndParseMusic
 ; $En: octave (n<6) or extended command via SndExtCmdTable
 SndCmdExt:
-	sta $F2
+	sta snd_tmp
 	lda snd_ch_fx,x
 	and #$7F
 	sta snd_ch_fx,x
-	lda $F2
+	lda snd_tmp
 	cmp #$06
 	bcs @L89DB
 	sta snd_ch_octave,x
@@ -1356,12 +1388,12 @@ SndCmdExt:
 	asl a
 	tax
 	lda SndExtCmdTable,x
-	sta $F2
+	sta snd_tmp
 	inx
 	lda SndExtCmdTable,x
-	sta $F3
+	sta snd_tmp_hi
 	ldx snd_cur_channel
-	jmp ($00F2)
+	jmp (snd_tmp)
 ; $E6-$EF handlers
 SndExtCmdTable:
 	.word SndCmdSetUnit
@@ -1400,7 +1432,7 @@ SndCmdSetEnvelope:  ; (not seen executing; reached by static analysis)
 ; $E8 xx
 SndCmdSetRelease:  ; (not seen executing; reached by static analysis)
 	iny
-	jmp L10_899C
+	jmp SndParseRelease
 ; $E9 xx
 SndCmdDuty:
 	iny
@@ -1461,23 +1493,23 @@ SndCmdVibrato:  ; (not seen executing; reached by static analysis)
 	lsr a
 	cmp #$00
 	beq @L8AAF
-	sta $F2
-	dec $F2
+	sta snd_tmp
+	dec snd_tmp
 	beq @L8AAC
 	lda snd_ch_unit,x
 	clc
 @L8AA3:  ; (not seen executing; reached by static analysis)
 	adc snd_ch_unit,x
-	dec $F2
+	dec snd_tmp
 	bne @L8AA3
 	beq @L8AAF
 @L8AAC:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_unit,x
 @L8AAF:  ; (not seen executing; reached by static analysis)
-	sta $05AB,x
+	sta snd_ch_vib_delay,x
 	lda (snd_data_ptr),y
 	and #$0F
-	sta $05AF,x
+	sta snd_ch_vib_depth,x
 	iny
 	jmp SndParseMusic
 @L8ABD:  ; (not seen executing; reached by static analysis)
@@ -1508,7 +1540,7 @@ SndCmdEcho:  ; (not seen executing; reached by static analysis)
 	ora #$40
 	sta snd_ch_echo,x
 	lda #$00
-	sta $05BD,x
+	sta snd_ch_echo_pos,x
 @L8AEE:  ; (not seen executing; reached by static analysis)
 	iny
 	jmp SndParseMusic
@@ -1533,49 +1565,54 @@ SndCmdSpeed:  ; (not seen executing; reached by static analysis)
 	sta snd_speed_count
 	iny
 	jmp SndParseMusic
-L10_8B15:  ; (not seen executing; reached by static analysis)
+; $FE nn: continue at the saved loop address
+SndLoopBack:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_loop_lo,x
 	sta snd_ch_ptr_lo,x
 	lda snd_ch_loop_hi,x
 	sta snd_ch_ptr_hi,x
-	jmp L10_8B57
+	jmp SndJumpToChannelPtr
 ; $FE nn (nn=$FF: $FE $FF lo hi = jump)
 SndCmdLoop:
 	iny
 	lda (snd_data_ptr),y
 	cmp #$FF
-	bne L10_8B4D
+	bne SndLoopCount
 	iny
 	lda (snd_data_ptr),y
 	sta snd_ch_ptr_lo,x
-	sta $F2
+	sta snd_tmp
 	iny
 	lda (snd_data_ptr),y
 	sta snd_ch_ptr_hi,x
-	sta $F1
-	lda $F2
+	sta snd_data_ptr_hi
+	lda snd_tmp
 	sta snd_data_ptr
 	ldy #$00
-L10_8B41:
+; after a jump/loop: parse in the channel's format
+SndContinueParse:
 	lda snd_ch_flags,x
 	lsr a
 	bcs @L8B4A
 	jmp SndParseMusic
 @L8B4A:  ; (not seen executing; reached by static analysis)
 	jmp SndParseRaw
-L10_8B4D:  ; (not seen executing; reached by static analysis)
+; $FE nn: count the pass, loop back or fall through
+SndLoopCount:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_loop_count,x
 	cmp snd_ch_loop_count,x
-	beq L10_8B65
-	bcs L10_8B15
-L10_8B57:  ; (not seen executing; reached by static analysis)
+	beq SndLoopDone
+	bcs SndLoopBack
+; reload snd_data_ptr from the channel pointer and keep parsing
+SndJumpToChannelPtr:  ; (not seen executing; reached by static analysis)
 	ldy #$00
 	lda snd_ch_ptr_lo,x
 	sta snd_data_ptr
 	lda snd_ch_ptr_hi,x
-	sta $F1
-	bne L10_8B41
-L10_8B65:  ; (not seen executing; reached by static analysis)
+	sta snd_data_ptr_hi
+	bne SndContinueParse
+; $FE nn: last pass, continue after the command
+SndLoopDone:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta snd_ch_loop_count,x
 	lda snd_ch_flags,x
@@ -1588,8 +1625,8 @@ L10_8B65:  ; (not seen executing; reached by static analysis)
 	sta snd_data_ptr
 	lda #$00
 	tay
-	adc $F1
-	sta $F1
+	adc snd_data_ptr_hi
+	sta snd_data_ptr_hi
 	lda snd_ch_flags,x
 	lsr a
 	bcs @L8B89
@@ -1625,7 +1662,7 @@ SndCmdLoopStart:  ; (not seen executing; reached by static analysis)
 	adc snd_data_ptr
 	sta snd_ch_loop_lo,x
 	lda #$00
-	adc $F1
+	adc snd_data_ptr_hi
 	sta snd_ch_loop_hi,x
 	lda snd_ch_flags,x
 	ora #$08
@@ -1643,9 +1680,9 @@ SndCmdCall:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$20
 	beq @L8BE4
-	jmp @L8C02
+	jmp SndCmdReturn
 @L8BE4:  ; (not seen executing; reached by static analysis)
-	jsr L10_8C9E
+	jsr SndReadCallTarget
 	iny
 	tya
 	clc
@@ -1653,17 +1690,18 @@ SndCmdCall:  ; (not seen executing; reached by static analysis)
 	sta snd_ch_ret_lo,x
 	lda #$00
 	tay
-	adc $F1
+	adc snd_data_ptr_hi
 	sta snd_ch_ret_hi,x
 	lda snd_ch_flags,x
 	ora #$20
 	sta snd_ch_flags,x
-	jmp L10_8B57
-@L8C02:  ; (not seen executing; reached by static analysis)
+	jmp SndJumpToChannelPtr
+; $FD inside a call: return to snd_ch_ret
+SndCmdReturn:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_ret_lo,x
 	sta snd_data_ptr
 	lda snd_ch_ret_hi,x
-	sta $F1
+	sta snd_data_ptr_hi
 	lda snd_ch_flags,x
 	and #$DF
 	sta snd_ch_flags,x
@@ -1672,19 +1710,19 @@ SndCmdCall:  ; (not seen executing; reached by static analysis)
 ; $FF: free the channel, run its SndEndHandlers entry
 SndCmdEnd:
 	lda snd_ch_sound,x
-	sta $F4
+	sta snd_tmp2
 	lda #$00
 	sta snd_ch_sound,x
 	txa
 	asl a
 	tax
 	lda SndEndHandlers,x
-	sta $F2
+	sta snd_tmp
 	inx
 	lda SndEndHandlers,x
-	sta $F3
+	sta snd_tmp_hi
 	ldx snd_cur_channel
-	jmp ($00F2)
+	jmp (snd_tmp)
 SndEndMute:  ; (not seen executing; reached by static analysis)
 	lda #$30
 	jsr SndApuGate
@@ -1711,10 +1749,10 @@ SndEndSfxPulse:
 	lda #$7F
 	sta SQ1_SWEEP,x
 	jsr SndApuDelay
-	lda $0517
+	lda snd_sfx_pulse_flags
 	and #$F9
-	sta $0517
-	stx $058A
+	sta snd_sfx_pulse_flags
+	stx snd_unused_58a
 	lda snd_ch_sound,x
 	beq @L8C81
 	ldy snd_cur_regofs
@@ -1734,10 +1772,11 @@ SndSavePtr:
 	adc snd_data_ptr
 	sta snd_ch_ptr_lo,x
 	lda #$00
-	adc $F1
+	adc snd_data_ptr_hi
 	sta snd_ch_ptr_hi,x
 	rts
-L10_8C9E:  ; (not seen executing; reached by static analysis)
+; channel pointer = operand word (used by $FD call)
+SndReadCallTarget:  ; (not seen executing; reached by static analysis)
 	iny
 	lda (snd_data_ptr),y
 	sta snd_ch_ptr_lo,x
@@ -1774,11 +1813,11 @@ SoundUpdate:
 @L8CCD:
 	lda #$00
 	sta snd_ch_sound
-	sta $0508
-	sta $0509
-	sta $050A
-	sta $050B
-	sta $050C
+	sta snd_pulse2_sound
+	sta snd_tri_sound
+	sta snd_drumtrk_sound
+	sta snd_sfx_pulse_sound
+	sta snd_sfx_noise_sound
 	jsr SndSilenceApu
 	jsr SndUpdateChannels
 	lda #$FF
@@ -1791,10 +1830,10 @@ SndStartRequest:
 	jsr SndStart
 	rts
 SndDrumSfx:  ; (not seen executing; reached by static analysis)
-	sta $05CB
+	sta snd_drum_pending
 	lda #$3D
 	jsr SndStub
-	lda $05CB
+	lda snd_drum_pending
 	jsr SndStart
 	tay
 	lda #$07
@@ -1850,7 +1889,18 @@ SndPeriodTable:
 	.byte $81,$02,$5D,$02,$3B,$02,$1B,$02,$FD,$01,$E0,$01,$C5,$01
 ; headers of sounds 1-5 (noise hits, drum-track only)
 SndHdrNoise:
-	.byte $00,$05,$DC,$8F,$00,$05,$DC,$8F,$00,$05,$E2,$8F,$00,$05,$EF,$8F
+	.byte $00,$05,$DC,$8F
+; header of sound 2 (same stream as sound 1)
+SndHdrNoise2:
+	.byte $00,$05,$DC,$8F
+; header of sound 3
+SndHdrNoise3:
+	.byte $00,$05,$E2,$8F
+; header of sound 4
+SndHdrNoise4:
+	.byte $00,$05,$EF,$8F
+; header of sound 5 (same stream as sound 4)
+SndHdrNoise5:
 	.byte $00,$05,$EF,$8F
 ; 49 pointers: envelopes $00-$28, vibrato shapes $29-$30
 SndEnvTable:
@@ -1862,39 +1912,164 @@ SndEnvTable:
 	.byte $CE,$8E,$D7,$8E,$DF,$8E,$E5,$8E,$EA,$8E,$F0,$8E,$F7,$8E,$FE,$8E
 	.byte $04,$8F,$0B,$8F,$1A,$8F,$29,$8F,$38,$8F,$47,$8F,$4C,$8F,$4D,$8F
 	.byte $5D,$8F
+; envelope bytes; envelope $00 starts here
 SndEnvData:
-	.byte $14,$25,$34,$30,$11,$FF,$16,$25,$34,$30,$11,$FF,$15,$16,$15,$14
-	.byte $13,$FF,$14,$25,$34,$43,$52,$FF,$18,$17,$16,$15,$14,$13,$FF,$14
-	.byte $25,$36,$35,$34,$FF,$17,$28,$37,$30,$12,$FF,$17,$16,$15,$14,$13
-	.byte $FF,$14,$15,$16,$15,$14,$13,$FF,$16,$25,$34,$FF,$16,$15,$34,$43
-	.byte $52,$FF,$14,$14,$34,$43,$52,$FF,$17,$16,$25,$44,$63,$FB,$53,$52
-	.byte $FE,$FF,$16,$15,$34,$43,$52,$FF,$1A,$24,$23,$12,$11,$FF,$19,$25
-	.byte $34,$43,$FF,$1A,$16,$15,$44,$30,$11,$FF,$1F,$17,$26,$35,$44,$53
-	.byte $FF,$16,$15,$24,$33,$43,$FF,$17,$15,$14,$43,$FF,$1B,$16,$25,$34
-	.byte $43,$FF,$1F,$18,$27,$36,$45,$54,$FF,$19,$16,$25,$34,$43,$FF
+	.byte $14,$25,$34,$30,$11,$FF
+; volume envelope $01
+SndEnv01:
+	.byte $16,$25,$34,$30,$11,$FF
+; volume envelope $02
+SndEnv02:
+	.byte $15,$16,$15,$14,$13,$FF
+; volume envelope $03
+SndEnv03:
+	.byte $14,$25,$34,$43,$52,$FF
+; volume envelope $04
+SndEnv04:
+	.byte $18,$17,$16,$15,$14,$13,$FF
+; volume envelope $05
+SndEnv05:
+	.byte $14,$25,$36,$35,$34,$FF
+; volume envelope $06
+SndEnv06:
+	.byte $17,$28,$37,$30,$12,$FF
+; volume envelope $07
+SndEnv07:
+	.byte $17,$16,$15,$14,$13,$FF
+; volume envelope $08
+SndEnv08:
+	.byte $14,$15,$16,$15,$14,$13,$FF
+; volume envelope $09
+SndEnv09:
+	.byte $16,$25,$34,$FF
+; volume envelope $0A
+SndEnv0A:
+	.byte $16,$15,$34,$43,$52,$FF
+; volume envelope $0B
+SndEnv0B:
+	.byte $14,$14,$34,$43,$52,$FF
+; volume envelope $0C
+SndEnv0C:
+	.byte $17,$16,$25,$44,$63,$FB,$53,$52,$FE,$FF
+; volume envelope $0D
+SndEnv0D:
+	.byte $16,$15,$34,$43,$52,$FF
+; volume envelope $0E
+SndEnv0E:
+	.byte $1A,$24,$23,$12,$11,$FF
+; volume envelope $0F
+SndEnv0F:
+	.byte $19,$25,$34,$43,$FF
+; volume envelope $10
+SndEnv10:
+	.byte $1A,$16,$15,$44,$30,$11,$FF
+; volume envelope $11
+SndEnv11:
+	.byte $1F,$17,$26,$35,$44,$53,$FF
+; volume envelope $12
+SndEnv12:
+	.byte $16,$15,$24,$33,$43,$FF
+; volume envelope $13
+SndEnv13:
+	.byte $17,$15,$14,$43,$FF
+; volume envelope $14
+SndEnv14:
+	.byte $1B,$16,$25,$34,$43,$FF
+; volume envelope $15
+SndEnv15:
+	.byte $1F,$18,$27,$36,$45,$54,$FF
+; volume envelope $16
+SndEnv16:
+	.byte $19,$16,$25,$34,$43,$FF
+; volume envelope $17 (the only one used: all music parts)
+SndEnv17:
 	.byte $1B,$17,$26,$35,$44,$53,$FF
-	.byte $16,$16,$15,$14,$13,$FF,$1F,$19,$28,$37,$46,$55,$64,$73,$FF,$18
-	.byte $35,$24,$13,$FF,$17,$16,$35,$34,$33,$12,$FF,$15,$16,$15,$14,$13
-	.byte $FF,$1B,$17,$26,$35,$44,$53,$FF,$1A,$18,$17,$16,$15,$FF,$18,$16
-	.byte $25,$34,$43,$FF,$1F,$17,$26,$35,$44,$33,$20,$12,$FF,$1B,$18,$26
-	.byte $35,$44,$53,$62,$FF,$16,$15,$24,$33,$42,$FF,$14,$25,$34,$43,$FF
-	.byte $15,$27,$16,$15,$14,$FF,$1D,$29,$28,$37,$46,$55,$FF,$1C,$18,$17
-	.byte $16,$15,$14,$FF,$14,$16,$15,$14,$13,$FF,$14,$14,$35,$44,$53,$42
-	.byte $FF,$FB,$11,$12,$13,$12,$11,$10,$1F,$1E,$1D,$1E,$1F,$10,$FE,$FF
-	.byte $FB,$11,$12,$23,$12,$11,$20,$1F,$1E,$2D,$1E,$1F,$10,$FE,$FF,$FB
-	.byte $11,$12,$13,$12,$11,$10,$1F,$1E,$2D,$1E,$1F,$10,$FE,$FF,$FB,$11
-	.byte $12,$13,$12,$11,$20,$1F,$1E,$1D,$1E,$1F,$20,$FE,$FF,$FB,$10,$17
-	.byte $FE,$FF,$FF,$50,$FB,$11,$12,$13,$12,$11,$10,$1F,$1E,$1D,$1E,$1F
-	.byte $10,$FE,$FF,$FB,$11,$12,$14,$12,$11,$10,$1F,$1E,$2D,$1E,$1F,$10
-	.byte $FE,$FF
+; volume envelope $18
+SndEnv18:
+	.byte $16,$16,$15,$14,$13,$FF
+; volume envelope $19
+SndEnv19:
+	.byte $1F,$19,$28,$37,$46,$55,$64,$73,$FF
+; volume envelope $1A
+SndEnv1A:
+	.byte $18,$35,$24,$13,$FF
+; volume envelope $1B
+SndEnv1B:
+	.byte $17,$16,$35,$34,$33,$12,$FF
+; volume envelope $1C
+SndEnv1C:
+	.byte $15,$16,$15,$14,$13,$FF
+; volume envelope $1D
+SndEnv1D:
+	.byte $1B,$17,$26,$35,$44,$53,$FF
+; volume envelope $1E
+SndEnv1E:
+	.byte $1A,$18,$17,$16,$15,$FF
+; volume envelope $1F
+SndEnv1F:
+	.byte $18,$16,$25,$34,$43,$FF
+; volume envelope $20
+SndEnv20:
+	.byte $1F,$17,$26,$35,$44,$33,$20,$12,$FF
+; volume envelope $21
+SndEnv21:
+	.byte $1B,$18,$26,$35,$44,$53,$62,$FF
+; volume envelope $22
+SndEnv22:
+	.byte $16,$15,$24,$33,$42,$FF
+; volume envelope $23
+SndEnv23:
+	.byte $14,$25,$34,$43,$FF
+; volume envelope $24
+SndEnv24:
+	.byte $15,$27,$16,$15,$14,$FF
+; volume envelope $25
+SndEnv25:
+	.byte $1D,$29,$28,$37,$46,$55,$FF
+; volume envelope $26
+SndEnv26:
+	.byte $1C,$18,$17,$16,$15,$14,$FF
+; volume envelope $27
+SndEnv27:
+	.byte $14,$16,$15,$14,$13,$FF
+; volume envelope $28
+SndEnv28:
+	.byte $14,$14,$35,$44,$53,$42,$FF
+; vibrato shape $29 (via $EB $79)
+SndVib29:
+	.byte $FB,$11,$12,$13,$12,$11,$10,$1F,$1E,$1D,$1E,$1F,$10,$FE,$FF
+; vibrato shape $2A (via $EB $7A)
+SndVib2A:
+	.byte $FB,$11,$12,$23,$12,$11,$20,$1F,$1E,$2D,$1E,$1F,$10,$FE,$FF
+; vibrato shape $2B (via $EB $7B)
+SndVib2B:
+	.byte $FB,$11,$12,$13,$12,$11,$10,$1F,$1E,$2D,$1E,$1F,$10,$FE,$FF
+; vibrato shape $2C (via $EB $7C)
+SndVib2C:
+	.byte $FB,$11,$12,$13,$12,$11,$20,$1F,$1E,$1D,$1E,$1F,$20,$FE,$FF
+; vibrato shape $2D (via $EB $7D)
+SndVib2D:
+	.byte $FB,$10,$17,$FE,$FF
+; vibrato shape $2E (via $EB $7E)
+SndVib2E:
+	.byte $FF
+; vibrato shape $2F (via $EB $7F)
+SndVib2F:
+	.byte $50,$FB,$11,$12,$13,$12,$11,$10,$1F,$1E,$1D,$1E,$1F,$10,$FE,$FF
+; vibrato shape $30 (via $EB $80)
+SndVib30:
+	.byte $FB,$11,$12,$14,$12,$11,$10,$1F,$1E,$2D,$1E,$1F,$10,$FE,$FF
 ; 28 x (rate, DAC, address, length) - points into bank 14 code
 SndDmcTable:
 	.byte $0F
-D10_8F6D:
+; byte 1 of each SndDmcTable entry -> $4011
+SndDmcTableDac:
 	.byte $00
-D10_8F6E:
+; byte 2 -> $4012
+SndDmcTableAddr:
 	.byte $05
-D10_8F6F:
+; byte 3 -> $4013
+SndDmcTableLen:
 	.byte $20,$0C,$00,$00,$14,$0D,$00,$00,$14,$0E,$00,$00,$14,$0F,$00,$00
 	.byte $14,$0F,$00,$05,$20,$09,$00,$0D,$01,$0D,$00,$0E,$2C,$0D,$00,$0E
 	.byte $2C,$0D,$00,$0E,$2C,$0D,$00,$0E,$2C,$0D,$00,$0E,$2C,$0D,$00,$0E
@@ -1904,8 +2079,13 @@ D10_8F6F:
 	.byte $2C,$0D,$00,$5B,$2C,$0D,$00,$66,$2C,$0D,$00,$71,$2C
 ; noise hits used by sounds 1-5
 SndNoiseData:
-	.byte $01,$45,$24,$21,$11,$FF,$01,$A2,$A1,$71,$61,$51,$50,$51,$50,$51
-	.byte $50,$41,$FF,$01,$EE,$86,$34,$33,$24,$13,$12,$12,$FF
+	.byte $01,$45,$24,$21,$11,$FF
+; noise stream of sound 3 (11 frames)
+SndNoiseHit03:
+	.byte $01,$A2,$A1,$71,$61,$51,$50,$51,$50,$51,$50,$41,$FF
+; noise stream of sounds 4 and 5 (8 frames)
+SndNoiseHit04:
+	.byte $01,$EE,$86,$34,$33,$24,$13,$12,$12,$FF
 ; 48 bytes: request number -> sound id
 SndRequestTable:
 	.byte $28
@@ -1976,47 +2156,80 @@ SndMusicTriangle:
 	.byte $01,$01,$01,$01,$01,$FE,$FF,$FF,$91
 	.byte $FD
 SndHdrSfx06:
-	.byte $00,$04,$AD,$92,$03,$33,$83,$64,$33,$B1,$7D,$70,$7F,$50,$5F,$40
-	.byte $5F,$30,$5F,$00,$FF
+	.byte $00,$04,$AD,$92
+; SFX $06 pulse stream
+SndSfx06Ch4:
+	.byte $03,$33,$83,$64,$33,$B1,$7D,$70,$7F,$50,$5F,$40,$5F,$30,$5F,$00
+	.byte $FF
 SndHdrSfx07:
-	.byte $00,$04,$C2,$92,$0F,$10,$AA,$F0,$EF,$FF
+	.byte $00,$04,$C2,$92
+; SFX $07 pulse stream
+SndSfx07Ch4:
+	.byte $0F,$10,$AA,$F0,$EF,$FF
 SndHdrSfx08:
-	.byte $00,$04,$CC,$92,$08,$50,$8B,$00,$00,$51,$05,$60,$52,$FF
+	.byte $00,$04,$CC,$92
+; SFX $08 pulse stream
+SndSfx08Ch4:
+	.byte $08,$50,$8B,$00,$00,$51,$05,$60,$52,$FF
 SndHdrSfx09:
-	.byte $00,$04,$DA,$92,$08,$B0,$8B,$A3,$FA,$B1,$7D,$70,$7F,$50,$5F,$40
-	.byte $5F,$30,$5F,$20,$5F,$10,$5F,$FF
+	.byte $00,$04,$DA,$92
+; SFX $09 pulse stream
+SndSfx09Ch4:
+	.byte $08,$B0,$8B,$A3,$FA,$B1,$7D,$70,$7F,$50,$5F,$40,$5F,$30,$5F,$20
+	.byte $5F,$10,$5F,$FF
 SndHdrSfx0A:
-	.byte $01,$04,$F5,$92,$05,$46,$93,$03,$F0,$81,$F0,$FE,$70,$FE,$30,$02
-	.byte $30,$00,$02,$30,$83,$F0,$8E,$F0,$97,$F0,$9B,$F0,$AD,$F0,$AD,$F0
-	.byte $B7,$F0,$CD,$F0,$D9,$F0,$F4,$E1,$02,$E1,$21,$E1,$32,$E1,$57,$D1
-	.byte $68,$D1,$97,$D1,$AF,$D1,$E4,$C2,$01,$C2,$3F,$C2,$61,$C2,$AB,$B2
-	.byte $D3,$B3,$2B,$B3,$5B,$B3,$C4,$B3,$FA,$B4,$76,$B4,$BA,$B5,$4E,$B5
-	.byte $9E,$B6,$4E,$B6,$AE,$B6,$AE,$FF,$03,$5C,$46,$33,$02,$00,$04,$52
-	.byte $53,$54,$55,$56,$57,$68,$69,$6A,$6B,$7C,$7D,$7E,$7F,$FF
+	.byte $01,$04,$F5,$92,$05,$46,$93
+; SFX $0A pulse stream
+SndSfx0ACh4:
+	.byte $03,$F0,$81,$F0,$FE,$70,$FE,$30,$02,$30,$00,$02,$30,$83,$F0,$8E
+	.byte $F0,$97,$F0,$9B,$F0,$AD,$F0,$AD,$F0,$B7,$F0,$CD,$F0,$D9,$F0,$F4
+	.byte $E1,$02,$E1,$21,$E1,$32,$E1,$57,$D1,$68,$D1,$97,$D1,$AF,$D1,$E4
+	.byte $C2,$01,$C2,$3F,$C2,$61,$C2,$AB,$B2,$D3,$B3,$2B,$B3,$5B,$B3,$C4
+	.byte $B3,$FA,$B4,$76,$B4,$BA,$B5,$4E,$B5,$9E,$B6,$4E,$B6,$AE,$B6,$AE
+	.byte $FF
+; SFX $0A noise stream
+SndSfx0ACh5:
+	.byte $03,$5C,$46,$33,$02,$00,$04,$52,$53,$54,$55,$56,$57,$68,$69,$6A
+	.byte $6B,$7C,$7D,$7E,$7F,$FF
 SndHdrSfx0B:
-	.byte $01,$04,$63,$93,$05,$93,$93,$01,$70,$A2,$FB,$F3,$BA,$83,$97,$53
-	.byte $37,$23,$17,$FE,$18,$FB,$B3,$8A,$33,$37,$23,$27,$13,$27,$FE,$03
-	.byte $FB,$73,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$43,$8A,$33,$37
-	.byte $23,$27,$13,$27,$FE,$03,$FF,$02,$FB,$6E,$5E,$FE,$03,$02,$FB,$EA
-	.byte $EF,$FE,$02,$0A,$EE,$01,$EF,$02,$FB,$EA,$EF,$FE,$04,$0A,$ED,$01
-	.byte $EF,$0A,$ED,$ED,$03,$FB,$E9,$EF,$FE,$04,$0A,$ED,$01,$EF,$03,$EA
-	.byte $EF,$0A,$ED,$01,$EF,$07,$EC,$EB,$DB,$CB,$BB,$AB,$9B,$8B,$7B,$6B
-	.byte $5C,$4B,$3B,$2C,$1C,$FF
+	.byte $01,$04,$63,$93,$05,$93,$93
+; SFX $0B pulse stream
+SndSfx0BCh4:
+	.byte $01,$70,$A2,$FB,$F3,$BA,$83,$97,$53,$37,$23,$17,$FE,$18,$FB,$B3
+	.byte $8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$73,$8A,$33,$37,$23,$27
+	.byte $13,$27,$FE,$03,$FB,$43,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FF
+; SFX $0B noise stream
+SndSfx0BCh5:
+	.byte $02,$FB,$6E,$5E,$FE,$03,$02,$FB,$EA,$EF,$FE,$02,$0A,$EE,$01,$EF
+	.byte $02,$FB,$EA,$EF,$FE,$04,$0A,$ED,$01,$EF,$0A,$ED,$ED,$03,$FB,$E9
+	.byte $EF,$FE,$04,$0A,$ED,$01,$EF,$03,$EA,$EF,$0A,$ED,$01,$EF,$07,$EC
+	.byte $EB,$DB,$CB,$BB,$AB,$9B,$8B,$7B,$6B,$5C,$4B,$3B,$2C,$1C,$FF
 SndHdrSfx0C:
-	.byte $00,$04,$D6,$93,$0F,$A0,$C0,$F0,$EF,$FF
+	.byte $00,$04,$D6,$93
+; SFX $0C pulse stream
+SndSfx0CCh4:
+	.byte $0F,$A0,$C0,$F0,$EF,$FF
 SndHdrSfx0D:
-	.byte $00,$04,$E0,$93,$0F,$10,$AA,$F0,$EF,$FF
+	.byte $00,$04,$E0,$93
+; SFX $0D pulse stream (copy of $07)
+SndSfx0DCh4:
+	.byte $0F,$10,$AA,$F0,$EF,$FF
 SndHdrSfx0E:
-	.byte $01,$04,$ED,$93,$05,$1D,$94,$01,$70,$A2,$FB,$F3,$BA,$83,$97,$53
-	.byte $37,$23,$17,$FE,$18,$FB,$B3,$8A,$33,$37,$23,$27,$13,$27,$FE,$03
-	.byte $FB,$73,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$43,$8A,$33,$37
-	.byte $23,$27,$13,$27,$FE,$03,$FF,$02,$FB,$6E,$5E,$FE,$03,$02,$FB,$EA
-	.byte $EF,$FE,$02,$0A,$EE,$01,$EF,$02,$FB,$EA,$EF,$FE,$04,$0A,$ED,$01
-	.byte $EF,$0A,$ED,$ED,$03,$FB,$E9,$EF,$FE,$04,$0A,$ED,$01,$EF,$03,$EA
-	.byte $EF,$0A,$ED,$01,$EF,$07,$EC,$EB,$DB,$CB,$BB,$AB,$9B,$8B,$7B,$6B
-	.byte $5C,$4B,$3B,$2C,$1C,$FF
+	.byte $01,$04,$ED,$93,$05,$1D,$94
+; SFX $0E pulse stream (copy of $0B)
+SndSfx0ECh4:
+	.byte $01,$70,$A2,$FB,$F3,$BA,$83,$97,$53,$37,$23,$17,$FE,$18,$FB,$B3
+	.byte $8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$73,$8A,$33,$37,$23,$27
+	.byte $13,$27,$FE,$03,$FB,$43,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FF
+; SFX $0E noise stream (copy of $0B)
+SndSfx0ECh5:
+	.byte $02,$FB,$6E,$5E,$FE,$03,$02,$FB,$EA,$EF,$FE,$02,$0A,$EE,$01,$EF
+	.byte $02,$FB,$EA,$EF,$FE,$04,$0A,$ED,$01,$EF,$0A,$ED,$ED,$03,$FB,$E9
+	.byte $EF,$FE,$04,$0A,$ED,$01,$EF,$03,$EA,$EF,$0A,$ED,$01,$EF,$07,$EC
+	.byte $EB,$DB,$CB,$BB,$AB,$9B,$8B,$7B,$6B,$5C,$4B,$3B,$2C,$1C,$FF
 ; ---- pad: $945C-$9FFF (2980 bytes) -- zero fill to the end of the sound bank  [data/regions.txt]
-D10_945C:
+; $945C-$9FFF: zeros, end of the sound data
+SndUnusedSpace:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

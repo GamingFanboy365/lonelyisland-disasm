@@ -46,7 +46,7 @@ way; in the single-game cartridge the hand-off is vestigial.
 | Software stack | `$E001-$E027` | proven | push/pop routines for a stack in the `$0600` page — which the game uses for ordinary variables |
 | Object system | `DrawObjects` `$F781`, helpers `$F85A`, `$F8C4` | proven | per-object CHR loading, per-object sprite palettes and hitbox data in the metasprite headers (bytes `$00-$12`); every definition holds the same placeholder values |
 | Raster-split IRQ | handler `$FCC3`, `SetupScanlineIrq` | proven | the enable flag is only ever set to 0, so the VT03 scanline IRQ is never used |
-| Bank-relative map helpers | `$E541`, `$E589` | proven | compute bank numbers `$20+`, which do not exist in this 128 KiB ROM |
+| Bank-relative map helpers | `$E541`, `$E587` | proven | compute bank numbers `$20+`, which do not exist in this 128 KiB ROM.  *Guess:* a perspective projection reading tables from those banks |
 | Random-number generator | `RandomStep` | proven (output) | stepped every frame, but its result is never read; the minigames take their random choices from a separate frame counter (`game_rng`, `$0600`) |
 | Sound: DMC sample playback | `SndPlayDmc` `$8567`, table `$8F6C` | proven | a complete sample player with a 28-entry sample table; the entries point at code in bank 14, so a sample would play code bytes.  *Guess:* the table came from another game. |
 | Sound: drum track | `SndParseDrum` `$84D9`, `SndDrumMap` `$8D18` | proven | no music uses the drum channel, so noise sounds 1-5 are unreachable |
@@ -101,6 +101,8 @@ branches inside routines that do run.
   ending is triggered by walking up the path instead.
 * **Palette DMA workaround** — the palette upload checks a VT03 status register and, on
   one value, starts one entry early to compensate for a DMA offset.
+* **Overlapping sound buffers** — the sound driver's echo ring (`$05C9-$05D0`) overlaps
+  the sound request byte (`$05CD`); harmless only because the echo command is never used.
 * **Generic engine** — the scrolling-map engine supports multi-screen maps in both
   directions with per-screen flags, but the game has a single 1×12-screen level.
 * A stray `LDA $5000` and several unreachable `RTS` bytes follow `JMP`s at the ends of

@@ -42,11 +42,11 @@ RandomStep:
 	lda rng_seed
 	asl a
 	asl a
-	sta $0F
+	sta tmp1
 	asl a
 	asl a
 	clc
-	adc $0F
+	adc tmp1
 	sec
 	adc rng_seed
 	sta rng_seed
@@ -55,55 +55,55 @@ RandomStep:
 MemCopy:  ; (not seen executing; found by linear sweep)
 	ldy #$00
 @LE03B:  ; (not seen executing; found by linear sweep)
-	lda ($04),y
-	sta ($02),y
-	lda $04
+	lda (ptr2),y
+	sta (ptr1),y
+	lda ptr2
 	clc
 	adc #$01
-	sta $04
-	lda $05
+	sta ptr2
+	lda ptr2_hi
 	adc #$00
-	sta $05
-	lda $02
+	sta ptr2_hi
+	lda ptr1
 	clc
 	adc #$01
-	sta $02
-	lda $03
+	sta ptr1
+	lda ptr1_hi
 	adc #$00
-	sta $03
-	lda $06
+	sta ptr1_hi
+	lda count
 	sec
 	sbc #$01
-	sta $06
-	lda $07
+	sta count
+	lda count_hi
 	sbc #$00
-	sta $07
-	lda $06
-	ora $07
+	sta count_hi
+	lda count
+	ora count_hi
 	bne @LE03B
 	rts
-; fill ($02) with $00, $06/$07 bytes
+; fill (ptr1) with the byte in ptr0, count/count_hi bytes
 MemFill:
 	ldy #$00
 @LE06F:
-	lda $00
-	sta ($02),y
-	lda $02
+	lda ptr0
+	sta (ptr1),y
+	lda ptr1
 	clc
 	adc #$01
-	sta $02
-	lda $03
+	sta ptr1
+	lda ptr1_hi
 	adc #$00
-	sta $03
-	lda $06
+	sta ptr1_hi
+	lda count
 	sec
 	sbc #$01
-	sta $06
-	lda $07
+	sta count
+	lda count_hi
 	sbc #$00
-	sta $07
-	lda $06
-	ora $07
+	sta count_hi
+	lda count
+	ora count_hi
 	bne @LE06F
 	rts
 ; wait until frame_counter changes
@@ -164,7 +164,7 @@ UploadPalette:
 	sta PPUADDR
 	lda #$FF
 	sta PPUADDR
-	lda $04FF
+	lda pal_hi_last
 	sta PPUDATA
 	rts
 ; write queued records from $0300 ring buffer to the PPU
@@ -216,40 +216,52 @@ JumpTableDispatch:
 	tay
 	iny
 	pla
-	sta $10
+	sta ptr4
 	pla
-	sta $11
-	lda ($10),y
-	sta $12
+	sta ptr4_hi
+	lda (ptr4),y
+	sta arg0
 	iny
-	lda ($10),y
-	sta $13
-	jmp ($0012)
-	sta $2F
+	lda (ptr4),y
+	sta arg1
+	jmp (arg0)
+; cursor_row = A, cursor_col = 0 (unused)
+CursorSetRow:  ; (not seen executing; found by linear sweep)
+	sta cursor_row
 	lda #$00
-	sta $2E
+	sta cursor_col
 	rts
-	lda $2F
+; cursor_row = (cursor_row & $F0) + $10, cursor_col = 0 (unused)
+CursorNextRowBlock:  ; (not seen executing; found by linear sweep)
+	lda cursor_row
 	and #$F0
 	clc
 	adc #$10
-	sta $2F
+	sta cursor_row
 	lda #$00
-	sta $2E
+	sta cursor_col
 	rts
-	inc $2F
+; cursor_row += 1, cursor_col = 0 (unused)
+CursorNewline:  ; (not seen executing; found by linear sweep)
+	inc cursor_row
 	lda #$00
-	sta $2E
+	sta cursor_col
 	rts
-	sta $2E
+; cursor_col = A (unused)
+CursorSetCol:  ; (not seen executing; found by linear sweep)
+	sta cursor_col
 	rts
-	lda $2E
+; cursor_col = (cursor_col & $F0) + $10 (unused)
+CursorNextColBlock:  ; (not seen executing; found by linear sweep)
+	lda cursor_col
 	and #$F0
 	clc
 	adc #$10
-	sta $2E
+	sta cursor_col
 	rts
-	inc $2E
+; cursor_col += 1 (unused)
+CursorAdvance:  ; (not seen executing; found by linear sweep)
+	inc cursor_col
 	rts
 ; prg_bank_8000 -> $4107
 ApplyPrg8000:
@@ -286,26 +298,27 @@ ReadPadsSafe:
 	jsr ReadPadsRaw
 	ldx #$02
 	jsr ReadPadsRaw
-	lda $00
-	cmp $02
-	bne LE1EB
-	lda $01
-	cmp $03
-	bne LE1EB
+	lda ptr0
+	cmp ptr1
+	bne ClearPadState
+	lda ptr0_hi
+	cmp ptr1_hi
+	bne ClearPadState
 	ldx #$00
 	jsr UpdatePadState
 	inx
 ; X = port: pad_new = raw & ~held; pad_held = raw
 UpdatePadState:
-	lda $00,x
-	sta $0F
+	lda ptr0,x
+	sta tmp1
 	eor pad1_held,x
-	and $00,x
+	and ptr0,x
 	sta pad1_new,x
-	lda $0F
+	lda tmp1
 	sta pad1_held,x
 	rts
-LE1EB:  ; (not seen executing; reached by static analysis)
+; ReadPadsSafe: the two reads differed -> pad1/pad2 new and held = 0 (static only)
+ClearPadState:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta pad1_held
 	sta pad2_held
@@ -322,28 +335,29 @@ ReadPadsRaw:
 @LE202:
 	lda JOY1
 	and #$01
-	sta $04
+	sta ptr2
 	lsr a
-	ora $04
+	ora ptr2
 	lsr a
-	rol $00,x
+	rol ptr0,x
 	lda JOY2
 	and #$01
-	sta $05
+	sta ptr2_hi
 	lsr a
-	ora $05
+	ora ptr2_hi
 	lsr a
-	rol $01,x
+	rol ptr0_hi,x
 	dey
 	bne @LE202
 	rts
-LE220:
+; shared RTS for FlushRowBuffer (nothing pending)
+FlushRowBufferNone:
 	rts
 ; if scroll_flags bit4: 32 bytes $0100-$011F -> PPU row at row_buf_vram (stack-pull trick)
 FlushRowBuffer:
 	lda scroll_flags
 	and #$10
-	beq LE220
+	beq FlushRowBufferNone
 	lda scroll_flags
 	and #$EF
 	sta scroll_flags
@@ -355,7 +369,7 @@ FlushRowBuffer:
 	stx saved_sp
 	ldx #$FF
 	txs
-	lda $89
+	lda row_buf_vram_hi
 	sta PPUADDR
 	lda row_buf_vram
 	sta PPUADDR
@@ -426,13 +440,14 @@ FlushRowBuffer:
 	ldx saved_sp
 	txs
 	rts
-LE2CA:
+; shared RTS for FlushColumnBuffer (nothing pending)
+FlushColumnBufferNone:
 	rts
 ; if scroll_flags bit5: 32 bytes $0120-$013F -> PPU column at col_buf_vram (+32 mode)
 FlushColumnBuffer:
 	lda scroll_flags
 	and #$20
-	beq LE2CA
+	beq FlushColumnBufferNone
 	lda scroll_flags
 	and #$DF
 	sta scroll_flags
@@ -444,7 +459,7 @@ FlushColumnBuffer:
 	stx saved_sp
 	ldx #$1F
 	txs
-	lda $8B
+	lda col_buf_vram_hi
 	sta PPUADDR
 	lda col_buf_vram
 	clc
@@ -517,59 +532,59 @@ FlushColumnBuffer:
 ScreenPosToVramAddr:  ; (not seen executing; found by linear sweep)
 	lda scroll_y
 	clc
-	adc $17
+	adc tmp3
 	lsr a
 	lsr a
 	lsr a
 	and #$1F
-	sta $04
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
 	lda scroll_x
 	clc
-	adc $16
+	adc tmp2
 	lsr a
 	lsr a
 	lsr a
 	and #$1F
 	asl a
 	clc
-	adc $04
-	sta $04
-	lda $05
+	adc ptr2
+	sta ptr2
+	lda ptr2_hi
 	clc
 	adc #$20
-	sta $05
+	sta ptr2_hi
 	rts
 ; queue 2 bytes $00/$01 at ScreenPosToVramAddr (unused)
 QueueTilePair:  ; (not seen executing; found by linear sweep)
 	jsr ScreenPosToVramAddr
 	ldy vram_queue_write
-	lda $05
+	lda ptr2_hi
 	sta vram_queue,y
 	iny
-	lda $04
+	lda ptr2
 	sta vram_queue,y
 	iny
 	lda #$01
 	sta vram_queue,y
 	iny
-	lda $00
+	lda ptr0
 	sta vram_queue,y
 	iny
-	lda $01
+	lda ptr0_hi
 	sta vram_queue,y
 	iny
 	sty vram_queue_write
@@ -577,71 +592,71 @@ QueueTilePair:  ; (not seen executing; found by linear sweep)
 ; fill palette_buf $0400-$043F with $0E (black)
 BlankPalette:
 	lda #$0E
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $02
+	sta ptr1
 	lda #$04
-	sta $03
+	sta ptr1_hi
 	lda #$40
-	sta $06
+	sta count
 	lda #$00
-	sta $07
+	sta count_hi
 	jsr MemFill
 	rts
 ; $00 * $01 -> A:$02 (hi also in $03)
 Mul8:
 	lda #$00
-	sta $02
+	sta ptr1
 	ldy #$08
 @LE3F3:
-	lsr $00
+	lsr ptr0
 	bcc @LE3FA
 	clc
-	adc $01
+	adc ptr0_hi
 @LE3FA:
 	ror a
-	ror $02
+	ror ptr1
 	dey
 	bne @LE3F3
-	sta $03
+	sta ptr1_hi
 	rts
 ; $00-$03 / $04-$05 -> quotient $00-$03, remainder $06-$07 (not seen executing)
 Div32By16:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $06
-	sta $07
+	sta count
+	sta count_hi
 	ldy #$20
 	clc
-	rol $00
-	rol $01
-	rol $02
-	rol $03
+	rol ptr0
+	rol ptr0_hi
+	rol ptr1
+	rol ptr1_hi
 @LE414:  ; (not seen executing; found by linear sweep)
-	rol $06
-	rol $07
+	rol count
+	rol count_hi
 	bcs @LE42A
-	lda $07
-	cmp $05
+	lda count_hi
+	cmp ptr2_hi
 	beq @LE424
 	bcc @LE437
 	bcs @LE42A
 @LE424:  ; (not seen executing; found by linear sweep)
-	lda $06
-	cmp $04
+	lda count
+	cmp ptr2
 	bcc @LE437
 @LE42A:  ; (not seen executing; found by linear sweep)
-	lda $06
-	sbc $04
-	sta $06
-	lda $07
-	sbc $05
-	sta $07
+	lda count
+	sbc ptr2
+	sta count
+	lda count_hi
+	sbc ptr2_hi
+	sta count_hi
 	sec
 @LE437:  ; (not seen executing; found by linear sweep)
-	rol $00
-	rol $01
-	rol $02
-	rol $03
+	rol ptr0
+	rol ptr0_hi
+	rol ptr1
+	rol ptr1_hi
 	dey
 	bne @LE414
 	rts
@@ -649,20 +664,20 @@ Div32By16:  ; (not seen executing; found by linear sweep)
 WordToDecimal:  ; (not seen executing; found by linear sweep)
 	ldy #$00
 @LE445:  ; (not seen executing; found by linear sweep)
-	lda $06
-	sta $00
-	lda $07
-	sta $01
+	lda count
+	sta ptr0
+	lda count_hi
+	sta ptr0_hi
 	lda #$00
-	sta $02
-	sta $03
+	sta ptr1
+	sta ptr1_hi
 	lda PowersOfTenLo,y
-	sta $04
+	sta ptr2
 	lda PowersOfTenHi,y
-	sta $05
+	sta ptr2_hi
 	jsr Div32By16
-	lda $00
-	sta a:$0010,y
+	lda ptr0
+	sta a:ptr4,y
 	iny
 	cpy #$05
 	bne @LE445
@@ -675,17 +690,18 @@ PowersOfTenLo:
 PowersOfTenHi:
 ; unaccessed: $E470-$E474 (5 bytes)
 	.byte $27,$03,$00,$00,$00
-LE475:  ; (not seen executing; reached by static analysis)
-	lda $97
+; word_array[word_array_index] += tmp0/tmp1 (unreferenced; was shown scrambled in round 1)
+AddToWordArray:  ; (not seen executing; reached by static analysis)
+	lda word_array_index
 	asl a
 	tay
-	lda a:$009D,y
+	lda a:word_array,y
 	clc
-	adc $0E
-	sta a:$009D,y
-	lda a:$009E,y
-	adc $0F
-	sta a:$009E,y
+	adc tmp0
+	sta a:word_array,y
+	lda a:word_array_hi,y
+	adc tmp1
+	sta a:word_array_hi,y
 	rts
 ; vblank: if irq_enable, program $4101/$4102 from irq_scanline and enable; else disable
 SetupScanlineIrq:
@@ -725,7 +741,7 @@ LoadScreen:
 ; A = scroll map id; camera from $8C-$8F; LoadScrollMapData with bank save/restore
 LoadScrollMap:
 	sta scrollmap_id
-	lda $8D
+	lda cam_y_hi
 	sta cam_screen_row
 	lda cam_y
 	lsr a
@@ -733,7 +749,7 @@ LoadScrollMap:
 	lsr a
 	lsr a
 	sta cam_meta_row
-	lda $8F
+	lda cam_x_hi
 	sta cam_screen_col
 	lda cam_x
 	lsr a
@@ -813,164 +829,170 @@ EndFrame:
 	ora #$80
 	sta nmi_flags
 	rts
+; unreferenced: A = 128 + screen_scroll_x + T[z][|x|/4]*sign(x); z = arg0, x = arg2 (perspective? guess)
+ProjectWorldX:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $05
-	sta $04
+	sta ptr2_hi
+	sta ptr2
 	lda #$00
-	sta $0F
-	lda $15
+	sta tmp1
+	lda arg3
 	bpl @LE559
 	lda #$FF
-	sta $05
-	sta $04
+	sta ptr2_hi
+	sta ptr2
 	lda #$01
-	sta $0F
+	sta tmp1
 @LE559:  ; (not seen executing; found by linear sweep)
-	lda $14
-	eor $04
+	lda arg2
+	eor ptr2
 	clc
-	adc $0F
-	sta $00
-	lda $15
-	eor $05
+	adc tmp1
+	sta ptr0
+	lda arg3
+	eor ptr2_hi
 	adc #$00
-	sta $01
-	lda $13
-	sta $07
-	lda $12
-	sta $06
+	sta ptr0_hi
+	lda arg1
+	sta count_hi
+	lda arg0
+	sta count
 	lda prg_bank_8000
 	pha
-	jsr LE5A9
+	jsr ProjectXLookup
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $02
+	lda ptr1
 	clc
 	adc #$80
 	clc
 	adc screen_scroll_x
 	rts
+; unreferenced: A = screen_scroll_y + T[z/8]; z = arg0 (perspective? guess)
+ProjectWorldY:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $01
-	lda $13
-	sta $07
-	lda $12
-	sta $06
+	sta ptr0_hi
+	lda arg1
+	sta count_hi
+	lda arg0
+	sta count
 	lda prg_bank_8000
 	pha
-	jsr LE609
+	jsr ProjectYLookup
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $02
+	lda ptr1
 	clc
 	adc screen_scroll_y
 	rts
-LE5A9:  ; (not seen executing; found by linear sweep)
-	lda $06
-	lsr $07
+; word from bank $20+(z>>7), $8000 + ((z>>3)&15)*512 + (|x|>>2)*2 -> ptr1, negated if tmp1=1 (banks >= $20 do not exist)
+ProjectXLookup:  ; (not seen executing; found by linear sweep)
+	lda count
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
-	lsr $07
+	lsr count_hi
 	ror a
 	clc
 	adc #$20
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $07
-	ror $06
-	lsr $07
-	ror $06
-	lsr $07
-	ror $06
-	lda $06
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr count_hi
+	ror count
+	lsr count_hi
+	ror count
+	lsr count_hi
+	ror count
+	lda count
 	and #$0F
-	sta $01
-	asl $00
-	rol $01
-	lda $01
+	sta ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	lda ptr0_hi
 	ora #$80
-	sta $01
+	sta ptr0_hi
 	ldy #$00
-	lda ($00),y
-	sta $02
+	lda (ptr0),y
+	sta ptr1
 	iny
-	lda ($00),y
-	sta $03
-	lda $02
-	eor $04
+	lda (ptr0),y
+	sta ptr1_hi
+	lda ptr1
+	eor ptr2
 	clc
-	adc $0F
-	sta $02
-	lda $03
-	eor $05
+	adc tmp1
+	sta ptr1
+	lda ptr1_hi
+	eor ptr2_hi
 	adc #$00
-	sta $03
+	sta ptr1_hi
 	rts
-LE609:  ; (not seen executing; found by linear sweep)
-	lda $07
+; word from bank $20+(z>>9), $8000 + ((z>>3)&63)*128 -> ptr1 (banks >= $20 do not exist)
+ProjectYLookup:  ; (not seen executing; found by linear sweep)
+	lda count_hi
 	lsr a
 	clc
 	adc #$20
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lda $07
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lda count_hi
 	and #$01
-	sta $07
-	lsr $07
-	ror $06
-	lsr $07
-	ror $06
-	lsr $07
-	ror $06
-	asl $06
-	rol $07
-	asl $06
-	rol $07
-	asl $06
-	rol $07
-	asl $06
-	rol $07
-	asl $06
-	rol $07
-	asl $06
-	rol $07
-	lda $06
-	ora $00
-	sta $00
-	lda $07
-	sta $01
-	asl $00
-	rol $01
-	lda $01
+	sta count_hi
+	lsr count_hi
+	ror count
+	lsr count_hi
+	ror count
+	lsr count_hi
+	ror count
+	asl count
+	rol count_hi
+	asl count
+	rol count_hi
+	asl count
+	rol count_hi
+	asl count
+	rol count_hi
+	asl count
+	rol count_hi
+	asl count
+	rol count_hi
+	lda count
+	ora ptr0
+	sta ptr0
+	lda count_hi
+	sta ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	lda ptr0_hi
 	ora #$80
-	sta $01
+	sta ptr0_hi
 	ldy #$00
-	lda ($00),y
-	sta $02
+	lda (ptr0),y
+	sta ptr1
 	iny
-	lda ($00),y
-	sta $03
+	lda (ptr0),y
+	sta ptr1_hi
 	rts
 ; rendering off; read 12-byte header from ScreenTable; nametables, CHR, BG palette
 LoadScreenData:
@@ -992,51 +1014,51 @@ LoadScreenData:
 	asl a
 	tay
 	lda ScreenTable,y
-	sta $04
+	sta ptr2
 	lda ScreenTable+1,y
-	sta $05
+	sta ptr2_hi
 	bcc @LE6A2
-	lda DC400,y
-	sta $04
-	lda DC401,y
-	sta $05
+	lda ScreenTablePage2,y
+	sta ptr2
+	lda ScreenTablePage2Hi,y
+	sta ptr2_hi
 @LE6A2:
 	ldy #$00
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_layout
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_videoctrl
 	iny
-	lda ($04),y
-	sta $57
+	lda (ptr2),y
+	sta screen_hdr2
 	iny
-	lda ($04),y
-	sta $56
+	lda (ptr2),y
+	sta screen_hdr3
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_chr_bg0
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_chr_bg1
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_chrhigh
 	iny
-	lda ($04),y
-	sta $54
+	lda (ptr2),y
+	sta screen_hdr7
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_nt_index
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_nt_offset
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta screen_palette_ptr
 	iny
-	lda ($04),y
-	sta $51
+	lda (ptr2),y
+	sta screen_palette_ptr_hi
 	lda vt_videoctrl_shadow
 	and #$6D
 	ora #$04
@@ -1097,16 +1119,16 @@ LoadScreenData:
 	sta VT_CHRHIGH
 	jsr LoadScreenNametables
 	lda screen_palette_ptr
-	sta $04
-	lda $51
-	sta $05
+	sta ptr2
+	lda screen_palette_ptr_hi
+	sta ptr2_hi
 	ldy #$00
 	ldx #$00
 @LE74F:
-	lda ($04),y
+	lda (ptr2),y
 	sta palette_buf,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta palette_buf_hi,x
 	iny
 	inx
@@ -1114,47 +1136,47 @@ LoadScreenData:
 	bne @LE74F
 	ldx #$00
 @LE762:
-	lda ($04),y
-	sta $0420,x
+	lda (ptr2),y
+	sta pal_bg_c4_7,x
 	iny
-	lda ($04),y
-	sta $04A0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c4_7,x
 	iny
 	inx
 	cpx #$10
 	bne @LE762
 	ldx #$00
 @LE775:
-	lda ($04),y
-	sta $0440,x
+	lda (ptr2),y
+	sta pal_bg_c8_11,x
 	iny
-	lda ($04),y
-	sta $04C0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c8_11,x
 	iny
 	inx
 	cpx #$10
 	bne @LE775
 	ldx #$00
 @LE788:
-	lda ($04),y
-	sta $0460,x
+	lda (ptr2),y
+	sta pal_bg_c12_15,x
 	iny
-	lda ($04),y
-	sta $04E0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c12_15,x
 	iny
 	inx
 	cpx #$10
 	bne @LE788
 	lda palette_buf
-	sta $0408
-	sta $0410
-	sta $0418
+	sta pal_bg2_c0
+	sta pal_spr_c0_3
+	sta pal_spr2_c0
 	lda screen_nt_select
 	and #$03
-	sta $0F
+	sta tmp1
 	lda ppuctrl_shadow
 	and #$FC
-	ora $0F
+	ora tmp1
 	sta ppuctrl_shadow
 	lda screen_scroll_y
 	sta scroll_y
@@ -1178,145 +1200,149 @@ LoadScreenNametables:
 	lda screen_layout
 	and #$03
 	jsr JumpTableDispatch
-	.word LE7EA
-	.word LE7FA
-	.word LE819
-	.word LE838
-LE7EA:
+	.word LoadScreenLayout0
+	.word LoadScreenLayout1
+	.word LoadScreenLayout2
+	.word LoadScreenLayout3
+; screen_layout 0: one nametable -> $2000
+LoadScreenLayout0:
 	lda #$00
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$20
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	rts
-LE7FA:
+; screen_layout 1: nametable N -> $2000, N+1 -> $2C00 (used by 4 of the 5 screens)
+LoadScreenLayout1:
 	lda #$00
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$20
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	lda #$01
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$2C
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	rts
-LE819:  ; (not seen executing; reached by static analysis)
+; screen_layout 2: same as layout 1 (no screen uses it)
+LoadScreenLayout2:  ; (not seen executing; reached by static analysis)
 	lda #$00
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$20
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	lda #$01
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$2C
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	rts
-LE838:  ; (not seen executing; reached by static analysis)
+; screen_layout 3: same as layout 0 (no screen uses it)
+LoadScreenLayout3:  ; (not seen executing; reached by static analysis)
 	lda #$00
-	sta $17
+	sta tmp3
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$20
-	sta $01
+	sta ptr0_hi
 	jsr UploadNametable
 	rts
 ; copy 1 KiB nametable from bank 5+ to PPU ($00/$01), attributes to attr_shadow
 UploadNametable:
 	lda screen_nt_index
 	clc
-	adc $17
-	sta $06
+	adc tmp3
+	sta count
 	lda screen_nt_offset
 	adc #$00
-	sta $07
-	lsr $06
-	ror $07
-	lsr $06
-	ror $07
-	lsr $06
-	ror $07
+	sta count_hi
+	lsr count
+	ror count_hi
+	lsr count
+	ror count_hi
+	lsr count
+	ror count_hi
 	lda #$05
 	clc
-	adc $06
-	sta $02
+	adc count
+	sta ptr1
 	lda #$00
 	clc
-	adc $07
-	sta $03
-	lda $02
+	adc count_hi
+	sta ptr1_hi
+	lda ptr1
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	lda screen_nt_index
 	clc
-	adc $17
+	adc tmp3
 	and #$07
-	sta $07
+	sta count_hi
 	lda screen_nt_offset
 	adc #$00
-	sta $06
-	asl $07
-	asl $07
-	lda $07
+	sta count
+	asl count_hi
+	asl count_hi
+	lda count_hi
 	clc
 	adc #$80
-	sta $05
-	lda $06
-	sta $04
-	lda $01
+	sta ptr2_hi
+	lda count
+	sta ptr2
+	lda ptr0_hi
 	sta PPUADDR
-	lda $00
+	lda ptr0
 	sta PPUADDR
 	lda #$00
-	sta $06
+	sta count
 	lda #$04
-	sta $07
+	sta count_hi
 	ldy #$00
 @LE8A8:
-	lda ($04),y
+	lda (ptr2),y
 	sta PPUDATA
-	lda $04
+	lda ptr2
 	clc
 	adc #$01
-	sta $04
-	lda $05
+	sta ptr2
+	lda ptr2_hi
 	adc #$00
-	sta $05
-	lda $06
+	sta ptr2_hi
+	lda count
 	sec
 	sbc #$01
-	sta $06
-	lda $07
+	sta count
+	lda count_hi
 	sbc #$00
-	sta $07
-	lda $06
-	ora $07
+	sta count_hi
+	lda count
+	ora count_hi
 	bne @LE8A8
-	lda $04
+	lda ptr2
 	sec
 	sbc #$40
-	sta $04
-	lda $05
+	sta ptr2
+	lda ptr2_hi
 	sbc #$00
-	sta $05
-	lda $01
+	sta ptr2_hi
+	lda ptr0_hi
 	and #$04
-	sta $00
-	lda $01
+	sta ptr0
+	lda ptr0_hi
 	and #$08
 	lsr a
-	ora $00
+	ora ptr0
 	asl a
 	asl a
 	asl a
@@ -1324,7 +1350,7 @@ UploadNametable:
 	tax
 	ldy #$00
 @LE8EE:
-	lda ($04),y
+	lda (ptr2),y
 	sta attr_shadow,x
 	inx
 	iny
@@ -1339,7 +1365,7 @@ QueueNametableRect:
 	pha
 	lda prg_bank_8000
 	pha
-	lda $05
+	lda ptr2_hi
 	lsr a
 	lsr a
 	clc
@@ -1351,10 +1377,10 @@ QueueNametableRect:
 	adc #$05
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $05
+	lda ptr2_hi
 	and #$03
-	sta $01
-	lda $05
+	sta ptr0_hi
+	lda ptr2_hi
 	lsr a
 	lsr a
 	clc
@@ -1363,59 +1389,59 @@ QueueNametableRect:
 	asl a
 	asl a
 	clc
-	adc $01
+	adc ptr0_hi
 	clc
 	adc #$80
-	sta $05
-	lda $03
+	sta ptr2_hi
+	lda ptr1_hi
 	clc
 	and #$0F
 	adc #$20
-	sta $03
+	sta ptr1_hi
 	ldx #$00
 @LE937:
 	ldy #$00
 	txa
 	pha
 	ldx vram_queue_write
-	lda $03
+	lda ptr1_hi
 	sta vram_queue,x
 	inx
-	lda $02
+	lda ptr1
 	sta vram_queue,x
 	inx
-	lda $06
+	lda count
 	sec
 	sbc #$01
 	ora #$40
 	sta vram_queue,x
 	inx
 @LE954:
-	lda ($04),y
+	lda (ptr2),y
 	sta vram_queue,x
 	inx
 	iny
-	cpy $06
+	cpy count
 	bne @LE954
 	stx vram_queue_write
 	pla
 	tax
-	lda $04
+	lda ptr2
 	clc
 	adc #$20
-	sta $04
-	lda $05
+	sta ptr2
+	lda ptr2_hi
 	adc #$00
-	sta $05
-	lda $02
+	sta ptr2_hi
+	lda ptr1
 	clc
 	adc #$20
-	sta $02
-	lda $03
+	sta ptr1
+	lda ptr1_hi
 	adc #$00
-	sta $03
+	sta ptr1_hi
 	inx
-	cpx $07
+	cpx count_hi
 	bne @LE937
 	pla
 	sta prg_bank_8000
@@ -1425,7 +1451,7 @@ QueueNametableRect:
 	pla
 	tay
 	rts
-; attribute counterpart of QueueNametableRect (not seen executing)
+; attribute counterpart of QueueNametableRect: palette bits from the nametable data -> attr_shadow + queue (bank 11 L11_BC41)
 QueueAttributeRect:
 	tya
 	pha
@@ -1433,7 +1459,7 @@ QueueAttributeRect:
 	pha
 	lda prg_bank_8000
 	pha
-	lda $05
+	lda ptr2_hi
 	lsr a
 	lsr a
 	clc
@@ -1451,45 +1477,45 @@ QueueAttributeRect:
 @LE9AA:
 	tya
 	pha
-	sta $17
+	sta tmp3
 	clc
-	adc $04
-	sta $00
-	lda $05
+	adc ptr2
+	sta ptr0
+	lda ptr2_hi
 	adc #$00
 	and #$03
-	sta $01
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	asl $00
-	asl $00
-	asl $00
-	lda $04
+	sta ptr0_hi
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	asl ptr0
+	asl ptr0
+	asl ptr0
+	lda ptr2
 	clc
-	adc $17
+	adc tmp3
 	and #$1F
 	lsr a
 	lsr a
 	clc
-	adc $00
+	adc ptr0
 	clc
 	adc #$C0
-	sta $00
+	sta ptr0
 	lda #$03
-	sta $01
-	lda $05
+	sta ptr0_hi
+	lda ptr2_hi
 	lsr a
 	lsr a
 	clc
@@ -1498,33 +1524,33 @@ QueueAttributeRect:
 	asl a
 	asl a
 	clc
-	adc $01
+	adc ptr0_hi
 	clc
 	adc #$80
-	sta $01
+	sta ptr0_hi
 	ldy #$00
-	lda ($00),y
-	sta $0E
-	lda $04
+	lda (ptr0),y
+	sta tmp0
+	lda ptr2
 	clc
-	adc $17
+	adc tmp3
 	and #$40
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	lsr a
-	sta $0F
-	lda $04
+	sta tmp1
+	lda ptr2
 	clc
-	adc $17
+	adc tmp3
 	and #$02
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda $0E
-	and DEB1F,y
+	lda tmp0
+	and AttrQuadrantMask,y
 @LEA2A:
 	cpy #$00
 	beq @LEA34
@@ -1533,105 +1559,105 @@ QueueAttributeRect:
 	dey
 	jmp @LEA2A
 @LEA34:
-	sta $0F
+	sta tmp1
 	pla
 	tay
 	clc
-	adc $02
-	sta $00
-	lda $03
+	adc ptr1
+	sta ptr0
+	lda ptr1_hi
 	adc #$00
 	and #$03
-	sta $01
+	sta ptr0_hi
 	txa
 	pha
 	tya
 	pha
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	asl $00
-	asl $00
-	asl $00
-	lda $02
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	asl ptr0
+	asl ptr0
+	asl ptr0
+	lda ptr1
 	clc
-	adc $17
+	adc tmp3
 	and #$1F
 	lsr a
 	lsr a
 	clc
-	adc $00
-	sta $00
-	lda $03
+	adc ptr0
+	sta ptr0
+	lda ptr1_hi
 	and #$04
 	asl a
 	asl a
 	asl a
 	asl a
 	clc
-	adc $00
+	adc ptr0
 	tax
-	lda $03
+	lda ptr1_hi
 	and #$FC
 	clc
 	adc #$03
 	clc
 	adc #$20
-	sta $01
-	lda $00
+	sta ptr0_hi
+	lda ptr0
 	clc
 	adc #$C0
-	sta $00
-	lda $02
+	sta ptr0
+	lda ptr1
 	clc
-	adc $17
+	adc tmp3
 	and #$40
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	lsr a
-	sta $0E
-	lda $02
+	sta tmp0
+	lda ptr1
 	clc
-	adc $17
+	adc tmp3
 	and #$02
 	lsr a
 	clc
-	adc $0E
+	adc tmp0
 	asl a
 	asl a
 	clc
-	adc $0F
+	adc tmp1
 	tay
 	lda attr_shadow,x
-	and DEB33,y
-	ora DEB23,y
+	and AttrQuadrantClear,y
+	ora AttrQuadrantBits,y
 	sta attr_shadow,x
 	lda attr_shadow,x
-	sta $0E
+	sta tmp0
 	ldx vram_queue_write
-	lda $01
+	lda ptr0_hi
 	sta vram_queue,x
 	inx
-	lda $00
+	lda ptr0
 	sta vram_queue,x
 	inx
 	lda #$40
 	sta vram_queue,x
 	inx
-	lda $0E
+	lda tmp0
 	sta vram_queue,x
 	inx
 	stx vram_queue_write
@@ -1641,27 +1667,27 @@ QueueAttributeRect:
 	tax
 	iny
 	iny
-	cpy $06
+	cpy count
 	beq @LEAF1
 	jmp @LE9AA
 @LEAF1:
-	lda $04
+	lda ptr2
 	clc
 	adc #$40
-	sta $04
-	lda $05
+	sta ptr2
+	lda ptr2_hi
 	adc #$00
-	sta $05
-	lda $02
+	sta ptr2_hi
+	lda ptr1
 	clc
 	adc #$40
-	sta $02
-	lda $03
+	sta ptr1
+	lda ptr1_hi
 	adc #$00
-	sta $03
+	sta ptr1_hi
 	inx
 	inx
-	cpx $07
+	cpx count_hi
 	beq @LEB14
 	jmp @LE9A8
 @LEB14:
@@ -1673,11 +1699,13 @@ QueueAttributeRect:
 	pla
 	tay
 	rts
-DEB1F:
+; 4 bytes $03,$0C,$30,$C0: attribute bits of quadrant 0-3 (QueueAttributeRect)
+AttrQuadrantMask:
 	.byte $03,$0C
 ; unaccessed: $EB21-$EB22 (2 bytes)
 	.byte $30,$C0
-DEB23:
+; 16 bytes: palette v placed in quadrant q, index q*4+v (QueueAttributeRect)
+AttrQuadrantBits:
 ; unaccessed: $EB23-$EB26 (4 bytes)
 	.byte $00,$01,$02,$03
 	.byte $00
@@ -1689,7 +1717,8 @@ DEB23:
 	.byte $00
 ; unaccessed: $EB30-$EB32 (3 bytes)
 	.byte $40,$80,$C0
-DEB33:
+; 16 bytes: AND mask clearing quadrant q, index q*4+v (QueueAttributeRect)
+AttrQuadrantClear:
 ; unaccessed: $EB33-$EB36 (4 bytes)
 	.byte $FC,$FC,$FC,$FC
 	.byte $F3
@@ -1719,109 +1748,109 @@ LoadScrollMapData:
 	asl a
 	tay
 	lda ScrollMapTable,y
-	sta $04
-	lda DC5C7,y
-	sta $05
+	sta ptr2
+	lda ScrollMapTableHi,y
+	sta ptr2_hi
 	bcc @LEB7B
 	lda LC6C6,y
-	sta $04
+	sta ptr2
 	lda LC6C6+1,y
-	sta $05
+	sta ptr2_hi
 @LEB7B:
 	ldy #$00
-	lda ($04),y
+	lda (ptr2),y
 	sta scrollmap_bank
 	iny
-	lda ($04),y
-	sta $82
+	lda (ptr2),y
+	sta scrollmap_videoctrl
 	iny
-	lda ($04),y
-	sta $00
+	lda (ptr2),y
+	sta ptr0
 	iny
-	lda ($04),y
-	sta $01
+	lda (ptr2),y
+	sta ptr0_hi
 	lda scrollmap_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	ldy #$00
-	lda ($00),y
+	lda (ptr0),y
 	sta map_height
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta map_width
 	iny
-	lda ($00),y
-	sta $70
+	lda (ptr0),y
+	sta map_height_meta
 	iny
-	lda ($00),y
-	sta $71
+	lda (ptr0),y
+	sta map_height_meta_hi
 	iny
-	lda ($00),y
-	sta $90
+	lda (ptr0),y
+	sta map_width_meta
 	iny
-	lda ($00),y
-	sta $91
+	lda (ptr0),y
+	sta map_width_meta_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_chr_bg0
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_chr_bg1
 	iny
-	lda ($00),y
-	sta $85
+	lda (ptr0),y
+	sta scrollmap_chrhigh
 	iny
-	lda ($00),y
-	sta $86
+	lda (ptr0),y
+	sta scrollmap_hdr9
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_screens
 	iny
-	lda ($00),y
-	sta $73
+	lda (ptr0),y
+	sta scrollmap_screens_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_metatiles
 	iny
-	lda ($00),y
-	sta $75
+	lda (ptr0),y
+	sta scrollmap_metatiles_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_pal_ptr
 	iny
-	lda ($00),y
-	sta $77
+	lda (ptr0),y
+	sta scrollmap_pal_ptr_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_screen_flags
 	iny
-	lda ($00),y
-	sta $7B
+	lda (ptr0),y
+	sta scrollmap_screen_flags_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_coll_screens
 	iny
-	lda ($00),y
-	sta $79
+	lda (ptr0),y
+	sta scrollmap_coll_screens_hi
 	iny
-	lda ($00),y
+	lda (ptr0),y
 	sta scrollmap_coll_blocks
 	iny
-	lda ($00),y
-	sta $7D
+	lda (ptr0),y
+	sta scrollmap_coll_blocks_hi
 	lda #$00
 	sta scroll_y
 	sta scroll_x
 	sta cam_tile_row
 	sta cam_tile_col
 	lda #$00
-	sta $92
-	sta $93
+	sta scrollmap_unused92
+	sta scrollmap_unused93
 	sta scroll_flags
 	lda vt_videoctrl_shadow
 	and #$6D
 	ora #$04
-	ora $82
+	ora scrollmap_videoctrl
 	sta vt_videoctrl_shadow
 	sta VT_VIDEOCTRL
 	lda vt_videoctrl_shadow
@@ -1873,21 +1902,21 @@ LoadScrollMapData:
 	jsr ApplyChrBanks
 	lda vt_chrhigh_shadow
 	and #$F7
-	ora $85
+	ora scrollmap_chrhigh
 	sta vt_chrhigh_shadow
 	sta VT_CHRHIGH
 	jsr ScrollMapFillScreen
 	lda scrollmap_pal_ptr
-	sta $04
-	lda $77
-	sta $05
+	sta ptr2
+	lda scrollmap_pal_ptr_hi
+	sta ptr2_hi
 	ldy #$00
 	ldx #$00
 @LEC88:
-	lda ($04),y
+	lda (ptr2),y
 	sta palette_buf,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta palette_buf_hi,x
 	iny
 	inx
@@ -1895,41 +1924,41 @@ LoadScrollMapData:
 	bne @LEC88
 	ldx #$00
 @LEC9B:
-	lda ($04),y
-	sta $0420,x
+	lda (ptr2),y
+	sta pal_bg_c4_7,x
 	iny
-	lda ($04),y
-	sta $04A0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c4_7,x
 	iny
 	inx
 	cpx #$10
 	bne @LEC9B
 	ldx #$00
 @LECAE:
-	lda ($04),y
-	sta $0440,x
+	lda (ptr2),y
+	sta pal_bg_c8_11,x
 	iny
-	lda ($04),y
-	sta $04C0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c8_11,x
 	iny
 	inx
 	cpx #$10
 	bne @LECAE
 	ldx #$00
 @LECC1:
-	lda ($04),y
-	sta $0460,x
+	lda (ptr2),y
+	sta pal_bg_c12_15,x
 	iny
-	lda ($04),y
-	sta $04E0,x
+	lda (ptr2),y
+	sta pal_hi_bg_c12_15,x
 	iny
 	inx
 	cpx #$10
 	bne @LECC1
 	lda palette_buf
-	sta $0408
-	sta $0410
-	sta $0418
+	sta pal_bg2_c0
+	sta pal_spr_c0_3
+	sta pal_spr2_c0
 	jsr WaitVblankPoll
 	jsr UploadPalette
 	lda scroll_x
@@ -1946,54 +1975,56 @@ LoadScrollMapData:
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	jsr GetMapScreenFlags
 	sta scroll_allow
 	rts
+; unreferenced: draw 30 rows with BuildMapRow/FlushRowBuffer (NMI off), row twin of ScrollMapFillScreen
+ScrollMapFillRows:  ; (not seen executing; found by linear sweep)
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda #$1E
 @LED30:  ; (not seen executing; found by linear sweep)
 	pha
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	jsr BuildMapRow
 	jsr WaitVblankPoll
 	jsr FlushRowBuffer
-	inc $68
-	lda $68
+	inc build_tile_row
+	lda build_tile_row
 	cmp #$1E
 	bne @LED50
 	lda #$00
 @LED50:  ; (not seen executing; found by linear sweep)
-	sta $68
+	sta build_tile_row
 	and #$01
 	bne @LED64
-	inc $64
-	lda $64
+	inc build_meta_row
+	lda build_meta_row
 	cmp #$10
 	bcc @LED64
 	lda #$00
-	sta $64
-	inc $60
+	sta build_meta_row
+	inc build_screen_row
 @LED64:  ; (not seen executing; found by linear sweep)
 	pla
 	sec
@@ -2003,37 +2034,37 @@ LoadScrollMapData:
 ; draw 32 columns with NMI off (initial screen)
 ScrollMapFillScreen:
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	lda #$20
 @LED79:
 	pha
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	jsr BuildMapColumn
 	jsr WaitVblankPoll
 	jsr FlushColumnBuffer
 	jsr FlushVramQueue
-	inc $69
-	lda $69
+	inc build_tile_col
+	lda build_tile_col
 	and #$3F
-	sta $69
+	sta build_tile_col
 	and #$01
 	bne @LEDAC
-	inc $65
-	lda $65
+	inc build_meta_col
+	lda build_meta_col
 	cmp #$10
 	bcc @LEDAC
 	lda #$00
-	sta $65
-	inc $61
+	sta build_meta_col
+	inc build_screen_col
 @LEDAC:
 	pla
 	sec
@@ -2042,86 +2073,86 @@ ScrollMapFillScreen:
 	rts
 ; build one 32-tile row into row_buffer + queue its attributes
 BuildMapRow:  ; (not seen executing; reached by static analysis)
-	jsr LEF09
+	jsr MapCalcRowBase
 	lda #$10
-	sta $10
+	sta ptr4
 @LEDBA:  ; (not seen executing; reached by static analysis)
-	jsr LEF1A
-	jsr LEF4B
+	jsr MapCalcScreenOffset
+	jsr MapCalcMetatileIndex
 	jsr GetMetatilePtr
-	lda $69
+	lda build_tile_col
 	and #$1F
 	tax
-	lda ($04),y
+	lda (ptr2),y
 	sta row_buffer,x
 	iny
 	inx
-	lda ($04),y
+	lda (ptr2),y
 	sta row_buffer,x
-	jsr LF571
-	inc $69
-	inc $69
-	lda $69
+	jsr SetMetatileAttrRow
+	inc build_tile_col
+	inc build_tile_col
+	lda build_tile_col
 	and #$1F
-	sta $69
+	sta build_tile_col
 	and #$01
 	bne @LEDF3
-	inc $65
-	lda $65
+	inc build_meta_col
+	lda build_meta_col
 	cmp #$10
 	bcc @LEDF3
 	lda #$00
-	sta $65
-	inc $61
+	sta build_meta_col
+	inc build_screen_col
 @LEDF3:  ; (not seen executing; reached by static analysis)
-	dec $10
+	dec ptr4
 	bne @LEDBA
 	lda scroll_flags
 	ora #$10
 	sta scroll_flags
-	lda $68
+	lda build_tile_row
 	sta row_buf_vram
 	lda #$00
-	sta $89
+	sta row_buf_vram_hi
 	asl row_buf_vram
-	rol $89
+	rol row_buf_vram_hi
 	asl row_buf_vram
-	rol $89
+	rol row_buf_vram_hi
 	asl row_buf_vram
-	rol $89
+	rol row_buf_vram_hi
 	asl row_buf_vram
-	rol $89
+	rol row_buf_vram_hi
 	asl row_buf_vram
-	rol $89
-	lda $89
+	rol row_buf_vram_hi
+	lda row_buf_vram_hi
 	clc
 	adc #$20
-	sta $89
+	sta row_buf_vram_hi
 	lda #$23
-	sta $01
-	lda $69
+	sta ptr0_hi
+	lda build_tile_col
 	lsr a
 	lsr a
 	clc
 	adc #$C0
-	sta $00
-	lda $68
+	sta ptr0
+	lda build_tile_row
 	and #$1C
 	asl a
 	clc
-	adc $00
-	sta $00
+	adc ptr0
+	sta ptr0
 	lda #$08
-	sta $0F
-	lda $00
+	sta tmp1
+	lda ptr0
 	and #$3F
 	tay
 	ldx vram_queue_write
 @LEE42:  ; (not seen executing; reached by static analysis)
-	lda $01
+	lda ptr0_hi
 	sta vram_queue,x
 	inx
-	lda $00
+	lda ptr0
 	sta vram_queue,x
 	inx
 	lda #$00
@@ -2130,85 +2161,85 @@ BuildMapRow:  ; (not seen executing; reached by static analysis)
 	lda attr_shadow,y
 	sta vram_queue,x
 	inx
-	lda $00
+	lda ptr0
 	clc
 	adc #$01
-	sta $00
+	sta ptr0
 	tya
 	clc
 	adc #$01
 	tay
-	dec $0F
+	dec tmp1
 	bne @LEE42
 	stx vram_queue_write
 	rts
 ; build one column into col_buffer + queue its attributes
 BuildMapColumn:
-	jsr LEF09
+	jsr MapCalcRowBase
 	lda #$0F
-	sta $10
+	sta ptr4
 @LEE75:
-	jsr LEF1A
-	jsr LEF4B
+	jsr MapCalcScreenOffset
+	jsr MapCalcMetatileIndex
 	jsr GetMetatilePtr
-	lda $68
+	lda build_tile_row
 	and #$1F
 	tax
-	lda ($04),y
+	lda (ptr2),y
 	sta col_buffer,x
 	iny
 	iny
 	inx
-	lda ($04),y
+	lda (ptr2),y
 	sta col_buffer,x
 	jsr SetMetatileAttribute
-	inc $68
-	inc $68
-	lda $68
+	inc build_tile_row
+	inc build_tile_row
+	lda build_tile_row
 	cmp #$1E
 	bne @LEE9F
 	lda #$00
 @LEE9F:
-	sta $68
+	sta build_tile_row
 	and #$01
 	bne @LEEB3
-	inc $64
-	lda $64
+	inc build_meta_row
+	lda build_meta_row
 	cmp #$10
 	bcc @LEEB3
 	lda #$00
-	sta $64
-	inc $60
+	sta build_meta_row
+	inc build_screen_row
 @LEEB3:
-	dec $10
+	dec ptr4
 	bne @LEE75
 	lda scroll_flags
 	ora #$20
 	sta scroll_flags
-	lda $69
+	lda build_tile_col
 	sta col_buf_vram
 	lda #$20
-	sta $8B
+	sta col_buf_vram_hi
 	lda #$23
-	sta $01
-	lda $69
+	sta ptr0_hi
+	lda build_tile_col
 	lsr a
 	lsr a
 	clc
 	adc #$C0
-	sta $00
+	sta ptr0
 	lda #$08
-	sta $0F
-	lda $69
+	sta tmp1
+	lda build_tile_col
 	lsr a
 	lsr a
 	tay
 	ldx vram_queue_write
 @LEEDD:
-	lda $01
+	lda ptr0_hi
 	sta vram_queue,x
 	inx
-	lda $00
+	lda ptr0
 	sta vram_queue,x
 	inx
 	lda #$00
@@ -2217,245 +2248,253 @@ BuildMapColumn:
 	lda attr_shadow,y
 	sta vram_queue,x
 	inx
-	lda $00
+	lda ptr0
 	clc
 	adc #$08
-	sta $00
+	sta ptr0
 	tya
 	clc
 	adc #$08
 	tay
-	dec $0F
+	dec tmp1
 	bne @LEEDD
 	stx vram_queue_write
 	rts
-LEF09:
-	lda $60
-	sta $00
+; ptr1 = build_screen_row * map_width * 2 (Mul8), ptr1_hi = build_screen_row
+MapCalcRowBase:
+	lda build_screen_row
+	sta ptr0
 	lda map_width
 	asl a
-	sta $01
+	sta ptr0_hi
 	jsr Mul8
-	lda $60
-	sta $03
+	lda build_screen_row
+	sta ptr1_hi
 	rts
-LEF1A:
-	lda $02
-	sta $17
-	lda $60
-	cmp $03
-	beq LEF42
+; tmp3 = offset of the (build_screen_row, build_screen_col) word in the screen pointer table
+MapCalcScreenOffset:
+	lda ptr1
+	sta tmp3
+	lda build_screen_row
+	cmp ptr1_hi
+	beq MapAddScreenCol
 	bcc @LEF34
-	lda $17
+	lda tmp3
 	clc
 	adc map_width
 	clc
 	adc map_width
-	sta $17
-	jsr LEF42
+	sta tmp3
+	jsr MapAddScreenCol
 	rts
 @LEF34:  ; (not seen executing; reached by static analysis)
-	lda $17
+	lda tmp3
 	sec
 	sbc map_width
 	sec
 	sbc map_width
-	sta $17
-	jsr LEF42
+	sta tmp3
+	jsr MapAddScreenCol
 	rts
-LEF42:
-	lda $61
+; tmp3 += build_screen_col * 2
+MapAddScreenCol:
+	lda build_screen_col
 	asl a
 	clc
-	adc $17
-	sta $17
+	adc tmp3
+	sta tmp3
 	rts
-LEF4B:
-	lda $64
+; tmp2 = build_meta_row * 16 + build_meta_col (index into a 16x15 screen)
+MapCalcMetatileIndex:
+	lda build_meta_row
 	asl a
 	asl a
 	asl a
 	asl a
 	clc
-	adc $65
-	sta $16
+	adc build_meta_col
+	sta tmp2
 	rts
 ; $04/$05 -> 5-byte metatile record, Y = quadrant (0 TL,1 TR,2 BL,3 BR)
 GetMetatilePtr:
-	lda $17
+	lda tmp3
 	tay
 	lda (scrollmap_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_screens),y
-	sta $05
-	ldy $16
-	lda ($04),y
-	sta $04
-	sta $00
+	sta ptr2_hi
+	ldy tmp2
+	lda (ptr2),y
+	sta ptr2
+	sta ptr0
 	lda #$00
-	sta $05
-	sta $01
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	sta ptr0_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
-	adc $00
-	sta $04
-	lda $05
-	adc $01
-	sta $05
-	lda $04
+	adc ptr0
+	sta ptr2
+	lda ptr2_hi
+	adc ptr0_hi
+	sta ptr2_hi
+	lda ptr2
 	clc
 	adc scrollmap_metatiles
-	sta $04
-	lda $05
-	adc $75
-	sta $05
-	lda $68
+	sta ptr2
+	lda ptr2_hi
+	adc scrollmap_metatiles_hi
+	sta ptr2_hi
+	lda build_tile_row
 	and #$01
 	asl a
 	tay
-	lda $69
+	lda build_tile_col
 	and #$01
 	beq @LEFA0
 	iny
 @LEFA0:
 	rts
-	lda $17
+; unreferenced: 2 collision bytes of the current 8x8 cell row -> WRAM $7C00 grid (+0, +1)
+StoreCollisionPairH:  ; (not seen executing; found by linear sweep)
+	lda tmp3
 	tay
 	lda (scrollmap_coll_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_coll_screens),y
-	sta $05
-	ldy $16
-	lda ($04),y
-	sta $04
+	sta ptr2_hi
+	ldy tmp2
+	lda (ptr2),y
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
 	adc scrollmap_coll_blocks
-	sta $04
-	lda $05
-	adc $7D
-	sta $05
-	lda $68
+	sta ptr2
+	lda ptr2_hi
+	adc scrollmap_coll_blocks_hi
+	sta ptr2_hi
+	lda build_tile_row
 	and #$01
 	asl a
 	tay
-	lda $69
+	lda build_tile_col
 	and #$01
 	beq @LEFD9
 	iny
 @LEFD9:  ; (not seen executing; found by linear sweep)
-	lda ($04),y
+	lda (ptr2),y
 	pha
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	pha
-	lda $68
-	sta $04
+	lda build_tile_row
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
-	adc $69
-	sta $04
-	lda $05
+	adc build_tile_col
+	sta ptr2
+	lda ptr2_hi
 	clc
 	adc #$7C
-	sta $05
+	sta ptr2_hi
 	pla
 	ldy #$00
-	sta ($04),y
+	sta (ptr2),y
 	pla
 	ldy #$01
-	sta ($04),y
+	sta (ptr2),y
 	rts
-	lda $17
+; unreferenced: 2 collision bytes of the current cell column -> WRAM $7C00 grid (+0, +$20)
+StoreCollisionPairV:  ; (not seen executing; found by linear sweep)
+	lda tmp3
 	tay
 	lda (scrollmap_coll_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_coll_screens),y
-	sta $05
-	ldy $16
-	lda ($04),y
-	sta $04
+	sta ptr2_hi
+	ldy tmp2
+	lda (ptr2),y
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
 	adc scrollmap_coll_blocks
-	sta $04
-	lda $05
-	adc $7D
-	sta $05
-	lda $68
+	sta ptr2
+	lda ptr2_hi
+	adc scrollmap_coll_blocks_hi
+	sta ptr2_hi
+	lda build_tile_row
 	and #$01
 	asl a
 	tay
-	lda $69
+	lda build_tile_col
 	and #$01
 	beq @LF04D
 	iny
 @LF04D:  ; (not seen executing; found by linear sweep)
-	lda ($04),y
+	lda (ptr2),y
 	pha
 	iny
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	pha
-	lda $68
-	sta $04
+	lda build_tile_row
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
-	adc $69
-	sta $04
-	lda $05
+	adc build_tile_col
+	sta ptr2
+	lda ptr2_hi
 	clc
 	adc #$7C
-	sta $05
+	sta ptr2_hi
 	pla
 	ldy #$00
-	sta ($04),y
+	sta (ptr2),y
 	pla
 	ldy #$20
-	sta ($04),y
+	sta (ptr2),y
 	rts
 ; if scroll_flags == $80: clamp dx/dy, move scroll, build new row/column
 ScrollEngineStep:
@@ -2469,49 +2508,50 @@ ScrollEngineStep:
 	lda scrollmap_attr_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	jsr LF49C
-	jsr LF316
-	jsr LF3B1
-	jsr LF0F4
+	jsr ScrollReloadAllow
+	jsr ScrollClampMapEdges
+	jsr ScrollClampScreenFlags
+	jsr ScrollApplySpeed
 	lda scrollmap_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	jsr LF24F
-	jsr LF28E
-	jsr LF2B0
-	jsr LF2F4
-	jsr LF180
+	jsr ScrollBuildRightColumn
+	jsr ScrollBuildLeftColumn
+	jsr ScrollBuildBottomRow
+	jsr ScrollBuildTopRow
+	jsr ScrollAdvanceCamera
 	lda #$00
-	sta $01
+	sta ptr0_hi
 	lda scroll_dy
 	bpl @LF0CD
 	lda #$FF
-	sta $01
+	sta ptr0_hi
 @LF0CD:
 	lda cam_y
 	clc
 	adc scroll_dy
 	sta cam_y
-	lda $8D
-	adc $01
-	sta $8D
+	lda cam_y_hi
+	adc ptr0_hi
+	sta cam_y_hi
 	lda #$00
-	sta $01
+	sta ptr0_hi
 	lda scroll_dx
 	bpl @LF0E6
 	lda #$FF
-	sta $01
+	sta ptr0_hi
 @LF0E6:
 	lda cam_x
 	clc
 	adc scroll_dx
 	sta cam_x
-	lda $8F
-	adc $01
-	sta $8F
+	lda cam_x_hi
+	adc ptr0_hi
+	sta cam_x_hi
 @LF0F3:
 	rts
-LF0F4:
+; add scroll_dx/dy to scroll_x/y where scroll_allow permits; set scroll_flags bits 0-3 on a new 8-px column/row
+ScrollApplySpeed:
 	lda scroll_allow
 	and #$01
 	beq @LF114
@@ -2597,7 +2637,8 @@ LF0F4:
 	sta scroll_flags
 @LF17F:
 	rts
-LF180:
+; step cam_tile/meta/screen row/col for the pending scroll_flags bits (wraps if map_wrap)
+ScrollAdvanceCamera:
 	lda scroll_flags
 	and #$01
 	beq @LF1B0
@@ -2709,91 +2750,94 @@ LF180:
 	sta cam_screen_row
 @LF24E:
 	rts
-LF24F:
+; scroll_flags bit 0: BuildMapColumn for the column entering on the right
+ScrollBuildRightColumn:
 	lda scroll_flags
 	and #$01
 	beq @LF28D
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
 	clc
 	adc #$10
 	cmp #$10
 	bcc @LF27B
-	inc $61
+	inc build_screen_col
 	pha
-	lda $61
+	lda build_screen_col
 	cmp map_width
 	bne @LF277
 	lda #$00
-	sta $61
+	sta build_screen_col
 @LF277:
 	pla
 	sec
 	sbc #$10
 @LF27B:
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
 	clc
 	adc #$20
 	and #$1F
-	sta $69
+	sta build_tile_col
 	jsr BuildMapColumn
 @LF28D:
 	rts
-LF28E:
+; scroll_flags bit 1: BuildMapColumn at the camera's left column
+ScrollBuildLeftColumn:
 	lda scroll_flags
 	and #$02
 	beq @LF2AF
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	jsr BuildMapColumn
 @LF2AF:
 	rts
-LF2B0:
+; scroll_flags bit 2: BuildMapRow for the row entering at the bottom
+ScrollBuildBottomRow:
 	lda scroll_flags
 	and #$04
 	beq @LF2F3
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
 	clc
 	adc #$0F
 	cmp #$10
 	bcc @LF2D8
-	inc $60
+	inc build_screen_row
 	pha
-	lda $60
+	lda build_screen_row
 	cmp map_height
 	bne @LF2D4
 	lda #$00
-	sta $60
+	sta build_screen_row
 @LF2D4:  ; (not seen executing; reached by static analysis)
 	pla
 	sec
 	sbc #$10
 @LF2D8:  ; (not seen executing; reached by static analysis)
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
 	clc
 	adc #$1E
@@ -2802,32 +2846,34 @@ LF2B0:
 	sec
 	sbc #$1E
 @LF2EA:  ; (not seen executing; reached by static analysis)
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	jsr BuildMapRow
 @LF2F3:
 	rts
-LF2F4:
+; scroll_flags bit 3: BuildMapRow at the camera's top row
+ScrollBuildTopRow:
 	lda scroll_flags
 	and #$08
 	beq @LF315
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	jsr BuildMapRow
 @LF315:
 	rts
-LF316:
+; stop scroll_dx/dy at the outer map edges (unless map_wrap)
+ScrollClampMapEdges:
 	lda map_wrap
 	and #$40
 	bne @LF359
@@ -2835,8 +2881,8 @@ LF316:
 	cmp #$80
 	bcs @LF33B
 	lda #$10
-	sta $0F
-	jsr LF4F9
+	sta tmp1
+	jsr MapColPastEdge
 	bcc @LF33B
 	lda scroll_x
 	and #$0F
@@ -2872,8 +2918,8 @@ LF316:
 	cmp #$80
 	bcs @LF37E
 	lda #$0F
-	sta $0F
-	jsr LF535
+	sta tmp1
+	jsr MapRowPastEdge
 	bcc @LF37E
 	lda scroll_y
 	and #$0F
@@ -2905,25 +2951,26 @@ LF316:
 	rts
 ; flags byte of map screen (row $60, col $61) from ($7A)
 GetMapScreenFlags:
-	lda $60
-	sta $00
+	lda build_screen_row
+	sta ptr0
 	lda map_width
-	sta $01
+	sta ptr0_hi
 	jsr Mul8
-	lda $02
+	lda ptr1
 	clc
-	adc $61
+	adc build_screen_col
 	tay
 	lda (scrollmap_screen_flags),y
 	rts
-LF3B1:
+; trim scroll_dx/dy to the 8-px boundary when the next screen forbids that direction
+ScrollClampScreenFlags:
 	lda map_wrap
 	and #$40
 	bne @LF426
 	lda scroll_dx
 	cmp #$80
 	bcs @LF3F0
-	lda $69
+	lda build_tile_col
 	and #$01
 	beq @LF3F0
 	lda scroll_x
@@ -2932,16 +2979,16 @@ LF3B1:
 	lsr a
 	lsr a
 	lsr a
-	cmp $69
+	cmp build_tile_col
 	beq @LF3F0
 	lda #$11
-	sta $0F
-	jsr LF4F9
+	sta tmp1
+	jsr MapColPastEdge
 	bcs @LF3E7
-	lda $65
+	lda build_meta_col
 	cmp #$0F
 	bcc @LF3F0
-	inc $61
+	inc build_screen_col
 	jsr GetMapScreenFlags
 	and #$01
 	bne @LF3F0
@@ -2955,7 +3002,7 @@ LF3B1:
 	lda scroll_dx
 	cmp #$80
 	bcc @LF426
-	lda $69
+	lda build_tile_col
 	and #$01
 	bne @LF426
 	lda scroll_x
@@ -2964,14 +3011,14 @@ LF3B1:
 	lsr a
 	lsr a
 	lsr a
-	cmp $69
+	cmp build_tile_col
 	beq @LF426
-	lda $61
-	ora $65
+	lda build_screen_col
+	ora build_meta_col
 	beq @LF41B
-	lda $65
+	lda build_meta_col
 	bne @LF426
-	dec $61
+	dec build_screen_col
 	jsr GetMapScreenFlags
 	and #$02
 	bne @LF426
@@ -2989,7 +3036,7 @@ LF3B1:
 	lda scroll_dy
 	cmp #$80
 	bcs @LF465
-	lda $68
+	lda build_tile_row
 	and #$01
 	beq @LF465
 	lda scroll_y
@@ -2998,16 +3045,16 @@ LF3B1:
 	lsr a
 	lsr a
 	lsr a
-	cmp $68
+	cmp build_tile_row
 	beq @LF465
 	lda #$10
-	sta $0F
-	jsr LF535
+	sta tmp1
+	jsr MapRowPastEdge
 	bcs @LF45C
-	lda $64
+	lda build_meta_row
 	cmp #$0E
 	bcc @LF465
-	inc $60
+	inc build_screen_row
 	jsr GetMapScreenFlags
 	and #$04
 	bne @LF465
@@ -3021,7 +3068,7 @@ LF3B1:
 	lda scroll_dy
 	cmp #$80
 	bcc @LF49B
-	lda $68
+	lda build_tile_row
 	and #$01
 	bne @LF49B
 	lda scroll_y
@@ -3030,14 +3077,14 @@ LF3B1:
 	lsr a
 	lsr a
 	lsr a
-	cmp $68
+	cmp build_tile_row
 	beq @LF49B
-	lda $60
-	ora $64
+	lda build_screen_row
+	ora build_meta_row
 	beq @LF490
-	lda $64
+	lda build_meta_row
 	bne @LF49B
-	dec $60
+	dec build_screen_row
 	jsr GetMapScreenFlags
 	and #$08
 	bne @LF49B
@@ -3050,25 +3097,26 @@ LF3B1:
 	sta scroll_dy
 @LF49B:
 	rts
-LF49C:
+; copy cam_* to build_*; at 16-px boundaries reload scroll_allow from GetMapScreenFlags
+ScrollReloadAllow:
 	lda cam_screen_row
-	sta $60
+	sta build_screen_row
 	lda cam_screen_col
-	sta $61
+	sta build_screen_col
 	lda cam_meta_row
-	sta $64
+	sta build_meta_row
 	lda cam_meta_col
-	sta $65
+	sta build_meta_col
 	lda cam_tile_row
-	sta $68
+	sta build_tile_row
 	lda cam_tile_col
-	sta $69
+	sta build_tile_col
 	lda scroll_allow
 	and #$80
 	bne @LF4F8
-	lda $64
+	lda build_meta_row
 	bne @LF4D9
-	lda $68
+	lda build_tile_row
 	and #$01
 	bne @LF4D9
 	lda scroll_y
@@ -3082,9 +3130,9 @@ LF49C:
 	ora scroll_allow
 	sta scroll_allow
 @LF4D9:
-	lda $65
+	lda build_meta_col
 	bne @LF4F8
-	lda $69
+	lda build_tile_col
 	and #$01
 	bne @LF4F8
 	lda scroll_x
@@ -3099,88 +3147,91 @@ LF49C:
 	sta scroll_allow
 @LF4F8:
 	rts
-LF4F9:
+; carry set if cam_screen_col*16 + cam_meta_col + tmp1 >= map_width_meta
+MapColPastEdge:
 	lda cam_screen_col
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	lda $00
+	sta ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	lda ptr0
 	clc
 	adc cam_meta_col
-	sta $00
-	lda $01
+	sta ptr0
+	lda ptr0_hi
 	adc #$00
-	sta $01
-	lda $00
+	sta ptr0_hi
+	lda ptr0
 	clc
-	adc $0F
-	sta $00
-	lda $01
+	adc tmp1
+	sta ptr0
+	lda ptr0_hi
 	adc #$00
-	sta $01
-	lda $00
+	sta ptr0_hi
+	lda ptr0
 	sec
-	sbc $90
-	lda $01
-	sbc $91
+	sbc map_width_meta
+	lda ptr0_hi
+	sbc map_width_meta_hi
 	rts
-LF535:
+; carry set if cam_screen_row*16 + cam_meta_row + tmp1 >= map_height_meta
+MapRowPastEdge:
 	lda cam_screen_row
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	asl $00
-	rol $01
-	lda $00
+	sta ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	asl ptr0
+	rol ptr0_hi
+	lda ptr0
 	clc
 	adc cam_meta_row
-	sta $00
-	lda $01
+	sta ptr0
+	lda ptr0_hi
 	adc #$00
-	sta $01
-	lda $00
+	sta ptr0_hi
+	lda ptr0
 	clc
-	adc $0F
-	sta $00
-	lda $01
+	adc tmp1
+	sta ptr0
+	lda ptr0_hi
 	adc #$00
-	sta $01
-	lda $00
+	sta ptr0_hi
+	lda ptr0
 	sec
-	sbc $70
-	lda $01
-	sbc $71
+	sbc map_height_meta
+	lda ptr0_hi
+	sbc map_height_meta_hi
 	rts
-LF571:  ; (not seen executing; reached by static analysis)
-	lda $68
+; byte-identical copy of SetMetatileAttribute, used by BuildMapRow
+SetMetatileAttrRow:  ; (not seen executing; reached by static analysis)
+	lda build_tile_row
 	and #$1C
 	asl a
 	asl a
 	asl a
-	ora $69
+	ora build_tile_col
 	lsr a
 	lsr a
 	tax
-	lda $69
+	lda build_tile_col
 	and #$02
 	lsr a
 	lsr a
 	php
-	lda $68
+	lda build_tile_row
 	and #$02
 	lsr a
 	plp
@@ -3189,30 +3240,30 @@ LF571:  ; (not seen executing; reached by static analysis)
 	asl a
 	ldy #$04
 	clc
-	adc ($04),y
+	adc (ptr2),y
 	tay
 	lda attr_shadow,x
-	and DF5DF,y
-	ora DF5CF,y
+	and MetatileAttrClear,y
+	ora MetatileAttrBits,y
 	sta attr_shadow,x
 	rts
 ; metatile byte 4 (palette) -> attribute_shadow
 SetMetatileAttribute:
-	lda $68
+	lda build_tile_row
 	and #$1C
 	asl a
 	asl a
 	asl a
-	ora $69
+	ora build_tile_col
 	lsr a
 	lsr a
 	tax
-	lda $69
+	lda build_tile_col
 	and #$02
 	lsr a
 	lsr a
 	php
-	lda $68
+	lda build_tile_row
 	and #$02
 	lsr a
 	plp
@@ -3221,14 +3272,15 @@ SetMetatileAttribute:
 	asl a
 	ldy #$04
 	clc
-	adc ($04),y
+	adc (ptr2),y
 	tay
 	lda attr_shadow,x
-	and DF5DF,y
-	ora DF5CF,y
+	and MetatileAttrClear,y
+	ora MetatileAttrBits,y
 	sta attr_shadow,x
 	rts
-DF5CF:
+; 16 bytes: palette v in quadrant q (SetMetatileAttribute; copy of AttrQuadrantBits)
+MetatileAttrBits:
 	.byte $00
 ; unaccessed: $F5D0-$F5D2 (3 bytes)
 	.byte $01,$02,$03
@@ -3241,7 +3293,8 @@ DF5CF:
 	.byte $00
 ; unaccessed: $F5DC-$F5DE (3 bytes)
 	.byte $40,$80,$C0
-DF5DF:
+; 16 bytes: quadrant clear masks (SetMetatileAttribute; copy of AttrQuadrantClear)
+MetatileAttrClear:
 	.byte $FC
 ; unaccessed: $F5E0-$F5E2 (3 bytes)
 	.byte $FC,$FC,$FC
@@ -3261,182 +3314,188 @@ GetMapAttrAt:
 	lda scrollmap_attr_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $13
-	sta $00
+	lda arg1
+	sta ptr0
 	lda map_width
-	sta $01
+	sta ptr0_hi
 	jsr Mul8
-	lda $02
+	lda ptr1
 	clc
-	adc $15
+	adc arg3
 	asl a
 	tay
 	lda (scrollmap_coll_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_coll_screens),y
-	sta $05
-	lda $12
+	sta ptr2_hi
+	lda arg0
 	and #$F0
-	sta $0F
-	lda $14
+	sta tmp1
+	lda arg2
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda ($04),y
-	sta $04
+	lda (ptr2),y
+	sta ptr2
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
 	adc scrollmap_coll_blocks
-	sta $04
-	lda $05
-	adc $7D
-	sta $05
-	lda $12
+	sta ptr2
+	lda ptr2_hi
+	adc scrollmap_coll_blocks_hi
+	sta ptr2_hi
+	lda arg0
 	and #$08
 	lsr a
 	lsr a
-	sta $0F
-	lda $14
+	sta tmp1
+	lda arg2
 	and #$08
 	lsr a
 	lsr a
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda ($04),y
+	lda (ptr2),y
 	tay
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	tya
 	rts
+; unreferenced: A = metatile index at world y arg0/arg1, x arg2/arg3 (bank scrollmap_bank)
+GetMapMetatileAt:  ; (not seen executing; found by linear sweep)
 	lda prg_bank_8000
 	pha
 	lda scrollmap_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $13
-	sta $00
+	lda arg1
+	sta ptr0
 	lda map_width
-	sta $01
+	sta ptr0_hi
 	jsr Mul8
-	lda $02
+	lda ptr1
 	clc
-	adc $15
+	adc arg3
 	asl a
 	tay
 	lda (scrollmap_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_screens),y
-	sta $05
-	lda $12
+	sta ptr2_hi
+	lda arg0
 	and #$F0
-	sta $0F
-	lda $14
+	sta tmp1
+	lda arg2
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda ($04),y
+	lda (ptr2),y
 	tay
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	tya
 	rts
+; unreferenced: A = nametable tile of the 8x8 cell at that world position (metatile record lookup)
+GetMapTileAt:  ; (not seen executing; found by linear sweep)
 	lda prg_bank_8000
 	pha
 	lda scrollmap_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
-	lda $13
-	sta $00
+	lda arg1
+	sta ptr0
 	lda map_width
-	sta $01
+	sta ptr0_hi
 	jsr Mul8
-	lda $02
+	lda ptr1
 	clc
-	adc $15
+	adc arg3
 	asl a
 	tay
 	lda (scrollmap_screens),y
-	sta $04
+	sta ptr2
 	iny
 	lda (scrollmap_screens),y
-	sta $05
-	lda $12
+	sta ptr2_hi
+	lda arg0
 	and #$F0
-	sta $0F
-	lda $14
+	sta tmp1
+	lda arg2
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda ($04),y
-	sta $04
-	sta $0F
+	lda (ptr2),y
+	sta ptr2
+	sta tmp1
 	lda #$00
-	sta $05
-	asl $04
-	rol $05
-	asl $04
-	rol $05
-	lda $04
+	sta ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	asl ptr2
+	rol ptr2_hi
+	lda ptr2
 	clc
-	adc $0F
-	sta $04
-	lda $05
+	adc tmp1
+	sta ptr2
+	lda ptr2_hi
 	adc #$00
-	sta $05
-	lda $04
+	sta ptr2_hi
+	lda ptr2
 	clc
 	adc scrollmap_metatiles
-	sta $04
-	lda $05
-	adc $75
-	sta $05
-	lda $12
+	sta ptr2
+	lda ptr2_hi
+	adc scrollmap_metatiles_hi
+	sta ptr2_hi
+	lda arg0
 	and #$08
 	lsr a
 	lsr a
-	sta $0F
-	lda $14
+	sta tmp1
+	lda arg2
 	and #$08
 	lsr a
 	lsr a
 	lsr a
 	clc
-	adc $0F
+	adc tmp1
 	tay
-	lda ($04),y
+	lda (ptr2),y
 	tay
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	tya
 	rts
+; unreferenced: queue tile 0 at the screen cell of world (arg0, arg2) minus camera; clobbers arg0-arg1
+QueueBlankTileAt:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $0F
-	lda $12
+	sta tmp1
+	lda arg0
 	clc
 	adc scroll_y
 	sec
@@ -3444,8 +3503,8 @@ GetMapAttrAt:
 	lsr a
 	lsr a
 	lsr a
-	sta $12
-	lda $14
+	sta arg0
+	lda arg2
 	clc
 	adc scroll_x
 	sec
@@ -3453,39 +3512,39 @@ GetMapAttrAt:
 	lsr a
 	lsr a
 	lsr a
-	sta $14
+	sta arg2
 	lda #$00
-	sta $13
-	asl $12
-	rol $13
-	asl $12
-	rol $13
-	asl $12
-	rol $13
-	asl $12
-	rol $13
-	asl $12
-	rol $13
-	lda $12
+	sta arg1
+	asl arg0
+	rol arg1
+	asl arg0
+	rol arg1
+	asl arg0
+	rol arg1
+	asl arg0
+	rol arg1
+	asl arg0
+	rol arg1
+	lda arg0
 	clc
-	adc $14
-	sta $12
-	lda $13
+	adc arg2
+	sta arg0
+	lda arg1
 	clc
 	adc #$20
-	sta $13
+	sta arg1
 	ldx vram_queue_write
-	lda $13
+	lda arg1
 	sta vram_queue,x
 	inx
-	lda $12
+	lda arg0
 	sta vram_queue,x
 	inx
 	lda #$00
 	ora #$40
 	sta vram_queue,x
 	inx
-	lda $0F
+	lda tmp1
 	sta vram_queue,x
 	inx
 	stx vram_queue_write
@@ -3496,9 +3555,9 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	ora #$20
 	sta nmi_flags
 	ldx #$00
-	stx $16
+	stx tmp2
 @LF78B:  ; (not seen executing; found by linear sweep)
-	ldx $16
+	ldx tmp2
 	lda $60B8,x
 	and #$C0
 	beq @LF7E1
@@ -3513,14 +3572,14 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	sbc cam_y
 	sta $6048,x
 	lda $6028,x
-	sbc $8D
+	sbc cam_y_hi
 	bne @LF7E1
 	lda $6038,x
 	sec
 	sbc cam_x
 	sta $6050,x
 	lda $6040,x
-	sbc $8F
+	sbc cam_x_hi
 	bne @LF7E1
 @LF7C2:  ; (not seen executing; found by linear sweep)
 	lda $6048,x
@@ -3536,9 +3595,9 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	jsr ApplyPrg8000
 	jsr DrawObject
 @LF7E1:  ; (not seen executing; found by linear sweep)
-	ldx $16
+	ldx tmp2
 	inx
-	stx $16
+	stx tmp2
 	cpx #$08
 	bne @LF78B
 	lda nmi_flags
@@ -3551,75 +3610,76 @@ DrawObject:  ; (not seen executing; found by linear sweep)
 	asl a
 	tay
 	lda $8001,y
-	sta $04
+	sta ptr2
 	lda $8002,y
-	sta $05
+	sta ptr2_hi
 	bcc @LF80C
 	lda $8101,y
-	sta $04
+	sta ptr2
 	lda $8102,y
-	sta $05
+	sta ptr2_hi
 @LF80C:  ; (not seen executing; found by linear sweep)
 	lda $60E8,x
 	and #$80
 	beq @LF824
 	jsr SetSpriteChrFromHeader
 	jsr LoadMetaspritePalettes
-	jsr LF828
+	jsr LoadObjectHeaderData
 	lda $60E8,x
 	and #$7F
 	sta $60E8,x
 @LF824:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetaspriteData
 	rts
-LF828:  ; (not seen executing; found by linear sweep)
+; dead object system: metasprite header bytes $0A-$11 -> WRAM $6130-$6148/$61D0-$61E8 [X]
+LoadObjectHeaderData:  ; (not seen executing; found by linear sweep)
 	ldy #$0A
-	lda ($04),y
+	lda (ptr2),y
 	sta $6130,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $6138,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $6140,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $6148,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $61D0,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $61D8,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $61E0,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $61E8,x
 	rts
 ; (dead object system) metasprite header bytes 0-1 -> SetSpriteChrBanks
 SetSpriteChrFromHeader:  ; (not seen executing; found by linear sweep)
 	ldy #$00
-	lda ($04),y
-	sta $00
+	lda (ptr2),y
+	sta ptr0
 	iny
-	lda ($04),y
-	sta $01
+	lda (ptr2),y
+	sta ptr0_hi
 ; $00/$01 = CHR address; msprite_chr: bits0-2 count, bits6-7 first slot
 SetSpriteChrBanks:
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
-	lsr $01
-	ror $00
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
+	lsr ptr0_hi
+	ror ptr0
 	lda vt_videoctrl_shadow
 	and #$08
 	beq @LF88E
@@ -3628,8 +3688,8 @@ SetSpriteChrBanks:
 	clc
 	adc #$06
 	clc
-	adc $00
-	sta $00
+	adc ptr0
+	sta ptr0
 @LF88E:
 	lda vt_videoctrl_shadow
 	and #$08
@@ -3642,12 +3702,12 @@ SetSpriteChrBanks:
 	asl a
 	asl a
 	clc
-	adc $00
-	sta $00
+	adc ptr0
+	sta ptr0
 @LF8A2:
 	lda msprite_chr
 	and #$07
-	sta $01
+	sta ptr0_hi
 	lda msprite_chr
 	and #$F0
 	lsr a
@@ -3658,36 +3718,36 @@ SetSpriteChrBanks:
 	lsr a
 	tay
 @LF8B3:
-	lda $00
+	lda ptr0
 	sta a:chr_bank_sp0,y
 	iny
 	tya
 	and #$03
 	tay
-	inc $00
-	dec $01
+	inc ptr0
+	dec ptr0_hi
 	bne @LF8B3
 	rts
 ; (dead object system) header bytes 2-9 -> sprite palettes
 LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	ldx #$00
 	ldy #$02
-	sty $03
+	sty ptr1_hi
 @LF8CA:  ; (not seen executing; found by linear sweep)
-	ldy $03
-	lda ($04),y
-	sta $00
+	ldy ptr1_hi
+	lda (ptr2),y
+	sta ptr0
 	iny
-	lda ($04),y
-	sta $01
+	lda (ptr2),y
+	sta ptr0_hi
 	iny
-	sty $03
-	lda $00
-	ora $01
+	sty ptr1_hi
+	lda ptr0
+	ora ptr0_hi
 	bne @LF8E1
 	jmp @LF970
 @LF8E1:  ; (not seen executing; found by linear sweep)
-	lda $03
+	lda ptr1_hi
 	sec
 	sbc #$04
 	asl a
@@ -3697,37 +3757,15 @@ LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	ldy #$00
 	iny
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
-	iny
-	sta palette_buf,x
-	inx
-	txa
-	sec
-	sbc #$04
-	clc
-	adc #$20
-	tax
-	lda ($00),y
-	iny
-	sta palette_buf,x
-	inx
-	lda ($00),y
-	iny
-	sta palette_buf,x
-	inx
-	lda ($00),y
-	iny
-	sta palette_buf,x
-	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
@@ -3737,19 +3775,19 @@ LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	clc
 	adc #$20
 	tax
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
@@ -3759,62 +3797,84 @@ LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	clc
 	adc #$20
 	tax
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
-	lda ($00),y
+	lda (ptr0),y
+	iny
+	sta palette_buf,x
+	inx
+	txa
+	sec
+	sbc #$04
+	clc
+	adc #$20
+	tax
+	lda (ptr0),y
+	iny
+	sta palette_buf,x
+	inx
+	lda (ptr0),y
+	iny
+	sta palette_buf,x
+	inx
+	lda (ptr0),y
+	iny
+	sta palette_buf,x
+	inx
+	lda (ptr0),y
 	iny
 	sta palette_buf,x
 	inx
 @LF970:  ; (not seen executing; found by linear sweep)
-	ldy $03
+	ldy ptr1_hi
 	cpy #$0A
 	beq @LF979
 	jmp @LF8CA
 @LF979:  ; (not seen executing; found by linear sweep)
-	ldx $16
+	ldx tmp2
 	rts
 ; emit (count at +$13) 4-byte entries dy,dx,tile,attr into OAM at oam_index
 DrawMetaspriteData:
 	ldy #$13
-	lda ($04),y
-	sta $06
+	lda (ptr2),y
+	sta count
 	iny
 @LF983:
 	ldx oam_index
-	lda ($04),y
+	lda (ptr2),y
 	clc
 	adc msprite_y
 	sta oam_buffer,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	clc
 	adc msprite_x
-	sta $0203,x
+	sta oam_x,x
 	iny
 	lda msprite_chr
 	and #$F0
 	clc
-	adc ($04),y
-	sta $0201,x
+	adc (ptr2),y
+	sta oam_tile,x
 	iny
 	lda msprite_attr
 	and #$21
-	eor ($04),y
-	sta $0202,x
+	eor (ptr2),y
+	sta oam_attr,x
 	iny
 	lda msprite_x
 	sec
-	sbc $0203,x
+	sbc oam_x,x
 	bcs @LF9B6
 	eor #$FF
 @LF9B6:
@@ -3827,7 +3887,7 @@ DrawMetaspriteData:
 	clc
 	adc #$04
 	sta oam_index
-	dec $06
+	dec count
 	bne @LF983
 	rts
 ; Y=$F8 for all 64 OAM entries, oam_index = 0
@@ -3905,95 +3965,99 @@ DrawMetaspriteById:
 	asl a
 	tay
 	lda MetaspriteTable,y
-	sta $04
+	sta ptr2
 	lda D07_8002,y
-	sta $05
+	sta ptr2_hi
 	bcc @LFAAA
 	lda $8101,y
-	sta $04
+	sta ptr2
 	lda $8102,y
-	sta $05
+	sta ptr2_hi
 @LFAAA:
 	jsr DrawMetaspriteData
 	rts
 ; 4 x 16 colours from ($04) into the sprite half of palette_buf
 LoadSpritePalettes:
-	jsr LFABB
-	jsr LFAC3
-	jsr LFACB
-	jsr LFAD3
+	jsr LoadSpritePalette0
+	jsr LoadSpritePalette1
+	jsr LoadSpritePalette2
+	jsr LoadSpritePalette3
 	rts
-LFABB:
+; LoadSpritePalette with source offset 0, X = 0
+LoadSpritePalette0:
 	ldy #$00
 	ldx #$00
 	jsr LoadSpritePalette
 	rts
-LFAC3:
+; source offset $10, X = 4
+LoadSpritePalette1:
 	ldy #$10
 	ldx #$04
 	jsr LoadSpritePalette
 	rts
-LFACB:
+; source offset $20, X = 8
+LoadSpritePalette2:
 	ldy #$20
 	ldx #$08
 	jsr LoadSpritePalette
 	rts
-LFAD3:
+; source offset $30, X = 12
+LoadSpritePalette3:
 	ldy #$30
 	ldx #$0C
 	jsr LoadSpritePalette
 	rts
 ; one 16-colour sprite palette, X = 0/4/8/12
 LoadSpritePalette:
-	lda ($04),y
-	sta $0410,x
+	lda (ptr2),y
+	sta pal_spr_c0_3,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0411,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0412,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0413,x
 	iny
-	lda ($04),y
-	sta $0430,x
+	lda (ptr2),y
+	sta pal_spr_c4_7,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0431,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0432,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0433,x
 	iny
-	lda ($04),y
-	sta $0450,x
+	lda (ptr2),y
+	sta pal_spr_c8_11,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0451,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0452,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0453,x
 	iny
-	lda ($04),y
-	sta $0470,x
+	lda (ptr2),y
+	sta pal_spr_c12_15,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0471,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0472,x
 	iny
-	lda ($04),y
+	lda (ptr2),y
 	sta $0473,x
 	lda palette_buf,x
-	sta $0410,x
+	sta pal_spr_c0_3,x
 	rts
 ; hardware init, clear VRAM/RAM, install NMI/IRQ vectors, falls into MainLoop
 Init:
@@ -4045,31 +4109,31 @@ Init:
 	lda #$00
 	ldx #$00
 @LFB9E:
-	sta $00,x
+	sta ptr0,x
 	sta oam_buffer,x
 	sta vram_queue,x
 	sta palette_buf,x
-	sta $0500,x
+	sta snd_pause_req,x
 	sta game_rng,x
-	sta $0700,x
+	sta unused_page7,x
 	inx
 	bne @LFB9E
-	lda $01FD
+	lda boot_in_chrhigh
 	sta vt_chrhigh_shadow
-	lda $01FE
+	lda boot_in_chr_base
 	sta chr_base
-	lda $01FF
+	lda boot_in_param
 	sta boot_param
 	lda #$00
 	sta SND_CHN
 	lda #$36
 	sta nmi_vector
 	lda #$FC
-	sta $3D
+	sta nmi_vector_hi
 	lda #$C3
 	sta irq_vector
 	lda #$FC
-	sta $3B
+	sta irq_vector_hi
 	lda #$00
 	sta irq_enable
 	lda #$FF
@@ -4130,9 +4194,9 @@ CallNmiVector:
 VblankDefault:
 	lda PPUSTATUS
 	lda #$00
-	sta $29
-	sta $2A
-	sta $2B
+	sta vblank_clear0
+	sta vblank_clear1
+	sta vblank_clear2
 	jsr SetupScanlineIrq
 	lda ppuctrl_shadow
 	and #$7F
@@ -4147,12 +4211,12 @@ VblankDefault:
 	clc
 	adc #$01
 	sta frame_counter
-	lda $27
+	lda frame_counter_mid
 	adc #$00
-	sta $27
-	lda $28
+	sta frame_counter_mid
+	lda frame_counter_hi
 	adc #$00
-	sta $28
+	sta frame_counter_hi
 	jsr ApplyChrBanks
 	jsr FlushRowBuffer
 	jsr FlushColumnBuffer
@@ -4226,19 +4290,24 @@ IrqRasterSplit:  ; (not seen executing; found by linear sweep)
 MulticartBootTable:
 ; unaccessed: $FCEC-$FCEC (1 bytes)
 	.byte $00
-DFCED:
+; launcher table byte 1: -> $2018, left at $01FD for Init
+MulticartBootChrHigh:
 ; unaccessed: $FCED-$FCED (1 bytes)
 	.byte $00
-DFCEE:
+; byte 2: -> $201A
+MulticartBootChrMask:
 ; unaccessed: $FCEE-$FCEE (1 bytes)
 	.byte $00
-DFCEF:
+; byte 3: -> $410A; minus 2/3/4 -> $4109/$4108/$4107
+MulticartBootPrgOuter:
 ; unaccessed: $FCEF-$FCEF (1 bytes)
 	.byte $00
-DFCF0:
+; byte 4: -> $410B ($08)
+MulticartBootPrgMode:
 ; unaccessed: $FCF0-$FCF0 (1 bytes)
 	.byte $08
-DFCF1:
+; byte 5: -> $4100
+MulticartBootOuterBank:
 ; unaccessed: $FCF1-$FCF1 (1 bytes)
 	.byte $00
 ; unreferenced multicart launcher (declared in data/code_entries.txt): sets $4100/$410x from table, JMP ($FFFC)
@@ -4278,19 +4347,19 @@ MulticartLauncher:  ; (not seen executing; reached by static analysis)
 	pha
 	lda MulticartBootTable,y
 	pha
-	lda DFCED,y
+	lda MulticartBootChrHigh,y
 	pha
-	lda DFCEE,y
+	lda MulticartBootChrMask,y
 	pha
-	lda DFCEF,y
+	lda MulticartBootPrgOuter,y
 	pha
-	lda DFCF0,y
+	lda MulticartBootPrgMode,y
 	pha
-	lda DFCF1,y
+	lda MulticartBootOuterBank,y
 	pha
 	ldx #$00
 @LFD4E:  ; (not seen executing; reached by static analysis)
-	lda LFD60,x
+	lda MulticartBankSwitch,x
 	sta row_buffer,x
 	inx
 	txa
@@ -4299,7 +4368,8 @@ MulticartLauncher:  ; (not seen executing; reached by static analysis)
 	cmp #$8C
 	bne @LFD4E
 	jmp row_buffer
-LFD60:  ; (not seen executing; found by linear sweep)
+; 44-byte stub copied to $0100: pop launcher values into $4100/$410B/$410A-$4107/$201A/$2018, JMP ($FFFC)
+MulticartBankSwitch:  ; (not seen executing; found by linear sweep)
 	pla
 	sta VT_OUTERBANK
 	pla
@@ -4321,7 +4391,7 @@ LFD60:  ; (not seen executing; found by linear sweep)
 	sta VT_CHRHIGH
 	ldx #$FF
 	txs
-	jmp (DFFFC)
+	jmp (ResetVectorWord)
 ; unaccessed: $FD8C-$FFD3 (584 bytes)
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -4368,11 +4438,11 @@ Reset:
 	sta PPUMASK
 	tay
 	ldx #$7F
-	sta $00
+	sta ptr0
 @LFFE2:
-	stx $01
+	stx ptr0_hi
 @LFFE4:
-	sta ($00),y
+	sta (ptr0),y
 	iny
 	bne @LFFE4
 	cpx #$60
@@ -4385,6 +4455,7 @@ Reset:
 	sta VT_PRGMODE
 	jmp Init
 	.word NMI
-DFFFC:
+; the $FFFC vector word (read by MulticartBankSwitch's JMP ($FFFC))
+ResetVectorWord:
 	.word Reset
 	.word IRQ

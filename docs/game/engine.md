@@ -69,7 +69,7 @@ Everything after this point belongs to game flow.
 ## 2. The frame: main thread and NMI handshake
 
 The game runs in the main thread. The NMI only presents a finished frame. A game-mode loop
-in bank 14 or bank 11 looks like this (example: the island map at `LC6B0`):
+in bank 14 or bank 11 looks like this (example: the island map at `IslandMapFrame`):
 
 ```
 loop:  JSR ClearOam      ; $E521 -> HideAllSprites: OAM Y=$F8, oam_index=0
@@ -89,7 +89,7 @@ the remains of an API jump table.
 4. `nmi_flags |= $80`: closes the gate.
 
 **`NMI`** (`$FC0F`): push P/A/X/Y, `JSR CallNmiVector` (`JMP (nmi_vector)`), then save
-`prg_bank_8000`, map **bank 10**, `JSR L10_8CB6` (sound driver: it handles
+`prg_bank_8000`, map **bank 10**, `JSR SoundUpdate` (`$8CB6`, sound driver: it handles
 `sound_request` and updates the music), restore the bank, pull the registers, `RTI`.
 The sound driver therefore runs on every NMI, including lag frames.
 
@@ -144,19 +144,29 @@ Producers (all in bank 15; banks 6 and 11 never write `$0300` directly):
 | Routine | Writes |
 |---|---|
 | `QueueNametableRect` `$E8FA` | one record per row, control `$40 | (w−1)` |
-| `QueueAttributeRect` `$E98D` | single attribute bytes, control `$40` (not seen executing) |
+| `QueueAttributeRect` `$E98D` | single attribute bytes, control `$40` (called by bank 11 `L11_BC41`; seen executing in the minigame coverage) |
 | `BuildMapRow` / `BuildMapColumn` | 8 single-byte attribute records, control `$00` |
 | `QueueTilePair` `$E3AF` | 2 bytes, control `$01` (unreferenced) |
-| unlabelled routine at `$F74E` | 1 byte, control `$40` (unreferenced) |
+| `QueueBlankTileAt` `$F71E` | 1 byte (tile 0), control `$40` (unreferenced) |
 
-**`QueueNametableRect`** (`$E8FA`, called from bank 11 `L11_BC1F`) copies a rectangle of
+**`QueueNametableRect`** (`$E8FA`, called from bank 11 `QueueTileRect`) copies a rectangle of
 tiles from the current screen's nametable source data (see §4) to VRAM through the queue.
 * Inputs: `$02/$03` = destination PPU address (`$03 &= $0F`, then `+$20`);
   `$04/$05` = offset into the screen's nametable data (`$05 >> 2` selects the 1 KiB
   nametable relative to `screen_nt_index`); `$06` = width; `$07` = height.
 * It maps the right data bank at `$8000`, restores the old bank afterwards, and preserves X/Y.
 * The island map uses it to stamp 2x2 tiles from the second (hidden) nametable onto the map
-  (`LCCF7`: `$06DD = 2*i`, `$06DE = 4`, so the source is offset `$0400 + 2i`).
+  (`DrawClearedLocations`: `$06DD = 2*i`, `$06DE = 4`, so the source is offset `$0400 + 2i`).
+
+**`QueueAttributeRect`** (`$E98D`, called once from bank 11 `L11_BC41`, right after a
+`QueueNametableRect` with the same arguments) copies the matching **palette bits**. It takes the same
+inputs (`ptr1` = destination PPU address, `ptr2` = source offset, `count`/`count_hi` = width/height
+in tiles) and walks the rectangle in steps of 2 tiles. For each 2x2 cell it reads the source attribute
+byte (offset `$3C0 + (row/4)*8 + col/4` in the 1 KiB source nametable), extracts the 2-bit palette of
+the cell's quadrant with `AttrQuadrantMask` (`$EB1F`), merges it into `attr_shadow` at the destination
+with `AttrQuadrantClear`/`AttrQuadrantBits` (`$EB33`/`$EB23`, index = quadrant*4 + palette) and queues
+the new attribute byte (1 byte, control `$40`, address `$23C0`/`$27C0`/... from the destination).
+*Static reading; the routine was executed in the minigame coverage runs (round 1 listed it as unseen).*
 
 ## 4. Static screens: `LoadScreen`
 
@@ -213,7 +223,7 @@ clears the BG and sprite enable bits in the shadow.
 ## 5. The scrolling map engine (`LoadScrollMap`, `ScrollEngineStep`)
 
 A tile-streaming scroller for maps several screens in size. It is used by the side-scrolling
-mode in bank 6 (`LC6FC` maps bank 6 at `$A000` and calls `L06_BD22` every frame). The data format
+mode in bank 6 (`RunRunnerGame` maps bank 6 at `$A000` and calls `RunnerFrameUpdate` every frame). The data format
 belongs to the map/graphics documentation; only the engine side is described here.
 
 * **`LoadScrollMap`** (`$E4C2`): A = `scrollmap_id ($5C)`. The camera starts from
@@ -232,17 +242,20 @@ belongs to the map/graphics documentation; only the engine side is described her
 * **Per frame:** bank 6 calls `UpdateScroll` (`$E4E9`) -> `ScrollEngineStep` (`$F08A`),
   which runs only if `scroll_flags ($87) == $80`. `StartScrollRight` (`$D49E`, called
   from bank 6) sets `scroll_dy = 0`, `scroll_dx = 1`, `scroll_flags = $80`.
-  1. `LF49C`: at 16-pixel boundaries, reload `scroll_allow ($80)` from the screen flags
+  1. `ScrollReloadAllow` (`$F49C`): at 16-pixel boundaries, reload `scroll_allow ($80)` from the screen flags
      (`GetMapScreenFlags`): bits 0/1/2/3 = may scroll right/left/down/up.
-  2. `LF316`, `LF3B1`: clamp `scroll_dx/dy ($7F/$7E)` against the map edges and the flags.
-  3. `LF0F4`: add dx/dy to `scroll_x/scroll_y` (y wraps at 240). When a new 8-pixel
+  2. `ScrollClampMapEdges` (`$F316`, using `MapColPastEdge`/`MapRowPastEdge`), `ScrollClampScreenFlags`
+     (`$F3B1`): clamp `scroll_dx/dy ($7F/$7E)` against the map edges and the flags.
+  3. `ScrollApplySpeed` (`$F0F4`): add dx/dy to `scroll_x/scroll_y` (y wraps at 240). When a new 8-pixel
      column or row comes into view, set `scroll_flags` bits 0-3 (R/L/D/U).
-  4. `LF180`: advance `cam_tile_row/col ($66/$67)`, `cam_meta_*` and `cam_screen_*`.
+  4. `ScrollAdvanceCamera` (`$F180`): advance `cam_tile_row/col ($66/$67)`, `cam_meta_*` and `cam_screen_*`.
      Wrap-around maps are supported through `map_wrap ($95)` bits 6 and 7, but `$95` is
      never written.
-  5. `LF24F`, `LF28E`, `LF2B0`, `LF2F4`: build the new column (`BuildMapColumn`, `$EE6E`)
+  5. `ScrollBuildRightColumn`, `ScrollBuildLeftColumn`, `ScrollBuildBottomRow`, `ScrollBuildTopRow`
+     (`$F24F`, `$F28E`, `$F2B0`, `$F2F4`): copy the camera position into the `build_*` work
+     variables (`$60-$69`) and build the new column (`BuildMapColumn`, `$EE6E`)
      or row (`BuildMapRow`, `$EDB3`, only reached by static analysis) into `col_buffer $0120` or
-     `row_buffer $0100`. They update `attr_shadow` (`LF571`/`LF5A0`), queue the 8 affected
+     `row_buffer $0100`. They update `attr_shadow` (`SetMetatileAttrRow` `$F571` / `SetMetatileAttribute` `$F5A0`, byte-identical copies), queue the 8 affected
      attribute bytes, and set `scroll_flags` bit 5 (column) or bit 4 (row).
   6. Add dx/dy to `cam_y/cam_x`.
 * **Upload trick:** `FlushRowBuffer` (`$E221`) and `FlushColumnBuffer` (`$E2CB`) save
@@ -251,13 +264,17 @@ belongs to the map/graphics documentation; only the engine side is described her
   writes 32 bytes, so it also overwrites rows 30 and 31, which is the attribute table area. The attribute
   records queued in the same frame are flushed afterwards (`FlushVramQueue` runs after
   both buffers) and repair it.
-* **Collision lookup:** `GetMapAttrAt` (`$F5EF`, called from bank 6): world y in `$12/$13`,
-  x in `$14/$15`. It maps `scrollmap_attr_bank ($94)` (set to 9) and returns the byte for that
+* **Collision lookup:** `GetMapAttrAt` (`$F5EF`, called from bank 6): world y in `arg0/arg1` (`$12/$13`),
+  x in `arg2/arg3` (`$14/$15`); the high bytes are the map screen row/column. It maps `scrollmap_attr_bank ($94)` (set to 9) and returns the byte for that
   8x8 cell from the `$78`/`$7C` tables.
 
-Two unreferenced variants next to it (`$EFA1`, `$F013`) write 2x2 metatile attribute
-values into a 32x32 grid at **`$7C00`** in work RAM. Two more (`$F69C`, `$F6CD`)
-return metatile or attribute bytes from the `$72`/`$74` tables. `$ED22` is an unreferenced
+The builders locate a metatile with `MapCalcRowBase` (`$EF09`), `MapCalcScreenOffset` (`$EF1A`),
+`MapCalcMetatileIndex` (`$EF4B`) and `GetMetatilePtr` (`$EF57`). Two unreferenced variants of
+`GetMetatilePtr` (`StoreCollisionPairH` `$EFA1`, `StoreCollisionPairV` `$F015`) write two
+collision-block bytes (a horizontal or vertical pair) into a 32x32 grid at **`$7C00`** in work RAM.
+Two more after `GetMapAttrAt` (`GetMapMetatileAt` `$F65F`, `GetMapTileAt` `$F69F`) return the metatile
+index or the nametable tile at a world position from the `$72`/`$74` tables, and `QueueBlankTileAt`
+(`$F71E`) queues tile 0 at the screen cell of a world position. `ScrollMapFillRows` (`$ED22`) is an unreferenced
 "fill screen by rows" loop.
 
 ## 6. Sprites: OAM buffer and metasprites
@@ -388,9 +405,9 @@ before the register. `ApplyPrgA000` is used only from bank 14.
 
 Bank 11 calls into the fixed banks directly (`EndFrame` 11 times, `DrawMetasprite` 13 times,
 `MemFill`, `QueueNametableRect`, `QueueAttributeRect`, and the bank-14 game routines
-`LCD46`, `LCD5E`, `LCDF2`, `LCFE1`, `LD14B`, `LD16D`, `LD238`). Bank 6 calls
+`DrawWalkers`, `DrawPlayerSprite`, `ReadMapDpad`, `CheckTargetCell`, `SetEnemyHitbox`, `SetPlayerHitbox`, `StepWalker`). Bank 6 calls
 `DrawMetasprite`, `UpdateScroll`, `StartScrollRight`, `GetMapAttrAt`, `JumpTableDispatch`
-and `LCD5E`.
+and `DrawPlayerSprite`.
 
 **`JumpTableDispatch`** (`$E150`): `ASL A`, pull the return address into `$10/$11`, read
 the word at return+1+2A into `$12/$13`, then `JMP ($0012)`. The table directly follows the
@@ -400,7 +417,7 @@ the word at return+1+2A into `$12/$13`, then `JMP ($0012)`. The table directly f
 |---|---|---|
 | `LoadScreenNametables` `$E7DB` (bank 15) | `screen_layout & 3` | 4 |
 | `LD009` (bank 14) | `$06F2,y`, the event code of the map square entered | 16 |
-| `LD238` (bank 14) | `$06ED,y`, the walking direction | 5 |
+| `StepWalker` (bank 14) | `$06ED,y`, the walking direction | 5 |
 | `L06_B06A` and `L06_B7D9` (bank 6) | `$06AB,y` / `$06B4` | see the bank-6 documentation |
 | `L11_AB92` (bank 11) | `$068F` | 9 |
 
@@ -410,20 +427,20 @@ the word at return+1+2A into `$12/$13`, then `JMP ($0012)`. The table directly f
 |---|---|---|---|
 | `$E028` | `$1E028` | `RandomStep` | `rng_seed ($40) = seed * 21 + 1 (mod 256)`. **Nothing reads `$40`**, so the game has no randomness. *Verified:* `$DE` -> `$37` -> `$84` over the two steps of a frame with a new button press. |
 | `$E039` | `$1E039` | `MemCopy` | `($04)` -> `($02)`, 16-bit count `$06/$07` (unused) |
-| `$E06D` | `$1E06D` | `MemFill` | fill `($02)` with `$00`, count `$06/$07`. Bank 11 uses it to clear `$0600` (256 bytes) and `$6500` (1 KiB) |
+| `$E06D` | `$1E06D` | `MemFill` | fill `(ptr1)` (`$02`) with the byte in `ptr0` (`$00`), count `$06/$07`. Bank 11 uses it to clear `$0600` (256 bytes) and `$6500` (1 KiB) |
 | `$E3ED` | `$1E3ED` | `Mul8` | `$00 * $01` -> A:`$02` (hi also in `$03`). Destroys `$00` |
 | `$E403` | `$1E403` | `Div32By16` | `$00-$03 / $04-$05` -> quotient `$00-$03`, remainder `$06/$07` (only reached by `WordToDecimal`) |
 | `$E443` | `$1E443` | `WordToDecimal` | `$06/$07` -> 5 digits in `$10-$14`, using `PowersOfTenLo/Hi` (`$E46B`/`$E470`). Unreferenced, so there is no score or number printing |
 | `$E001-$E027` | | `SoftStack*` | a software stack in page `$06`: `SoftStackInit` (`soft_sp ($0D) = $FF`), `SoftStackPush` (`$E006`, `--sp`, store A), `SoftStackPop` (`$E00F`), and the same pair using Y (`$E017`, `$E020`). **All unreferenced.** The `$0600` page is used for game variables instead (cleared by bank 11 and 14) |
-| `$E165-$E190` | | — | six unreferenced 2-4 instruction helpers on `$2E/$2F`: `$2F = A, $2E = 0`; `$2F = ($2F & $F0) + $10, $2E = 0`; `INC $2F, $2E = 0`; `$2E = A`; `$2E = ($2E & $F0) + $10`; `INC $2E`. They look like a text cursor (row/column) API; there is no text engine. *Guess.* |
+| `$E165-$E190` | | `Cursor*` | six unreferenced 2-4 instruction helpers on `cursor_col/cursor_row` (`$2E/$2F`): `CursorSetRow` `$E165`, `CursorNextRowBlock` `$E16C`, `CursorNewline` `$E17A`, `CursorSetCol` `$E181`, `CursorNextColBlock` `$E184`, `CursorAdvance` `$E18E`: `$2F = A, $2E = 0`; `$2F = ($2F & $F0) + $10, $2E = 0`; `INC $2F, $2E = 0`; `$2E = A`; `$2E = ($2E & $F0) + $10`; `INC $2E`. They look like a text cursor (row/column) API; there is no text engine. *Guess.* |
 | `$E36F` | | `ScreenPosToVramAddr` | `(y + $17, x + $16)` plus scroll -> `$2000 + (y/8)*64 + (x/8)*2`, which looks like 16x16 cell addressing (guess). Used only by `QueueTilePair`; both unreferenced |
 | `$E509` / `$E510` | | `SetSprites8x16` / `SetSprites8x8` | `ppuctrl_shadow` bit 5 |
 | `$E517` / `$E51D` | | `StopSound` / `PlaySound` | `sound_request = $FE` / `= A` (unreferenced; callers write `$05CD` directly) |
 
 **Sound interface.** Game code writes a request number to **`sound_request` (`$05CD`)**:
-`$FE` = stop everything, any other value = an index into bank 10's table `D10_8FF9`. The NMI
-driver (`L10_8CB6`) starts the sound and sets `$05CD = $FF` (idle). Examples:
-`$12` and `$13` are written by the map event handlers (`LD073`, `LD0A4`).
+`$FE` = stop everything, any other value = an index into bank 10's table `SndRequestTable` (`$8FF9`). The NMI
+driver (`SoundUpdate`) starts the sound and sets `$05CD = $FF` (idle). Examples:
+`$12` and `$13` are written by the map event handlers (`CellStrawberry`, `CellShapesHouse`).
 The driver itself is documented separately.
 
 ## 12. Entry points (summary)
@@ -453,12 +470,13 @@ The driver itself is documented separately.
 | `$F865` | 15 | `$1F865` | SetSpriteChrBanks | 14 |
 | `$FAAE` | 15 | `$1FAAE` | LoadSpritePalettes | 14 |
 | `$E150` | 15 | `$1E150` | JumpTableDispatch | 15, 14, 11, 6 |
-| `$8CB6` | 10 | `$14CB6` | sound driver (`L10_8CB6`) | NMI |
+| `$8CB6` | 10 | `$14CB6` | SoundUpdate (sound driver) | NMI |
 
 ## 13. Unused / curiosities
 
-* **Multicart launcher stub, still scrambled** (`$FCF2-$FD8B`, ROM `$1FCF2`, table at
-  `$FCEC`). It is unreferenced and the disassembler shows it as data, but descrambled (swap bits 5/6) it is
+* **Multicart launcher stub** (`MulticartLauncher` `$FCF2-$FD8B`, ROM `$1FCF2`, table `MulticartBootTable` at
+  `$FCEC`, copied stub `MulticartBankSwitch` `$FD60`). It is unreferenced; round 1 saw it as scrambled data, and
+  it is now declared in `data/code_entries.txt` and disassembled. It is
   clean code: init the PPU and APU, fill the palette with `$3F`, push 6 bytes from `$FCEC` and a 0,
   copy a 44-byte routine to `$0100` and jump there. That routine pops values into `$4100`,
   `$410B`, `$410A`, `$4109/$4108/$4107` (A−2, A−3, A−4 from A = `$00`), `$201A` and `$2018`,
@@ -467,7 +485,8 @@ The driver itself is documented separately.
   `chr_base`, `boot_param`), and `chr_base` is added to every CHR bank number. The game was
   apparently built from a multicart template that can relocate its graphics. Here `Reset`
   zeroes page 1 first, so those values are always 0. *(Interpretation.)*
-* **Unreferenced scrambled routine** at `$E475-$E48A`, after the powers-of-ten table:
+* **Unreferenced routine `AddToWordArray`** at `$E475-$E48A`, after the powers-of-ten table (now disassembled;
+  round 1 saw it as scrambled data):
   `LDA $97 / ASL / TAY / add $0E/$0F to the word at $009D,y`.
 * **Bank ID bytes:** the first byte of banks 7, 9, 10, 11 and 15 is the bank's own number
   (`$8000 = $07`, `$E000 = $0F`, …). Tables in these banks start at `$x001`, hence the
@@ -479,9 +498,18 @@ The driver itself is documented separately.
   −sin·256), `CosineTable` `$D6BA` (256 words, cos·256), `ArctanTable` `$D8BA`
   (257 bytes, `atan(i/256)` in 1/256 turns, 0 to `$20`), and 64 bytes at `$D9BB` (two
   ramps in steps of 8, with one odd `$04` where `$34` would fit). None are read.
-* **Dead map helpers** `$E541` and `$E589`, with `LE5A9`/`LE609`, compute a bank as
-  `$20 + (value >> 7)` (or `>> 1`) and read a word from `$8000+`. Banks `$20` and above do not exist in
-  this 16-bank ROM; with `$410B` PS = 2 the value would be masked to a graphics bank.
+* **Dead projection helpers** `ProjectWorldX` (`$E541`) and `ProjectWorldY` (`$E587`; round 1 gave
+  `$E589`, which is the second instruction), with `ProjectXLookup`/`ProjectYLookup` (`$E5A9`/`$E609`).
+  Inputs: `arg0/arg1` (`$12/$13`) = a 16-bit value *z*, `arg2/arg3` (`$14/$15`) = a signed 16-bit *x*.
+  * X: bank = `$20 + (z >> 7)`, word at `$8000 + ((z >> 3) & 15) * 512 + (|x| >> 2) * 2`, negated again
+    if *x* was negative, result `A = word + 128 + screen_scroll_x`.
+  * Y: bank = `$20 + (z >> 9)`, word at `$8000 + ((z >> 3) & 63) * 128`, result `A = word + screen_scroll_y`.
+
+  So a 2-D table indexed by depth and |x|, and a 1-D table indexed by depth: this looks like a
+  perspective projection (screen x = centre + x*f(z), screen y = g(z)) from a pseudo-3D game *(guess)*.
+  The two layouts overlap in the same banks, and banks `$20` and above do not exist in this 16-bank
+  ROM (with `$410B` PS = 2 the value would be masked to a graphics bank), so this is template code
+  that was never used with this ROM. The `+ screen_scroll_x/y` (`$59`/`$58`) offsets are odd for it.
 * **Two-byte colours:** every palette source stores 2 bytes per colour (high byte 0).
   The engine keeps the high bytes in `$0480-$04FF` but never uploads them. This would be for
   VT COLCOMP (12-bit colour) mode, which the game does not use.
@@ -491,10 +519,84 @@ The driver itself is documented separately.
   `boot_param ($49)` is never read either.
 * `RandomStep` is called every frame (twice when a button is newly pressed), but `rng_seed`
   is never consumed.
-* Bank 6 compares against `$0C` (`L06_B19E`), which no code writes (always 0 after reset).
+* Bank 6 compares against `$0C` (`unset_0c`, in the runner's walk-left code at `L06_B19E`), which no
+  code writes (always 0 after reset). The neighbouring `RunnerCheckLeftEdge` uses `cmp #$0C`, so this is
+  probably a missing `#` *(guess)*: the left-limit test in that path compares with 0.
 * Unreachable tail of `MainLoop` (`$FC01-$FC0E`) and a stray `RTS` at `$FC35` after
   `JMP (nmi_vector)` and at `$FCC2` after `JMP (irq_vector)`.
 * `$C000-$C2BF` (bank 14) is never read by the CPU, but it is not unused: it holds 22
   4bpp **sprite** characters (penguin poses and the ending's "VICTORY" text) that the
   PPU fetches through sprite slot 5 — see
   [`graphics_data.md`](graphics_data.md) §5.
+
+## 14. Zero-page calling conventions
+
+The engine (and the game code that calls it) passes arguments in a small set of zero-page
+temporaries. They are global and reused by unrelated routines, so the names say what the
+location usually is, and the table says what else it is used for. *Static reading of all
+references in banks 6, 11, 14 and 15.*
+
+| Addr | Name | Main role | Other uses |
+|---|---|---|---|
+| `$00/$01` | `ptr0`, `ptr0_hi` | pointer (`($00),y`: 43 uses in bank 15): map header, metasprite palette sources, `Reset` clear pointer; `SetSpriteChrBanks` CHR address; `UploadNametable` PPU address | `MemFill` fill byte; `Mul8` operands (`ptr0 * ptr0_hi`); `ReadPadsRaw` raw pad bytes (`$00-$03`, pad 1/2, two reads); `Div32By16` dividend/quotient (`$00-$03`) |
+| `$02/$03` | `ptr1`, `ptr1_hi` | destination pointer: `MemFill`/`MemCopy`, `QueueNametableRect`/`QueueAttributeRect` PPU address | `Mul8` product (lo, hi); `MapCalcRowBase` row offset; `ProjectX/YLookup` result |
+| `$04/$05` | `ptr2`, `ptr2_hi` | **source pointer** (94 indirect uses): screen and map headers, palettes (`LoadSpritePalettes`), metasprite records, nametable data, metatile records | `QueueNametableRect` source offset; `ScreenPosToVramAddr` result; sign mask in `ProjectWorldX`; `Div32By16` divisor |
+| `$06/$07` | `count`, `count_hi` | 16-bit byte count (`MemFill`, `MemCopy`, `UploadNametable`) | rect width/height (`QueueNametableRect`); sprite counter (`DrawMetaspriteData`); `WordToDecimal` input and `Div32By16` remainder; a pointer in banks 11 and 14 (`lda ($06),y`) |
+| `$0E` | `tmp0` | scratch | `AddToWordArray` addend lo; `QueueAttributeRect` |
+| `$0F` | `tmp1` | scratch | `RandomStep`, `UpdatePadState`, nametable select in `LoadScreenData`, attribute-loop counter (8) in `BuildMapRow/Column`, edge margin argument of `MapColPastEdge`/`MapRowPastEdge`, sign flag in `ProjectWorldX`, value queued by `QueueBlankTileAt` |
+| `$10/$11` | `ptr4`, `ptr4_hi` | `JumpTableDispatch`: the pulled return address, used as `(ptr4),y` | `BuildMapRow/Column` metatile counter (`$10`); `WordToDecimal` output digits `$10-$14` |
+| `$12-$15` | `arg0`-`arg3` | world position arguments: y = `arg0/arg1` (`arg1` = map screen row), x = `arg2/arg3` (`arg3` = screen column) for `GetMapAttrAt` (set by bank 6) and the dead `GetMap*At`, `QueueBlankTileAt`, `ProjectWorld*` | `JumpTableDispatch` jump target (`JMP ($0012)`) |
+| `$16` | `tmp2` | map builders: metatile index in the screen (`MapCalcMetatileIndex`) | x for `ScreenPosToVramAddr`; `DrawObjects` loop index |
+| `$17` | `tmp3` | map builders: offset of the screen in the screen-pointer table (`MapCalcScreenOffset`) | nametable number for `UploadNametable` (0/1); column offset in `QueueAttributeRect`; y for `ScreenPosToVramAddr` |
+
+Conventions that follow from this:
+* **Register use.** A = the main argument (screen id, map id, metasprite id, jump index); X/Y = x/y for
+  `DrawMetasprite`; X = channel/port index in the pad and sound code. Most routines clobber A, X and Y;
+  `QueueNametableRect` and `QueueAttributeRect` preserve X and Y (and the `$8000` bank).
+* Routines that take several arguments use the pairs in the order *destination* `ptr1`, *source*
+  `ptr2`, *count* `count`, exactly like `MemCopy` (`($04) -> ($02)`, `$06/$07` bytes).
+* `$08-$0B` are never used; `$0C` (`unset_0c`) is only read (see §13); `$0D` is `soft_sp`.
+* The sound driver has its own temporaries at `$F0-$FD` (see `sound.md`); nothing else touches them,
+  so the NMI cannot corrupt the main thread's temporaries — the vblank handler itself only uses named
+  variables. *(Checked: no bank-15 NMI-path routine writes `$00-$17`.)*
+* The scrolling map engine keeps its own work copies of the camera position in `build_screen_row/col`
+  (`$60/$61`), `build_meta_row/col` (`$64/$65`) and `build_tile_row/col` (`$68/$69`): the builders
+  advance these, not the `cam_*` originals.
+
+## 15. Bank 15 routine index (names added in round 2)
+
+All CPU addresses are in bank 15 (ROM = CPU + `$10000`). "dead" = no caller in the ROM.
+
+| CPU | Name | Notes |
+|---|---|---|
+| `$E165-$E18E` | `CursorSetRow`, `CursorNextRowBlock`, `CursorNewline`, `CursorSetCol`, `CursorNextColBlock`, `CursorAdvance` | dead; `cursor_row/col` (`$2F/$2E`) |
+| `$E1EB` | `ClearPadState` | `ReadPadsSafe` mismatch path |
+| `$E220`, `$E2CA` | `FlushRowBufferNone`, `FlushColumnBufferNone` | shared `RTS`s |
+| `$E475` | `AddToWordArray` | dead: `word_array[word_array_index] += tmp0/tmp1` |
+| `$E541`, `$E587` | `ProjectWorldX`, `ProjectWorldY` | dead (§13) |
+| `$E5A9`, `$E609` | `ProjectXLookup`, `ProjectYLookup` | dead (§13) |
+| `$E7EA-$E838` | `LoadScreenLayout0`-`3` | `JumpTableDispatch` targets of `LoadScreenNametables`; 2 and 3 duplicate 1 and 0 |
+| `$EB1F`, `$EB23`, `$EB33` | `AttrQuadrantMask`, `AttrQuadrantBits`, `AttrQuadrantClear` | tables for `QueueAttributeRect` |
+| `$ED22` | `ScrollMapFillRows` | dead: 30 rows with NMI off |
+| `$EF09` | `MapCalcRowBase` | `ptr1 = build_screen_row * map_width * 2`, `ptr1_hi = build_screen_row` |
+| `$EF1A`, `$EF42` | `MapCalcScreenOffset`, `MapAddScreenCol` | `tmp3` = word offset of the current screen in the screen-pointer table |
+| `$EF4B` | `MapCalcMetatileIndex` | `tmp2 = build_meta_row*16 + build_meta_col` |
+| `$EFA1`, `$F015` | `StoreCollisionPairH`, `StoreCollisionPairV` | dead: collision bytes -> `$7C00` grid |
+| `$F0F4` | `ScrollApplySpeed` | §5 step 3 |
+| `$F180` | `ScrollAdvanceCamera` | §5 step 4 |
+| `$F24F`, `$F28E`, `$F2B0`, `$F2F4` | `ScrollBuildRightColumn`, `ScrollBuildLeftColumn`, `ScrollBuildBottomRow`, `ScrollBuildTopRow` | §5 step 5 |
+| `$F316`, `$F3B1` | `ScrollClampMapEdges`, `ScrollClampScreenFlags` | §5 step 2 |
+| `$F49C` | `ScrollReloadAllow` | §5 step 1 |
+| `$F4F9`, `$F535` | `MapColPastEdge`, `MapRowPastEdge` | carry set if camera metatile + `tmp1` ≥ map width/height in metatiles (`map_width_meta` `$90/$91`, `map_height_meta` `$70/$71`) |
+| `$F571` | `SetMetatileAttrRow` | copy of `SetMetatileAttribute` (`$F5A0`) for `BuildMapRow` |
+| `$F5CF`, `$F5DF` | `MetatileAttrBits`, `MetatileAttrClear` | copies of the `AttrQuadrant*` tables |
+| `$F65F`, `$F69F` | `GetMapMetatileAt`, `GetMapTileAt` | dead variants of `GetMapAttrAt` |
+| `$F71E` | `QueueBlankTileAt` | dead |
+| `$F828` | `LoadObjectHeaderData` | dead object system |
+| `$FABB-$FAD3` | `LoadSpritePalette0`-`3` | `LoadSpritePalettes` helpers |
+| `$FCED-$FCF1` | `MulticartBootChrHigh`, `…ChrMask`, `…PrgOuter`, `…PrgMode`, `…OuterBank` | launcher table bytes 1-5 |
+| `$FD60` | `MulticartBankSwitch` | stub copied to `$0100` by the launcher |
+| `$FFFC` | `ResetVectorWord` | target of the stub's `JMP ($FFFC)` |
+
+Bank-14 data labels used by the bank-15 loaders: `ScreenTableHi` (`$C301`), `ScreenTablePage2`/`Hi`
+(`$C400/$C401`, dead path, inside `BgPalHands`) and `ScrollMapTableHi` (`$C5C7`).

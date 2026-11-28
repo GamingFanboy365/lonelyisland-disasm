@@ -34,6 +34,11 @@ rom $1CFE1 CheckTargetCell      ; look up the target cell's code and run its han
 rom $1D033 FetchTargetCell      ; map_grid[target] -> per-walker cell code
 rom $1D046 CellEmpty            ; code 0 handler (unreachable: code 0 is filtered before the dispatch)
 rom $1D049 CellPath             ; code 1: walkable, start the step
+rom $1D054 CellUnused2          ; code 2 handler: jmp back, does nothing (code unused)
+rom $1D057 CellUnused3          ; code 3 handler: does nothing (unused)
+rom $1D05A CellUnused4          ; code 4 handler: does nothing (unused)
+rom $1D05D CellUnused5          ; code 5 handler: does nothing (unused)
+rom $1D060 CellUnused6          ; code 6 handler: does nothing (unused)
 rom $1D063 CellPathAlt          ; code 7: walkable (maze square in front of the cage)
 rom $1D06B CellBlocked          ; code 8: blocked (maze cage)
 rom $1D073 CellStrawberry       ; code 9: collect strawberry in the adjacent cell (maze), no step
@@ -52,6 +57,24 @@ rom $1D25E StepUp               ; direction 1
 rom $1D2F6 StepDown             ; direction 2
 rom $1D37E StepLeft             ; direction 3
 rom $1D416 StepRight            ; direction 4
+rom $1D9FB HourglassTiles       ; 7 tile ids (source offsets $03xx) of the HUD hourglass frames
+rom $1DA0C StrawberryDigitCols  ; nametable offsets (lo, row $03xx) of the strawberry counter digits: ones, tens
+rom $1DA0E TimerDigitCols       ; nametable offsets (lo) of the timer digits: ones, tens
+rom $1DA11 PlayerAnimTableHi    ; PlayerAnimTable+1 (the code reads the pointer high bytes through this label)
+rom $1DA29 FollowerAnimTableHi  ; FollowerAnimTable+1
+rom $1DA30 ShapesStunFrames     ; 5 metasprite ids ($07-$0B) of the dizzy animation (shape game stun)
+rom $1DA45 MonkeyAnimTable      ; 2 pointers: maze monkey frames moving left, moving right
+rom $1DA46 MonkeyAnimTableHi    ; MonkeyAnimTable+1
+rom $1DA49 MonkeyFramesLeft     ; 4 metasprite ids $37-$3A
+rom $1DA4D MonkeyFramesRight    ; 4 metasprite ids $3B-$3E
+rom $1DA52 MonkeyPatrolTableHi  ; MonkeyPatrolTable+1
+rom $1DA57 MonkeyPatrolLimits   ; 3 x (right, left) x limits: $E8/$C8, $3B/$18, $B8/$78
+rom $1DA62 ShapeTileSrc         ; per shape id: source offset (lo, page $04 = hidden nametable) of its window picture
+rom $1DA67 WindowTileDst        ; per window: nametable offset (lo, row $01xx) of the window
+rom $1DA6C JankenPlayerWinFrames ; 3 metasprite ids: penguin cheering
+rom $1DA6F JankenPlayerLoseFrames ; 5 metasprite ids: penguin dizzy (same as ShapesStunFrames)
+rom $1DA74 JankenCpuWinFrames   ; 3 metasprite ids: companion cheering
+rom $1DA77 JankenCpuLoseFrames  ; 5 metasprite ids: companion dizzy
 rom $1DA10 PlayerAnimTable      ; 4 pointers (by facing) to metasprite frame lists of the player
 rom $1DA28 FollowerAnimTable    ; 4 pointers to metasprite frame lists of the follower
 rom $1DA02 DigitMetatiles       ; 10 tile ids for HUD digits 0-9
@@ -61,8 +84,18 @@ rom $1DA7C JankenPlayerScoreX   ; nametable column of player strawberry n
 rom $1DA81 JankenCpuScoreX      ; nametable column of opponent strawberry n
 rom $1DA86 BellX                ; x of bell 0-7
 rom $1DA8E BellY                ; y of bell 0-7
+rom $1DA96 BellsPenguinStopX   ; per bell: x where the flying penguin stops before hopping to the bell
+rom $1DA9E BellTileLo           ; per bell: nametable offset lo of its 4x4 tiles
+rom $1DAA6 BellTileHi           ; per bell: nametable offset hi
+rom $1DAAE BellCursorX          ; per bell: cursor x (= BellX)
+rom $1DAB6 BellCursorY          ; per bell: cursor y ($68 top row, $C8 bottom row)
+rom $1DABE BellsPickRightFrames ; 16 metasprite ids ($12/$13 alternating) shown on a right pick
+rom $1DACE BellsPickWrongFrames ; 16 metasprite ids shown on a wrong pick
+rom $1DADE BellsMissFxFrames    ; 16 metasprite ids of the effect above an empty bell
+rom $1DAEF ShapeSpriteTableHi   ; ShapeSpriteTable+1
 rom $1DAEE ShapeSpriteTable     ; 16 pointers to 5 metasprite ids (shapes in permutation order)
 rom $1DB5E ShapePermTable       ; 16 pointers to 5-byte shape orders; one is chosen at entry
+rom $1DB5F ShapePermTableHi     ; ShapePermTable+1
 rom $1DBD2 LocationCells        ; grid cell of locations 0-4: $39,$43,$78,$9D,$B6
 rom $1DBD7 ClearedOverlayLo     ; nametable offset (lo) of each location's house
 rom $1DBDC ClearedOverlayHi     ; nametable offset (hi)
@@ -70,16 +103,19 @@ rom $1DBE1 BridgeTilesLo        ; nametable offsets (lo) of the 3 pond squares r
 rom $1DBE4 BridgeTilesHi        ; nametable offsets (hi)
 rom $1DBE7 BridgeCells          ; grid cells opened at the end: $8D,$7D,$6D
 rom $1DBEA MapGridTable         ; 2 pointers (map_index): island grid and an identical copy
+rom $1DBEB MapGridTableHi       ; MapGridTable+1
 rom $1DBEE MapGridIsland        ; 16x14 island grid (cell codes 0/1/$0A-$0F)
 rom $1DCCE MapGridIslandCopy    ; identical copy, selected by map_index=1 (never)
 rom $1DDAE MazeGridTable        ; 2 pointers (map_index): maze grid and an identical copy
+rom $1DDAF MazeGridTableHi      ; MazeGridTable+1
 rom $1DDB2 MazeGrid             ; 16x14 maze grid (1 path, 7/8 cage, 9 strawberry)
 rom $1DE82 MazeGridCopy         ; identical copy, never selected
 #
 # ---- bank 11: minigame logic and shared HUD helpers ----
+rom $16000 Bank11Id             ; bank number byte $0B (never read)
 rom $16001 ShapesFrameUpdate    ; shape game per-frame logic
 rom $1605D DrawWindowShapes     ; draw the shapes into the 5 windows
-rom $160B4 GetWindowIndex       ; player x -> window 0-4 ($066F)
+rom $160B4 GetWindowIndex       ; walker_x -> window_index 0-4 (unchanged between windows)
 rom $160FD CheckShapeDelivery   ; while jumping under a window: right shape scores, wrong one stuns
 rom $1619F ShapesTakeNext       ; at the left door: next shape from the permutation
 rom $16206 InitWindowShapes     ; WindowShapesInit -> $6000-$6004
@@ -95,18 +131,53 @@ rom $16412 JankenDrawHands      ; show both hands on the boards
 rom $164E5 JankenCpuChoice      ; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
 rom $16527 JankenRoundTimer     ; resolve a round every 3 seconds
 rom $16567 JankenEndRound       ; add the round point, clear the boards
-rom $16614 JankenJudge          ; compare hands -> $067E (player) / $067F (opponent) point
+rom $16614 JankenJudge          ; on result_pending: compare janken_hand[0/1] -> round_point (player / opponent), set the animations
 rom $16723 JankenDrawPlayers    ; draw penguin and opponent (with cheer/sad animation)
+rom $1673F JankenDrawThrowPose  ; phase 1: draw both players in the throwing pose (metasprites $18/$31)
+rom $16775 JankenAnimResult     ; phase 2: play the win/lose animations of both players, then request the score
+rom $16846 JankenRevealTimer    ; phase 1 -> 2 after 32 frames
 rom $1686A JankenDrawScore      ; add a strawberry to the winner's row
 rom $168C2 CheckJankenWin       ; 5 points: player wins / loses
+rom $168F8 BellsMoveSwapSprites ; step the two swapping bells as walkers 0/1 (swap_bell_x/y) and draw them (metasprite $52)
 rom $1696F BellsHideFriend      ; new round: pick hiding bell + swap pair from RandomMod8
 rom $16A37 RandomMod8           ; frame-counter based number 0-7
+rom $16AA2 BellsPenguinFlyIn    ; step the penguin toward its stop x and draw it (until penguin_hop)
+rom $16AE5 BellsStartSwap       ; on swap_request: classify the pair (swap_type 1-8), erase both bells from the background
+rom $16BAF BellsSwapStepDone    ; shared rts of the swap-type handlers
+rom $16B92 BellsSwapStep        ; dispatch on swap_type: set the walker targets of the current leg
+rom $16BB0 BellsSwapNone        ; swap_type 0: nothing
+rom $16BB3 BellsSwapType1       ; same column, bell 0 above: 3-leg path
+rom $16C33 BellsSwapType2       ; same column, bell 0 below
+rom $16CB3 BellsSwapType3       ; same row, bell 0 right of bell 1
+rom $16D33 BellsSwapType4       ; same row, bell 0 left of bell 1
+rom $16DB3 BellsSwapType5       ; bell 0 above-left of bell 1
+rom $16E33 BellsSwapType6       ; bell 0 below-right of bell 1
+rom $16EB3 BellsSwapType7       ; bell 0 above-right of bell 1
+rom $16F33 BellsSwapType8       ; bell 0 below-left of bell 1
+rom $16FB6 DrawBellOpen         ; A = bell: stamp the lifted-bell picture (hidden nametable $0400) over it
+rom $16FE5 RestoreBellTiles     ; A = bell: copy the screen's own tiles back over it (bell closed)
+rom $17010 BellsPenguinEnterBell ; penguin at its stop x: lift the bell, wait 1 s, hop up toward it
+rom $17095 BellsCheckPenguinHidden ; penguin under the bell: hide it and start the swaps
+rom $170B3 EraseSwapBells       ; replace both bells of the pair with empty sky (hidden nametable $0408)
+rom $17100 BellsFinishSwap      ; swap done: draw the pair once more, then put both bells back into the background
+rom $1714F BellsTrackHidden     ; if the hiding bell was swapped, hiding_bell = the other bell of the pair
+rom $1716F BellsPenguinJump     ; penguin hop physics; after a 3-miss reveal wait 2 s, close the bell, fail the round
+rom $171FC BellsDrawPenguinHop  ; draw the penguin (metasprite 4) while penguin_hop
+rom $1720F BellsSwapUpdate      ; run the swap; after 5 swaps enter the choosing phase (bells_choosing)
+rom $1727C BellsCursorPos       ; cursor_bell -> cursor_x/cursor_y
+rom $1728C BellsDrawCursor      ; draw the cursor (metasprite $11) unless a pick is animating
+rom $1729F BellsDrawMissFxUnused ; unreferenced: older copy of the miss effect, uses the follower animation counters
 rom $172DD BellsMoveCursor      ; d-pad presses move the bell cursor (+-1, +-4)
 rom $1733C BellsCheckPick       ; A: compare cursor bell with the hiding bell
+rom $1737C BellsPickResult      ; resolve a pick: right -> lift bell, penguin pops out; wrong -> lift bell, count a miss
+rom $173E6 BellsPickAnim        ; animate the picked bell 160 frames; after the 3rd miss lift the right bell
 rom $1748B BellsRoundResult     ; count wins (3 = clear) and failed rounds (3 = lose)
+rom $17535 BellsResetRound      ; clear $0687-$06A1 and the pick state, start a new round
+rom $1757D BellsPenguinPopOut   ; penguin jumps out of hiding_bell toward its stop x
 rom $175E7 BellsFrameUpdate     ; bell game per-frame logic
 rom $17642 MazeMovePlayer       ; map movement engine reused in the maze
 rom $17667 MazeMoveMonkeys      ; 3 monkeys patrol between fixed x limits
+rom $176B9 MoveMonkey           ; move one maze monkey 1 px every step_period frames, turn at its patrol limits
 rom $17773 LoadMazeGrid         ; MazeGridTable[map_index] -> map_grid
 rom $17793 DrawMazeStrawberries ; draw a strawberry on every code-9 square
 rom $17824 PickStrawberryCell   ; erase the strawberry, mark its square as path
@@ -115,21 +186,22 @@ rom $17945 DrawMonkeys          ; draw the 3 maze monkeys
 rom $179B3 DrawStrawberryCount  ; HUD: 2-digit strawberry counter
 rom $17A54 UpdateCountdown      ; HUD timer: -1 per second, 0 -> lose
 rom $17B23 DrawHudBar           ; draw the 16-tile HUD strip
-rom $17B80 DrawTileRect         ; queue a w x h block of nametable tiles
-rom $17C1F QueueTileRect        ; QueueNametableRect with the $06DD-$06E2 arguments
+rom $17B80 DrawTileRect         ; queue a rect_cols x rect_rows grid of rect_w x rect_h tile blocks from rect_src to nt_cursor
+rom $17C1F QueueTileRect        ; QueueNametableRect(src rect_src, dest nt_cursor, rect_w x rect_h)
+rom $17C41 QueueTileRectAttr    ; QueueTileRect, then QueueAttributeRect with the same arguments (DrawClearedLocations)
 rom $17C84 RestoreMapGrid       ; $6B00 -> map_grid
-rom $17C94 RestoreMapState      ; $6C00 -> $06DC-$06FE
-rom $17CA3 ClearGameVars        ; MemFill $0600-$06FF with 0
+rom $17C94 RestoreMapState      ; map_state_backup -> $06DC-$06FE (35 bytes)
+rom $17CA3 ClearGameVars        ; MemFill $0600-$06FF with 0 (callers keep game_rng on the stack)
 rom $17CBB ClearMapGrid         ; MemFill 1 KiB from $6500 with 0
-rom $17CD3 TickCounters         ; +1 on game_rng ($0600) and second_ticks ($06D3)
-rom $17CF6 SaveMapState         ; $06DC-$06FE -> $6C00
+rom $17CD3 TickCounters         ; +1 on the 16-bit counters game_rng and second_ticks
+rom $17CF6 SaveMapState         ; $06DC-$06FE (35 bytes) -> map_state_backup
 rom $17D05 SaveMapGrid          ; map_grid -> $6B00
-rom $17D15 TickSeconds          ; count seconds in $0661 (60 frames each) up to $067A
+rom $17D15 TickSeconds          ; count scene_frames to 60 and scene_seconds up to scene_wait_seconds
 rom $17D35 CheckMazeExit        ; 10 strawberries and standing in front of the cage -> win
-rom $17D5F CheckSceneEnd        ; after win/lose/ending wait $067A seconds, then set scene_done
-rom $17DC5 UpdateJump           ; A: jump (shape game; also runner logic in bank 6)
+rom $17D5F CheckSceneEnd        ; after stage_lost (2 s), stage_won (scene_wait_seconds) or victory (3 s) freeze input, then set scene_done
+rom $17DC5 UpdateJump           ; A held starts a jump (unless dpad_lock/a_lock); moves walker_y_tmp by jump_velocity, lands at jump_floor_y; shapes + bells (bank 6 has its own copy)
 rom $17E7C AnimateHourglass     ; HUD hourglass animation (every 9 frames)
-rom $17ED6 CheckAllCleared      ; all 5 location cells == 1 -> $06BD
+rom $17ED6 CheckAllCleared      ; all 5 LocationCells == 1 in map_grid -> all_cleared
 rom $17EFF OpenVolcanoPath      ; draw the pond crossing, open cells $8D,$7D,$6D
 rom $17F4F CheckVolcanoPath     ; player on cell $8D after opening -> auto walk
 rom $17F63 WalkToVolcano        ; walk up to the volcano, then start the VICTORY ending
@@ -182,3 +254,84 @@ ram $6060 saved_result          ; [2] stage_won/stage_lost kept across InitMapVa
 ram $6500 map_grid              ; 16x14 cell codes of the island (or maze), row-major
 ram $6B00 map_grid_backup       ; copy of map_grid while a minigame runs
 ram $6C00 map_state_backup      ; copy of $06DC-$06FE while a minigame runs
+# ---- RAM used by the minigames (bank 11 / bank 14 wrappers); see gameflow.md "RAM used by the minigames" ----
+ram $0607 monkey_draw_index     ; DrawMonkeys loop index 0-2
+ram $0608 nt_step               ; 16-bit nametable offset step (DrawMazeStrawberries, DrawHudBar)
+ram $0614 div_remainder         ; RandomMod8: remainder of the 16-bit division (the result)
+ram $0628 strawberry_saved_nt   ; [2] PickStrawberryCell: nt_cursor saved before erasing the strawberry
+ram $062A hourglass_saved_nt    ; [2] AnimateHourglass: nt_cursor saved around the redraw
+ram $062C hourglass_frame       ; HUD hourglass frame 0-6 (HourglassTiles)
+ram $062D hourglass_redraw      ; 1 = redraw the hourglass
+ram $062F hud_digits            ; [2] ones, tens of the number DrawStrawberryCount / UpdateCountdown is drawing
+ram $0635 hourglass_ticks       ; frames since the last hourglass frame (incremented by the frame loops; 9 per frame)
+ram $0636 time_redraw           ; 1 = redraw the timer digits
+ram $0638 counter_saved_nt      ; [2] DrawStrawberryCount saves nt_cursor here (and rect_w/rect_h in game_tmp2/3)
+ram $0641 monkey_dir            ; [3] maze monkey direction: 0 right, 1 left
+ram $0644 monkey_x              ; [3] maze monkey x (start $C8,$18,$78)
+ram $0647 monkey_y              ; [3] maze monkey y (fixed rows $60,$80,$C0)
+ram $064A game_tmp4             ; scratch: window shape (CheckShapeDelivery), RandomMod8 dividend lo, monkey x (DrawMonkeys)
+ram $064B game_tmp5             ; scratch: RandomMod8 dividend hi, monkey y (DrawMonkeys)
+ram $064E monkey_dir_tmp        ; MazeMoveMonkeys: direction of the monkey being moved
+ram $064F monkey_limit_index    ; [3] 0 = heading for the right limit, 1 = for the left limit (MonkeyPatrolLimits)
+ram $0652 monkey_tick           ; [3] frames since the monkey last moved
+ram $065D player_hit_x          ; SetPlayerHitbox input x
+ram $065E player_hit_y          ; SetPlayerHitbox input y
+ram $065F enemy_hit_x           ; SetEnemyHitbox input x
+ram $0660 enemy_hit_y           ; SetEnemyHitbox input y
+ram $0668 shape_x               ; x of the shape carried above the penguin
+ram $0669 shape_y               ; y of the carried shape (jumps with the penguin)
+ram $066F window_index          ; shape game window 0-4 under the penguin (GetWindowIndex)
+ram $0670 shape_carried         ; 1 = draw the carried shape
+ram $0671 shape_fetch           ; 1 = take the next shape when back at the door
+ram $0672 rect_cols             ; DrawTileRect: blocks across
+ram $0673 rect_rows             ; DrawTileRect: blocks down (rows of blocks are $40 bytes = 2 tile rows apart)
+ram $0674 shape_order_pos       ; 0-4: position in the permutation of the carried shape
+ram $0675 shape_perm            ; 0-15: permutation chosen at entry (game_rng & $0F)
+ram $0676 hit_result            ; shapes: 1 = stunned (wrong window); bells: 1 = right bell picked, 2 = wrong bell
+ram $0678 unused_0678           ; set to 1 by RunRunnerGame and RunShapesGame, never read
+ram $067B janken_hand           ; [2] hand of player / opponent: 0 rock, 1 paper, 2 scissors (opponent 3 = scissors)
+ram $067D janken_phase          ; 0 waiting, 1 hands shown, 2 result animation
+ram $067E round_point           ; [2] janken: 1 = player / opponent won the round; bells ($067E only): 1 found, 2 failed
+ram $0680 janken_round_busy     ; 1 = a round is being resolved (the 3-second timer is stopped)
+ram $0681 janken_hands_redraw   ; 1 = draw both hands on the boards
+ram $0682 result_pending        ; janken: judge the hands; bells: resolve the pick
+ram $0683 janken_round_done     ; result animation over: add the point after 1 s
+ram $0684 janken_player_score   ; points of the player (5 wins)
+ram $0685 janken_cpu_score      ; points of the opponent (5 loses)
+ram $0686 janken_score_redraw   ; 1 = add a strawberry to the winner's row
+ram $0687 swap_bell_x           ; [2] x of the two bells being swapped (moved as walkers); start of the block cleared by BellsResetRound
+ram $0689 swap_bell_y           ; [2] y of the two bells being swapped
+ram $068B swap_bells            ; [2] indices 0-7 of the swapped pair (from RandomMod8)
+ram $068F swap_type             ; 1-8: relative position of the pair (selects the BellsSwapTypeN path)
+ram $0690 swap_leg              ; leg 1-3 of the swap path (EndStep advances it); 4 = swap done
+ram $0691 bells_new_pair        ; 1 = BellsHideFriend picks a new pair this frame
+ram $0692 unused_0692           ; written 0 by every swap handler, never read
+ram $0693 penguin_launched      ; 1 = the penguin has been sent in this round
+ram $0694 swap_count            ; swaps done this round (EndStep; 5 per round)
+ram $0695 penguin_hop           ; 1 = penguin stopped flying (drawn as metasprite 4, hopping in / out)
+ram $0697 jump_floor_y          ; y at which a jump lands ($B6 in the shape game)
+ram $0698 delivery_check        ; 1 = UpdateJump calls CheckShapeDelivery while falling (shape game only)
+ram $0699 swap_request          ; 1 = BellsStartSwap starts the next swap
+ram $069A swap_done             ; 1 = the current swap has finished
+ram $069B swapping              ; 1 = bells are being swapped
+ram $069C penguin_enter         ; 1 = the penguin may fly in (start of a round)
+ram $069D hiding_bell           ; 0-7: bell the penguin is under
+ram $069E cursor_bell           ; 0-7: bell under the cursor
+ram $069F cursor_x              ; cursor x (BellCursorX)
+ram $06A0 cursor_y              ; cursor y (BellCursorY)
+ram $06A1 bells_choosing        ; 1 = choosing phase: cursor active, A picks
+ram $06A2 pick_anim             ; 1 = the picked bell is animating
+ram $06A3 bell_misses           ; wrong picks this round (3 = reveal; set to 4 after it)
+ram $06A4 bell_rounds_won       ; rounds won (copied to strawberries; 3 wins)
+ram $06A5 penguin_hidden        ; 1 = do not draw the penguin (it is under a bell)
+ram $06A6 bell_rounds_failed    ; rounds failed (3 loses)
+ram $06A7 miss_fx               ; 1 = show the effect above an empty bell (BellsMissFxFrames)
+ram $06A8 bell_reveal           ; 1 = showing the right bell after the 3rd miss
+ram $06A9 swap_x0               ; start x of swap bell 0
+ram $06AA swap_y0               ; start y of swap bell 0
+ram $06B6 penguin_out           ; 1 = penguin out of its bell (picks ignored until the next round)
+ram $06D3 second_ticks          ; 16-bit frame counter (TickCounters); UpdateCountdown takes a second off at 60 and clears the low byte
+ram $06DD rect_src              ; [2] DrawTileRect/QueueTileRect source: offset into the screen's nametable data ($04xx = hidden nametable)
+ram $06DF rect_w                ; DrawTileRect/QueueTileRect block width in tiles
+ram $06E0 rect_h                ; block height in tiles
+ram $06E1 nt_cursor             ; [2] destination nametable offset (map/maze: the player's square, kept up to date by EndStep)

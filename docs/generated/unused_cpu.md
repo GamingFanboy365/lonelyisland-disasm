@@ -24,7 +24,7 @@ Routines found only by the linear sweep that no instruction, pointer table or im
 | 14 | `$CA2F-$CA34` | 6 | `$1CA2F` |  |
 | 14 | `$CB29-$CB2E` | 6 | `$1CB29` |  |
 | 14 | `$CCF1-$CCF6` | 6 | `$1CCF1` |  |
-| 15 | `$E165-$E190` | 44 | `$1E165` |  |
+| 15 | `$E165-$E190` | 44 | `$1E165` | `CursorSetRow` |
 | 15 | `$E510-$E520` | 17 | `$1E510` | `SetSprites8x8` |
 
 ## Referenced code never seen executing
@@ -35,14 +35,14 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 |---:|---|---:|---|---|
 | 6 | `$B188-$B19D` | 22 | `$0D188` |  |
 | 6 | `$B1B2-$B1CD` | 28 | `$0D1B2` |  |
-| 6 | `$B1DE-$B27A` | 157 | `$0D1DE` | `L06_B1DE` |
+| 6 | `$B1DE-$B27A` | 157 | `$0D1DE` | `CollSlopeUp` |
 | 6 | `$B282-$B2C4` | 67 | `$0D282` |  |
 | 6 | `$B2D9-$B2F2` | 26 | `$0D2D9` |  |
 | 6 | `$B2FB-$B311` | 23 | `$0D2FB` |  |
 | 6 | `$B31B-$B31D` | 3 | `$0D31B` |  |
 | 6 | `$B5B0-$B5C6` | 23 | `$0D5B0` |  |
 | 6 | `$B636-$B652` | 29 | `$0D636` |  |
-| 6 | `$B6CA-$B73D` | 116 | `$0D6CA` | `L06_B6CA` |
+| 6 | `$B6CA-$B73D` | 116 | `$0D6CA` | `MonkeyWalker` |
 | 6 | `$B7F7-$B801` | 11 | `$0D7F7` |  |
 | 6 | `$B8D1-$B8F2` | 34 | `$0D8D1` |  |
 | 6 | `$B8F9-$B91A` | 34 | `$0D8F9` |  |
@@ -59,7 +59,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 6 | `$BACA-$BAEB` | 34 | `$0DACA` |  |
 | 6 | `$BAF2-$BB13` | 34 | `$0DAF2` |  |
 | 6 | `$BB1A-$BB3B` | 34 | `$0DB1A` |  |
-| 6 | `$BD2E-$BDAD` | 128 | `$0DD2E` | `L06_BD2E` |
+| 6 | `$BD2E-$BDAD` | 128 | `$0DD2E` | `RunnerEndOfCourse` |
 | 6 | `$BDBF-$BDC1` | 3 | `$0DDBF` |  |
 | 6 | `$BE21-$BE23` | 3 | `$0DE21` |  |
 | 6 | `$BE95-$BEA9` | 21 | `$0DE95` |  |
@@ -70,13 +70,13 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 10 | `$818A-$8190` | 7 | `$1418A` |  |
 | 10 | `$81BA-$81DD` | 36 | `$141BA` |  |
 | 10 | `$81E5-$81EC` | 8 | `$141E5` |  |
-| 10 | `$820D-$821C` | 16 | `$1420D` | `L10_820D` |
+| 10 | `$820D-$821C` | 16 | `$1420D` | `SndEchoReplay` |
 | 10 | `$823F-$8247` | 9 | `$1423F` |  |
 | 10 | `$8281-$8282` | 2 | `$14281` | `L10_8281` |
 | 10 | `$82B0-$82BD` | 14 | `$142B0` | `L10_82B0` |
 | 10 | `$82C4-$8308` | 69 | `$142C4` |  |
 | 10 | `$833A-$8341` | 8 | `$1433A` |  |
-| 10 | `$834E-$8359` | 12 | `$1434E` | `L10_834E` |
+| 10 | `$834E-$8359` | 12 | `$1434E` | `SndReleaseFixedLevel` |
 | 10 | `$835F-$8388` | 42 | `$1435F` |  |
 | 10 | `$839F-$83A1` | 3 | `$1439F` |  |
 | 10 | `$83AC-$83B0` | 5 | `$143AC` |  |
@@ -90,7 +90,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 10 | `$86C7-$86C7` | 1 | `$146C7` |  |
 | 10 | `$86CB-$86F8` | 46 | `$146CB` | `L10_86CB` |
 | 10 | `$8707-$870E` | 8 | `$14707` |  |
-| 10 | `$8710-$872B` | 28 | `$14710` | `L10_8710` |
+| 10 | `$8710-$872B` | 28 | `$14710` | `SndNoteTransposeDown` |
 | 10 | `$87B8-$87BA` | 3 | `$147B8` |  |
 | 10 | `$87C2-$87CD` | 12 | `$147C2` |  |
 | 10 | `$87E6-$87ED` | 8 | `$147E6` |  |
@@ -111,7 +111,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 10 | `$8B9D-$8C18` | 124 | `$14B9D` | `L10_8B9D` |
 | 10 | `$8C37-$8C47` | 17 | `$14C37` | `SndEndMute` |
 | 10 | `$8C85-$8C8D` | 9 | `$14C85` | `SndEndNoise` |
-| 10 | `$8C9E-$8CAA` | 13 | `$14C9E` | `L10_8C9E` |
+| 10 | `$8C9E-$8CAA` | 13 | `$14C9E` | `SndReadCallTarget` |
 | 10 | `$8CF7-$8D08` | 18 | `$14CF7` | `SndDrumSfx` |
 | 11 | `$A05D-$A0B3` | 87 | `$1605D` | `DrawWindowShapes` |
 | 11 | `$A0D9-$A0E0` | 8 | `$160D9` |  |
@@ -119,7 +119,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 11 | `$A206-$A215` | 16 | `$16206` | `InitWindowShapes` |
 | 11 | `$A2F6-$A2FF` | 10 | `$162F6` |  |
 | 11 | `$A6E4-$A721` | 62 | `$166E4` | `L11_A6E4` |
-| 11 | `$B29F-$B2DC` | 62 | `$1729F` |  |
+| 11 | `$B29F-$B2DC` | 62 | `$1729F` | `BellsDrawMissFxUnused` |
 | 11 | `$B3A8-$B3AA` | 3 | `$173A8` |  |
 | 11 | `$B4BE-$B4CD` | 16 | `$174BE` | `L11_B4BE` |
 | 11 | `$B507-$B513` | 13 | `$17507` |  |
@@ -143,7 +143,7 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 14 | `$CB77-$CB79` | 3 | `$1CB77` |  |
 | 14 | `$CCE1-$CCE8` | 8 | `$1CCE1` |  |
 | 14 | `$D046-$D048` | 3 | `$1D046` | `CellEmpty` |
-| 14 | `$D054-$D072` | 31 | `$1D054` | `LD054` |
+| 14 | `$D054-$D072` | 31 | `$1D054` | `CellUnused2` |
 | 14 | `$D0A4-$D0C0` | 29 | `$1D0A4` | `CellShapesHouse` |
 | 14 | `$D135-$D137` | 3 | `$1D135` | `CellVolcano` |
 | 15 | `$E001-$E027` | 39 | `$1E001` | `SoftStackInit` |
@@ -151,26 +151,26 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 15 | `$E0A6-$E0B0` | 11 | `$1E0A6` | `WaitVblankEndPoll` |
 | 15 | `$E0B8-$E0D5` | 30 | `$1E0B8` |  |
 | 15 | `$E11F-$E127` | 9 | `$1E11F` |  |
-| 15 | `$E1EB-$E1F5` | 11 | `$1E1EB` | `LE1EB` |
+| 15 | `$E1EB-$E1F5` | 11 | `$1E1EB` | `ClearPadState` |
 | 15 | `$E227-$E2C9` | 163 | `$1E227` |  |
 | 15 | `$E36F-$E3D4` | 102 | `$1E36F` | `ScreenPosToVramAddr` |
 | 15 | `$E3F7-$E3F9` | 3 | `$1E3F7` |  |
 | 15 | `$E403-$E46A` | 104 | `$1E403` | `Div32By16` |
-| 15 | `$E475-$E48A` | 22 | `$1E475` | `LE475` |
+| 15 | `$E475-$E48A` | 22 | `$1E475` | `AddToWordArray` |
 | 15 | `$E48F-$E496` | 8 | `$1E48F` |  |
-| 15 | `$E541-$E665` | 293 | `$1E541` |  |
+| 15 | `$E541-$E665` | 293 | `$1E541` | `ProjectWorldX` |
 | 15 | `$E698-$E6A1` | 10 | `$1E698` |  |
 | 15 | `$E6F2-$E707` | 22 | `$1E6F2` |  |
-| 15 | `$E819-$E847` | 47 | `$1E819` | `LE819` |
+| 15 | `$E819-$E847` | 47 | `$1E819` | `LoadScreenLayout2` |
 | 15 | `$EAEE-$EAF0` | 3 | `$1EAEE` |  |
 | 15 | `$EB11-$EB13` | 3 | `$1EB11` |  |
 | 15 | `$EB71-$EB7A` | 10 | `$1EB71` |  |
 | 15 | `$EC2B-$EC40` | 22 | `$1EC2B` |  |
-| 15 | `$ED22-$ED6A` | 73 | `$1ED22` |  |
+| 15 | `$ED22-$ED6A` | 73 | `$1ED22` | `ScrollMapFillRows` |
 | 15 | `$EDB3-$EE6D` | 187 | `$1EDB3` | `BuildMapRow` |
 | 15 | `$EEAD-$EEB2` | 6 | `$1EEAD` |  |
 | 15 | `$EF24-$EF41` | 30 | `$1EF24` |  |
-| 15 | `$EFA1-$F089` | 233 | `$1EFA1` |  |
+| 15 | `$EFA1-$F089` | 233 | `$1EFA1` | `StoreCollisionPairH` |
 | 15 | `$F0C9-$F0CC` | 4 | `$1F0C9` |  |
 | 15 | `$F0E2-$F0E5` | 4 | `$1F0E2` |  |
 | 15 | `$F120-$F133` | 20 | `$1F120` |  |
@@ -193,8 +193,8 @@ Reachable in principle; may run in situations the play-throughs did not hit (los
 | 15 | `$F3F6-$F425` | 48 | `$1F3F6` |  |
 | 15 | `$F438-$F464` | 45 | `$1F438` |  |
 | 15 | `$F46B-$F49A` | 48 | `$1F46B` |  |
-| 15 | `$F571-$F59F` | 47 | `$1F571` | `LF571` |
-| 15 | `$F65F-$F864` | 518 | `$1F65F` |  |
+| 15 | `$F571-$F59F` | 47 | `$1F571` | `SetMetatileAttrRow` |
+| 15 | `$F65F-$F864` | 518 | `$1F65F` | `GetMapMetatileAt` |
 | 15 | `$F894-$F8A1` | 14 | `$1F894` |  |
 | 15 | `$F8C4-$F97B` | 184 | `$1F8C4` | `LoadMetaspritePalettes` |
 | 15 | `$FAA0-$FAA9` | 10 | `$1FAA0` |  |

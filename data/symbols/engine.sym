@@ -39,7 +39,7 @@ rom $1E666 LoadScreenData     ; rendering off; read 12-byte header from ScreenTa
 rom $1E7DB LoadScreenNametables ; JumpTableDispatch on header byte 0 (1 or 2 nametables)
 rom $1E848 UploadNametable    ; copy 1 KiB nametable from bank 5+ to PPU ($00/$01), attributes to attr_shadow
 rom $1E8FA QueueNametableRect ; queue a w*h tile rectangle from the screen's nametable data to VRAM ($02/$03)
-rom $1E98D QueueAttributeRect ; attribute counterpart of QueueNametableRect (not seen executing)
+rom $1E98D QueueAttributeRect ; attribute counterpart of QueueNametableRect: palette bits from the nametable data -> attr_shadow + queue (bank 11 L11_BC41)
 rom $1C300 ScreenTable        ; .word pointers to the 12-byte screen headers (5 screens)
 
 # ---- scrolling map engine ----
@@ -80,7 +80,7 @@ rom $1E197 ApplyPrgA000       ; prg_bank_a000 -> $4108
 rom $1E19D ApplyChrBanks      ; chr_bank_* shadows -> $2016-$2017, $2012-$2015
 rom $1E028 RandomStep         ; rng_seed = rng_seed * 21 + 1
 rom $1E039 MemCopy            ; copy ($04) -> ($02), $06/$07 bytes (unused)
-rom $1E06D MemFill            ; fill ($02) with $00, $06/$07 bytes
+rom $1E06D MemFill            ; fill (ptr1) with the byte in ptr0, count/count_hi bytes
 rom $1E3ED Mul8               ; $00 * $01 -> A:$02 (hi also in $03)
 rom $1E403 Div32By16          ; $00-$03 / $04-$05 -> quotient $00-$03, remainder $06-$07 (not seen executing)
 rom $1E443 WordToDecimal      ; $06/$07 -> 5 decimal digits in $10-$14 (unused)
@@ -189,3 +189,160 @@ ram $0300 vram_queue          ; 256-byte ring of VRAM write records
 ram $0400 palette_buf         ; 128-byte palette, VT DMA to $3F00 every NMI
 ram $0480 palette_buf_hi      ; second bytes of the 2-byte colours (COLCOMP only; never uploaded)
 ram $05CD sound_request       ; $FF idle, $FE stop all, else sound/song number for bank 10
+
+# ==== round 2: remaining bank-15 routine entries and tables ====
+# ---- unreferenced "text cursor" helpers on $2E/$2F (guess: column/row) ----
+rom $1E165 CursorSetRow       ; cursor_row = A, cursor_col = 0 (unused)
+rom $1E16C CursorNextRowBlock ; cursor_row = (cursor_row & $F0) + $10, cursor_col = 0 (unused)
+rom $1E17A CursorNewline      ; cursor_row += 1, cursor_col = 0 (unused)
+rom $1E181 CursorSetCol       ; cursor_col = A (unused)
+rom $1E184 CursorNextColBlock ; cursor_col = (cursor_col & $F0) + $10 (unused)
+rom $1E18E CursorAdvance      ; cursor_col += 1 (unused)
+# ---- dead template code ----
+rom $1E475 AddToWordArray     ; word_array[word_array_index] += tmp0/tmp1 (unreferenced; was shown scrambled in round 1)
+rom $1E541 ProjectWorldX      ; unreferenced: A = 128 + screen_scroll_x + T[z][|x|/4]*sign(x); z = arg0, x = arg2 (perspective? guess)
+rom $1E587 ProjectWorldY      ; unreferenced: A = screen_scroll_y + T[z/8]; z = arg0 (perspective? guess)
+rom $1E5A9 ProjectXLookup     ; word from bank $20+(z>>7), $8000 + ((z>>3)&15)*512 + (|x|>>2)*2 -> ptr1, negated if tmp1=1 (banks >= $20 do not exist)
+rom $1E609 ProjectYLookup     ; word from bank $20+(z>>9), $8000 + ((z>>3)&63)*128 -> ptr1 (banks >= $20 do not exist)
+# ---- static screens ----
+rom $1E7EA LoadScreenLayout0  ; screen_layout 0: one nametable -> $2000
+rom $1E7FA LoadScreenLayout1  ; screen_layout 1: nametable N -> $2000, N+1 -> $2C00 (used by 4 of the 5 screens)
+rom $1E819 LoadScreenLayout2  ; screen_layout 2: same as layout 1 (no screen uses it)
+rom $1E838 LoadScreenLayout3  ; screen_layout 3: same as layout 0 (no screen uses it)
+rom $1C301 ScreenTableHi      ; high bytes of ScreenTable (read as ScreenTable+1)
+rom $1C400 ScreenTablePage2   ; table for screen ids >= 128 (dead path; these bytes are BgPalHands data)
+rom $1C401 ScreenTablePage2Hi ; high bytes of ScreenTablePage2 (dead path)
+rom $1C5C7 ScrollMapTableHi   ; high bytes of ScrollMapTable (read as ScrollMapTable+1)
+rom $1EB1F AttrQuadrantMask   ; 4 bytes $03,$0C,$30,$C0: attribute bits of quadrant 0-3 (QueueAttributeRect)
+rom $1EB23 AttrQuadrantBits   ; 16 bytes: palette v placed in quadrant q, index q*4+v (QueueAttributeRect)
+rom $1EB33 AttrQuadrantClear  ; 16 bytes: AND mask clearing quadrant q, index q*4+v (QueueAttributeRect)
+# ---- scrolling map engine internals ----
+rom $1ED22 ScrollMapFillRows  ; unreferenced: draw 30 rows with BuildMapRow/FlushRowBuffer (NMI off), row twin of ScrollMapFillScreen
+rom $1EF09 MapCalcRowBase     ; ptr1 = build_screen_row * map_width * 2 (Mul8), ptr1_hi = build_screen_row
+rom $1EF1A MapCalcScreenOffset ; tmp3 = offset of the (build_screen_row, build_screen_col) word in the screen pointer table
+rom $1EF42 MapAddScreenCol    ; tmp3 += build_screen_col * 2
+rom $1EF4B MapCalcMetatileIndex ; tmp2 = build_meta_row * 16 + build_meta_col (index into a 16x15 screen)
+rom $1EFA1 StoreCollisionPairH ; unreferenced: 2 collision bytes of the current 8x8 cell row -> WRAM $7C00 grid (+0, +1)
+rom $1F015 StoreCollisionPairV ; unreferenced: 2 collision bytes of the current cell column -> WRAM $7C00 grid (+0, +$20)
+rom $1F0F4 ScrollApplySpeed   ; add scroll_dx/dy to scroll_x/y where scroll_allow permits; set scroll_flags bits 0-3 on a new 8-px column/row
+rom $1F180 ScrollAdvanceCamera ; step cam_tile/meta/screen row/col for the pending scroll_flags bits (wraps if map_wrap)
+rom $1F24F ScrollBuildRightColumn ; scroll_flags bit 0: BuildMapColumn for the column entering on the right
+rom $1F28E ScrollBuildLeftColumn  ; scroll_flags bit 1: BuildMapColumn at the camera's left column
+rom $1F2B0 ScrollBuildBottomRow   ; scroll_flags bit 2: BuildMapRow for the row entering at the bottom
+rom $1F2F4 ScrollBuildTopRow      ; scroll_flags bit 3: BuildMapRow at the camera's top row
+rom $1F316 ScrollClampMapEdges ; stop scroll_dx/dy at the outer map edges (unless map_wrap)
+rom $1F3B1 ScrollClampScreenFlags ; trim scroll_dx/dy to the 8-px boundary when the next screen forbids that direction
+rom $1F49C ScrollReloadAllow  ; copy cam_* to build_*; at 16-px boundaries reload scroll_allow from GetMapScreenFlags
+rom $1F4F9 MapColPastEdge     ; carry set if cam_screen_col*16 + cam_meta_col + tmp1 >= map_width_meta
+rom $1F535 MapRowPastEdge     ; carry set if cam_screen_row*16 + cam_meta_row + tmp1 >= map_height_meta
+rom $1F571 SetMetatileAttrRow ; byte-identical copy of SetMetatileAttribute, used by BuildMapRow
+rom $1F5CF MetatileAttrBits   ; 16 bytes: palette v in quadrant q (SetMetatileAttribute; copy of AttrQuadrantBits)
+rom $1F5DF MetatileAttrClear  ; 16 bytes: quadrant clear masks (SetMetatileAttribute; copy of AttrQuadrantClear)
+rom $1F65F GetMapMetatileAt   ; unreferenced: A = metatile index at world y arg0/arg1, x arg2/arg3 (bank scrollmap_bank)
+rom $1F69F GetMapTileAt       ; unreferenced: A = nametable tile of the 8x8 cell at that world position (metatile record lookup)
+rom $1F71E QueueBlankTileAt   ; unreferenced: queue tile 0 at the screen cell of world (arg0, arg2) minus camera; clobbers arg0-arg1
+# ---- sprites / dead object system ----
+rom $1F828 LoadObjectHeaderData ; dead object system: metasprite header bytes $0A-$11 -> WRAM $6130-$6148/$61D0-$61E8 [X]
+rom $1FABB LoadSpritePalette0 ; LoadSpritePalette with source offset 0, X = 0
+rom $1FAC3 LoadSpritePalette1 ; source offset $10, X = 4
+rom $1FACB LoadSpritePalette2 ; source offset $20, X = 8
+rom $1FAD3 LoadSpritePalette3 ; source offset $30, X = 12
+# ---- multicart launcher ----
+rom $1FCED MulticartBootChrHigh  ; launcher table byte 1: -> $2018, left at $01FD for Init
+rom $1FCEE MulticartBootChrMask  ; byte 2: -> $201A
+rom $1FCEF MulticartBootPrgOuter ; byte 3: -> $410A; minus 2/3/4 -> $4109/$4108/$4107
+rom $1FCF0 MulticartBootPrgMode  ; byte 4: -> $410B ($08)
+rom $1FCF1 MulticartBootOuterBank ; byte 5: -> $4100
+rom $1FD60 MulticartBankSwitch ; 44-byte stub copied to $0100: pop launcher values into $4100/$410B/$410A-$4107/$201A/$2018, JMP ($FFFC)
+rom $1FFFC ResetVectorWord    ; the $FFFC vector word (read by MulticartBankSwitch's JMP ($FFFC))
+
+# ==== round 2: zero-page calling conventions ====
+# $00-$07: four 16-bit pairs used as pointers, counts and routine arguments (see docs/RAM.md)
+ram $0000 ptr0                ; pointer lo; Mul8 multiplicand; MemFill fill byte; UploadNametable PPU address lo; ReadPadsRaw pad 1 raw
+ram $0001 ptr0_hi             ; pointer hi; Mul8 multiplier; UploadNametable PPU address hi; ReadPadsRaw pad 2 raw
+ram $0002 ptr1                ; destination pointer (MemFill/MemCopy, QueueNametableRect VRAM address); Mul8 product lo
+ram $0003 ptr1_hi             ; destination pointer hi; Mul8 product hi
+ram $0004 ptr2                ; source pointer: headers, metasprites, palettes, nametable data (most-used indirect pointer)
+ram $0005 ptr2_hi             ; source pointer hi
+ram $0006 count               ; 16-bit byte count (MemFill/MemCopy/UploadNametable); rect width; sprite counter; also a pointer in bank 11/14
+ram $0007 count_hi            ; count hi; rect height
+ram $000C unset_0c            ; never written (0): bank 6 L06_B19E does cmp $0C, probably a missing '#' (cmp #$0C nearby)
+ram $000E tmp0                ; scratch byte (AddToWordArray: tmp0/tmp1 = word to add)
+ram $000F tmp1                ; scratch byte: RandomStep, UpdatePadState, nametable select, edge margin for MapCol/RowPastEdge, loop counts
+ram $0010 ptr4                ; JumpTableDispatch return address; BuildMapRow/Column metatile counter; WordToDecimal digits $10-$14
+ram $0011 ptr4_hi             ; JumpTableDispatch return address hi
+ram $0012 arg0                ; world y lo (GetMapAttrAt & co., ProjectWorld*, GetMap*At); JumpTableDispatch target lo (JMP ($0012))
+ram $0013 arg1                ; world y hi = map screen row; JumpTableDispatch target hi
+ram $0014 arg2                ; world x lo
+ram $0015 arg3                ; world x hi = map screen column (signed in ProjectWorldX)
+ram $0016 tmp2                ; scratch: metatile index in a screen (map builders); x for ScreenPosToVramAddr; DrawObjects index
+ram $0017 tmp3                ; scratch: screen-table offset (map builders); nametable number (UploadNametable); y for ScreenPosToVramAddr
+ram $0027 frame_counter_mid   ; frame_counter byte 1
+ram $0028 frame_counter_hi    ; frame_counter byte 2
+ram $0029 vblank_clear0       ; cleared every vblank by VblankDefault, never read
+ram $002A vblank_clear1       ; cleared every vblank, never read
+ram $002B vblank_clear2       ; cleared every vblank, never read
+ram $002E cursor_col          ; only used by the unreferenced Cursor* helpers (guess: text cursor column)
+ram $002F cursor_row          ; only used by the unreferenced Cursor* helpers (guess: text cursor row)
+ram $003B irq_vector_hi       ; high byte of irq_vector ($FC)
+ram $003D nmi_vector_hi       ; high byte of nmi_vector ($FC)
+ram $0051 screen_palette_ptr_hi ; screen header +11
+ram $0054 screen_hdr7         ; screen header +7: stored, never read
+ram $0056 screen_hdr3         ; screen header +3: stored, never read
+ram $0057 screen_hdr2         ; screen header +2: stored, never read
+ram $0060 build_screen_row    ; map row/column builders: screen row being built (work copy of cam_screen_row)
+ram $0061 build_screen_col    ; screen column being built
+ram $0064 build_meta_row      ; metatile row (0-15) being built
+ram $0065 build_meta_col      ; metatile column (0-15) being built
+ram $0068 build_tile_row      ; nametable tile row (0-29) being built
+ram $0069 build_tile_col      ; nametable tile column (0-31) being built
+ram $0070 map_height_meta     ; scroll map header +2: map height in metatiles (16-bit)
+ram $0071 map_height_meta_hi  ; header +3
+ram $0073 scrollmap_screens_hi      ; high byte of scrollmap_screens
+ram $0075 scrollmap_metatiles_hi    ; high byte of scrollmap_metatiles
+ram $0077 scrollmap_pal_ptr_hi      ; high byte of scrollmap_pal_ptr
+ram $0079 scrollmap_coll_screens_hi ; high byte of scrollmap_coll_screens
+ram $007B scrollmap_screen_flags_hi ; high byte of scrollmap_screen_flags
+ram $007D scrollmap_coll_blocks_hi  ; high byte of scrollmap_coll_blocks
+ram $0082 scrollmap_videoctrl ; map descriptor +1: bits ORed into $2010
+ram $0085 scrollmap_chrhigh   ; map header +8: ORed into $2018
+ram $0086 scrollmap_hdr9      ; map header +9: stored, never read
+ram $0089 row_buf_vram_hi     ; high byte of row_buf_vram
+ram $008B col_buf_vram_hi     ; high byte of col_buf_vram ($20)
+ram $008D cam_y_hi            ; camera world y hi (= screen row)
+ram $008F cam_x_hi            ; camera world x hi (= screen column; read often by bank 6)
+ram $0090 map_width_meta      ; scroll map header +4: map width in metatiles (16-bit)
+ram $0091 map_width_meta_hi   ; header +5
+ram $0092 scrollmap_unused92  ; cleared by LoadScrollMapData, never read
+ram $0093 scrollmap_unused93  ; cleared by LoadScrollMapData, never read
+ram $0097 word_array_index    ; index for the dead AddToWordArray (never written)
+ram $009D word_array          ; word array used only by the dead AddToWordArray
+ram $009E word_array_hi       ; (high byte of the first word)
+
+# ==== round 2: $0100-$07FF ====
+ram $01FD boot_in_chrhigh     ; at boot: chrhigh hand-off from the multicart launcher (-> vt_chrhigh_shadow)
+ram $01FE boot_in_chr_base    ; at boot: CHR bank offset hand-off (-> chr_base)
+ram $01FF boot_in_param       ; at boot: game index pushed by the launcher (-> boot_param)
+ram $0201 oam_tile            ; OAM entry 0 tile (DrawMetaspriteData writes $0201,x)
+ram $0202 oam_attr            ; OAM entry 0 attributes
+ram $0203 oam_x               ; OAM entry 0 x
+ram $0401 pal_bg0_c1          ; BG palette 0 colour 1 (island-map colour cycling)
+ram $0402 pal_bg0_c2          ; BG palette 0 colour 2 (island-map colour cycling)
+ram $0408 pal_bg2_c0          ; BG palette 2 colour 0 (copy of the backdrop)
+ram $0410 pal_spr_c0_3        ; sprite palettes 0-3, colours 0-3 (VT order); $0410 = copy of the backdrop
+ram $0418 pal_spr2_c0         ; sprite palette 2 colour 0 (copy of the backdrop)
+ram $0420 pal_bg_c4_7         ; BG palettes 0-3, colours 4-7
+ram $0430 pal_spr_c4_7        ; sprite palettes, colours 4-7
+ram $0440 pal_bg_c8_11        ; BG palettes, colours 8-11
+ram $0450 pal_spr_c8_11       ; sprite palettes, colours 8-11
+ram $0460 pal_bg_c12_15       ; BG palettes, colours 12-15
+ram $0470 pal_spr_c12_15      ; sprite palettes, colours 12-15
+ram $04A0 pal_hi_bg_c4_7      ; second colour bytes for $0420 (COLCOMP only)
+ram $04C0 pal_hi_bg_c8_11     ; second colour bytes for $0440
+ram $04E0 pal_hi_bg_c12_15    ; second colour bytes for $0460
+ram $04FF pal_hi_last         ; last byte of palette_buf_hi; written to $3FFF after the NTSC palette DMA
+ram $0700 unused_page7        ; $0700-$07FF: cleared by Init, never used
+# ---- shared branch targets (cross routine boundaries) ----
+rom $1E1EB ClearPadState      ; ReadPadsSafe: the two reads differed -> pad1/pad2 new and held = 0 (static only)
+rom $1E220 FlushRowBufferNone ; shared RTS for FlushRowBuffer (nothing pending)
+rom $1E2CA FlushColumnBufferNone ; shared RTS for FlushColumnBuffer (nothing pending)

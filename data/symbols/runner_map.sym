@@ -1,0 +1,137 @@
+# Runner minigame (bank 6) and remaining island-map code/data (bank 14).  See docs/game/runner.md.
+# rom addresses are ROM offsets: bank 6 $Axxx/$Bxxx -> $0C000 + (addr - $A000); bank 14 $Cxxx/$Dxxx -> +$10000.
+# Runner routines already named in gameflow.sym: RunnerFrameUpdate, RunnerReadDpad, RunnerCheckLeftEdge,
+# RunnerCheckFall, RunnerSpawnMonkey, RunnerSpawnBananas, RunnerCheckMonkeyHit, RunnerCollectBananas, RunnerTickSeconds.
+#
+# ---- bank 6: data in front of the code ----
+rom $0C000 NametableBellParts    ; nametable 8 (bell parts sheet of the space screen), read at $8000; $0C400-$0CFFF zero
+
+# ---- bank 6: collision ----
+rom $0D000 RunnerProbeCollision  ; Y=walker: coll_class[Y] = GetMapAttrAt(cam + (x+1, or x-2 if move_left), y) (foot point)
+rom $0D04A RunnerCollide         ; run the coll_class handler; skipped while rising, and after an A jump until fall speed >= 4
+rom $0D0C2 RunnerCollideDone     ; shared rts of RunnerCollide / RunnerLandCheck
+rom $0D07D RunnerLandCheck       ; common tail of the handlers: class != 0 while falling -> land (clear jump state)
+rom $0D0C3 CollAir               ; class 0: start falling (speed 1) if not airborne; a_lock = 1
+rom $0D0F8 CollFloor             ; class 1: walk step (+1 right / -3 left), snap y to 8, step up 8 px if the cell above is floor
+rom $0D183 CollWall              ; class 2: player x -= 1 (wall pushes back); monkey: start a jump
+rom $0D1DE CollSlopeUp           ; class 3 ("/"): on the ground y -= 1 (+ walk step along the slope)
+rom $0D27B CollSlopeDown         ; class 4 ("\"): on the ground y += 1 (+ walk step along the slope)
+rom $0D360 RunnerProbeGround     ; RunnerProbeCollision up to 3 times until class != 0 (the 3 probes are identical, see doc)
+rom $0D392 RunnerProbeOffsetY    ; walker_y_tmp -8/0/+8 for probe_try 0/1/2 (overwritten by RunnerProbeCollision)
+rom $0DEAB SplitBy8              ; A -> div8_floor = A & ~7 (returned in A), div8_rem = A & 7 (by repeated subtraction)
+rom $0DED3 RunnerSnapToCell      ; snap_x/snap_y = walker x/y rounded down to 8, snap_x_frac/snap_y_frac = remainders
+
+# ---- bank 6: movement ----
+rom $0D3CF RunnerAirPhysics      ; Y=walker: A starts a jump; airborne: x -= scroll_dx (+pad), y -= / += jump_velocity, gravity
+rom $0D534 RunnerAirDrift        ; 1-px x drift from move_left/move_right, then clear both (at each speed change)
+
+# ---- bank 6: monkey ----
+rom $0D664 RunnerDrawMonkey      ; animate (delay 10, 4 in the air) and draw the monkey at (walker1_x, walker1_y)
+rom $0D6CA MonkeyWalker          ; monkey type 1: walks left 1 px/frame in the world, jumps at walls, falls off ledges
+rom $0D73E MonkeyHopper          ; monkey type 2: stands still in the world, jumps (speed 6) every 2 s
+rom $0D7D6 MonkeyNone            ; monkey type 0: nothing
+rom $0D7E5 MonkeyUpdateDone      ; shared rts of RunnerUpdateMonkey and the monkey handlers
+rom $0D7D9 RunnerUpdateMonkey    ; JumpTableDispatch on monkey_type
+rom $0D7E6 RunnerDespawnMonkey   ; monkey x < 4 -> monkey_active = monkey_type = 0
+
+# ---- bank 6: bananas, hitboxes, drawing, end ----
+rom $0DB3F BananaSpawnWrap       ; common tail of RunnerSpawnBananas: banana_slot wraps at 4
+rom $0DB4C RunnerDrawBananas     ; move active bananas with the scroll (unless lost/end_walk), draw metasprite $47
+rom $0DB98 RunnerDespawnBananas  ; banana x = 0 -> slot cleared
+rom $0DBCD RunnerPlayerHitbox    ; Y=walker: hitbox_a = x-8..x+8, y-$16..y
+rom $0DBEF RunnerMonkeyHitbox    ; hitbox_b = monkey x-3..x+3, y-$12 (y-$10 in the air)..y
+rom $0DC22 RunnerBananaHitbox    ; Y=slot: hitbox_b = banana x-8..x+8, y-$10..y
+rom $0DD2E RunnerEndOfCourse     ; camera at page $0B and on the ground: auto-walk to x $C8, then stage_won (y >= $A8)
+rom $0DDAE RunnerPlayFrame       ; normal frame (not lost/won): edge, scroll, pad, collision, physics, enemies, items
+rom $0DE0F RunnerFrameDraw       ; per-frame drawing (also after win/loss): RunnerDrawPlayer, RunnerDrawMonkey, RunnerDrawBananas
+rom $0DE39 RunnerDrawPlayer      ; on the ground DrawPlayerSprite; airborne metasprite $60 ($61 if jump_face_left); hidden if fell
+rom $0DE6A RunnerCheckEnd        ; lost: wait 3 s, won: wait scene_wait_seconds (2), then scene_done (runner's CheckSceneEnd)
+
+# ---- bank 14: map code entries ----
+rom $1D02F CellHandlerReturn     ; common tail of CheckTargetCell / every cell handler: StepWalker, rts
+rom $1D25A StepWalkerDone        ; shared rts of StepWalker and StepUp..StepRight
+rom $1D25B StepNone              ; StepWalker direction 0: nothing
+
+# ---- bank 14: data ----
+rom $1DA18 PlayerFramesUp        ; player walk metasprites, facing 0 (up): $19-$1C
+rom $1DA1C PlayerFramesDown      ; facing 1 (down): $03-$06
+rom $1DA20 PlayerFramesLeft      ; facing 2 (left): $0E,$0F,$10,$10 (3-frame cycle used)
+rom $1DA24 PlayerFramesRight     ; facing 3 (right): $00,$01,$02,$02 (3-frame cycle used)
+rom $1DA35 FollowerFramesUp      ; follower walk metasprites, facing 0: $20-$23
+rom $1DA39 FollowerFramesDown    ; facing 1: $2B-$2E
+rom $1DA3D FollowerFramesLeft    ; facing 2: $34,$35,$36,$36
+rom $1DA41 FollowerFramesRight   ; facing 3: $1D,$1E,$1F,$1F
+rom $1DBCE MonkeyJumpFrames      ; 4 metasprite ids $3F-$42: runner monkey while airborne
+
+# ---- RAM: map walkers ----
+ram $0602 pending_cell           ; [2] map: target cell picked by ReadMapDpad, copied to target_cell every frame; runner: scratch (slope x offset)
+ram $060A step_from_x            ; player x when its current map step started (the follower heads there)
+ram $060B step_from_y            ; player y when its current map step started
+ram $0624 player_anim_timer      ; frames (0-9) until the next walk-cycle frame of walker 0
+ram $0625 follower_anim_timer    ; same for walker 1
+ram $0626 player_anim_frame      ; index into the player's frame list (0..player_anim_len-1)
+ram $0627 follower_anim_frame    ; index into the follower's frame list
+ram $0634 step_active            ; 1 while a map step is running (set by StepWalker, cleared by EndStep); CheckTargetCell skips the lookup
+ram $063D walk_extra_timer       ; [2] frame counter for the extra 1-pixel step
+ram $063F walk_extra_interval    ; 5: one extra pixel every N frames while walking
+ram $0640 walk_speed_off         ; never set (0); 1 would skip the walk_speed part of each map step
+ram $06E7 player_anim_len        ; frames in the player's walk cycle (4 up/down, 3 left/right)
+ram $06E8 follower_anim_len      ; same for the follower; the runner reuses it as the monkey's frame delay (10 / 4)
+ram $06EA walker1_moving         ; walker_moving of walker 1
+ram $06EC walker1_target_px      ; walker_target_px of walker 1 (follower)
+ram $06EE walker1_dir            ; walker_dir of walker 1
+ram $06F0 player_facing          ; 0 up, 1 down, 2 left, 3 right: selects the PlayerAnimTable list
+ram $06F1 follower_facing        ; same for the follower (FollowerAnimTable)
+ram $06F2 target_cell_code       ; [2] map_grid code of the target cell (CheckTargetCell dispatch index)
+ram $06F5 walker1_cell           ; player_cell of walker 1 (follower)
+ram $06F7 target_cell            ; [2] grid cell the walker is stepping to
+ram $06FA walker1_x              ; x of walker 1: follower on the map, monkey in the runner
+ram $06FC walker1_y              ; y of walker 1
+
+# ---- RAM: jump physics (runner and shape game) ----
+ram $0604 jump_timer             ; [2] frames since the last vertical-speed change (runner: 4 rising, 3 falling)
+ram $0605 monkey_jump_timer      ; jump_timer of the runner monkey (walker 1)
+ram $061A jump_active            ; [2] 1 = airborne (jumping or falling)
+ram $061B monkey_jump_active     ; jump_active of the monkey
+ram $066B dpad_lock              ; 1 = Left/Right walking ignored (airborne); cleared on landing
+ram $0696 jump_speed_init        ; upward speed at the start of a jump (5)
+ram $06D5 jump_falling           ; [2] 0 rising, 1 falling
+ram $06D6 monkey_falling         ; jump_falling of the monkey
+ram $06D8 a_lock                 ; 1 = A ignored (airborne); cleared on floor
+ram $06E5 jump_velocity          ; [2] vertical speed in px/frame (rising 5..1, falling 1..6)
+ram $06E6 monkey_jump_velocity   ; jump_velocity of the monkey
+
+# ---- RAM: runner ----
+ram $060C div8_rem               ; SplitBy8: remainder (also scratch in bank 11)
+ram $060E div8_floor             ; SplitBy8: A rounded down to a multiple of 8 (also scratch in bank 11)
+ram $0610 snap_x_frac            ; RunnerSnapToCell: x & 7
+ram $0611 snap_y_frac            ; RunnerSnapToCell: y & 7
+ram $063A snap_x                 ; RunnerSnapToCell: x & ~7
+ram $063B snap_y                 ; RunnerSnapToCell: y & ~7 (floor snapping)
+ram $064C monkey_anim_timer      ; frames until the next monkey animation frame
+ram $064D monkey_anim_frame      ; monkey animation frame 0-3
+ram $0655 hitbox_a_left          ; player hitbox (SetPlayerHitbox / RunnerPlayerHitbox)
+ram $0656 hitbox_a_right
+ram $0657 hitbox_a_top
+ram $0658 hitbox_a_bottom
+ram $0659 hitbox_b_left          ; enemy / item hitbox (SetEnemyHitbox / RunnerMonkeyHitbox / RunnerBananaHitbox)
+ram $065A hitbox_b_right
+ram $065B hitbox_b_top
+ram $065C hitbox_b_bottom
+ram $06AB coll_class             ; [2] collision class at the walker's foot: 0 air, 1 floor, 2 wall, 3 slope /, 4 slope \
+ram $06AE move_left              ; [2] walker moves left (probe at x-2; CollFloor -3 px)
+ram $06AF monkey_move_left       ; move_left of the monkey (forced to 1 by RunnerFrame, 0 for the hopper)
+ram $06B0 move_right             ; [2] walker moves right (CollFloor +1 px)
+ram $06B2 probe_try              ; RunnerProbeGround attempt 0-2
+ram $06B4 monkey_type            ; 0 none, 1 walker, 2 hopper
+ram $06B7 end_walk               ; 1 = course finished, auto-walk; bananas stop moving
+ram $06B8 blocked_left           ; player held at x = $0C: Left ignored
+ram $06B9 blocked_right          ; player held at x = $F0: Right ignored
+ram $06BA jump_from_pad          ; 1 = airborne after an A jump: floors only catch at fall speed >= 4
+ram $06C0 player_hidden          ; 1 = fell into the water, player not drawn
+ram $06C1 jump_face_left         ; 1 = Left held in the air this frame: pose $61 instead of $60
+ram $06C3 banana_slot            ; next banana slot 0-3 (wraps); also the loop index of RunnerDrawBananas
+ram $06C4 banana_active          ; [4] 1 = banana slot in use
+ram $06C9 banana_x               ; [4] screen x
+ram $06CE banana_y               ; [4] screen y
+ram $06E3 monkey_active          ; 1 = a monkey is on screen

@@ -4,6 +4,8 @@
 
 .segment "BANK06"
 
+; nametable 8 (bell parts sheet of the space screen), read at $8000; $0C400-$0CFFF zero
+NametableBellParts:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $6A,$6B,$6C,$6D,$16,$17,$18,$19,$00,$00,$00,$00,$00,$00,$00,$00
@@ -262,9 +264,10 @@ D06_A400:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-L06_B000:
+; Y=walker: coll_class[Y] = GetMapAttrAt(cam + (x+1, or x-2 if move_left), y) (foot point)
+RunnerProbeCollision:
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	beq @LB014
 	lda walker_x,y
 	sec
@@ -282,164 +285,170 @@ L06_B000:
 	lda cam_y
 	clc
 	adc walker_y_tmp,y
-	sta $12
+	sta arg0
 	lda #$00
-	sta $13
+	sta arg1
 	ldy loop_index
 	lda cam_x
 	clc
 	adc walker_x_tmp,y
-	sta $14
-	lda $8F
+	sta arg2
+	lda cam_x_hi
 	adc #$00
-	sta $15
+	sta arg3
 	jsr GetMapAttrAt
 	ldy loop_index
-	sta $06AB,y
+	sta coll_class,y
 	rts
-L06_B04A:
+; run the coll_class handler; skipped while rising, and after an A jump until fall speed >= 4
+RunnerCollide:
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	cmp #$01
 	bne @LB06A
-	lda $06D5,y
+	lda jump_falling,y
 	cmp #$01
-	bne L06_B0C2
-	lda $06BA
+	bne RunnerCollideDone
+	lda jump_from_pad
 	beq @LB06A
 	ldy loop_index
-	lda $06E5,y
+	lda jump_velocity,y
 	cmp #$04
-	bcc L06_B0C2
+	bcc RunnerCollideDone
 @LB06A:
 	ldy loop_index
-	lda $06AB,y
+	lda coll_class,y
 	jsr JumpTableDispatch
-	.word L06_B0C3
-	.word L06_B0F8
-	.word L06_B183
-	.word L06_B1DE
-	.word L06_B27B
-L06_B07D:
+	.word CollAir
+	.word CollFloor
+	.word CollWall
+	.word CollSlopeUp
+	.word CollSlopeDown
+; common tail of the handlers: class != 0 while falling -> land (clear jump state)
+RunnerLandCheck:
 	ldy loop_index
-	lda $06AB,y
+	lda coll_class,y
 	cmp #$00
-	beq L06_B0C2
+	beq RunnerCollideDone
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	cmp #$01
-	bne L06_B0C2
-	lda $06D5,y
+	bne RunnerCollideDone
+	lda jump_falling,y
 	cmp #$00
-	beq L06_B0C2
+	beq RunnerCollideDone
 	lda #$00
-	sta $061A,y
-	sta $06D5,y
-	sta $06D8
-	sta $06E5,y
-	sta $0604,y
+	sta jump_active,y
+	sta jump_falling,y
+	sta a_lock
+	sta jump_velocity,y
+	sta jump_timer,y
 	lda loop_index
-	bne L06_B0C2
+	bne RunnerCollideDone
 	lda #$00
-	sta $06AE,y
-	sta $06B0,y
-	sta $066B
-	sta $06C1,y
-	sta $06BA
-	jmp L06_B0C2
-L06_B0C2:
+	sta move_left,y
+	sta move_right,y
+	sta dpad_lock
+	sta jump_face_left,y
+	sta jump_from_pad
+	jmp RunnerCollideDone
+; shared rts of RunnerCollide / RunnerLandCheck
+RunnerCollideDone:
 	rts
-L06_B0C3:
+; class 0: start falling (speed 1) if not airborne; a_lock = 1
+CollAir:
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	cmp #$01
 	bne @LB0D0
 	jmp @LB0F0
 @LB0D0:
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	cmp #$01
 	beq @LB0F0
 	ldy loop_index
 	lda #$01
-	sta $061A,y
+	sta jump_active,y
 	lda #$01
-	sta $06D5,y
-	sta $06E5,y
-	sta $066B
-	sta $0604,y
+	sta jump_falling,y
+	sta jump_velocity,y
+	sta dpad_lock
+	sta jump_timer,y
 @LB0F0:
 	lda #$01
-	sta $06D8
-	jmp L06_B07D
-L06_B0F8:
+	sta a_lock
+	jmp RunnerLandCheck
+; class 1: walk step (+1 right / -3 left), snap y to 8, step up 8 px if the cell above is floor
+CollFloor:
 	lda loop_index
 	beq @LB100
 	jmp @LB180
 @LB100:
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	beq @LB119
 	lda walker_x,y
 	sec
 	sbc #$03
 	sta walker_x,y
 	lda #$00
-	sta $06AE,y
+	sta move_left,y
 	jmp @LB12F
 @LB119:
 	ldy loop_index
-	lda $06B0,y
+	lda move_right,y
 	beq @LB12F
 	lda walker_x,y
 	clc
 	adc #$01
 	sta walker_x,y
 	lda #$00
-	sta $06B0,y
+	sta move_right,y
 @LB12F:
 	lda #$00
 	sta walker_moving
-	sta $06EA
-	sta $066B
+	sta walker1_moving
+	sta dpad_lock
 	lda #$00
-	sta $06D8
+	sta a_lock
 	lda loop_index
 	bne @LB180
 	lda #$00
 	sta loop_index
 	ldy loop_index
-	jsr L06_BED3
-	lda $063B
+	jsr RunnerSnapToCell
+	lda snap_y
 	sta walker_y,y
 	lda walker_y,y
-	sta $0608
-	lda $06AB
+	sta nt_step
+	lda coll_class
 	sta $0609
 	lda walker_y,y
 	sec
 	sbc #$08
 	sta walker_y,y
-	jsr L06_B000
-	lda $06AB
+	jsr RunnerProbeCollision
+	lda coll_class
 	cmp #$01
 	beq @LB180
-	lda $0608
+	lda nt_step
 	sta walker_y,y
 	lda $0609
-	sta $06AB
+	sta coll_class
 @LB180:
-	jmp L06_B07D
-L06_B183:
+	jmp RunnerLandCheck
+; class 2: player x -= 1 (wall pushes back); monkey: start a jump
+CollWall:
 	lda loop_index
 	beq @LB19E
 	lda #$01
-	sta $061B
+	sta monkey_jump_active
 	lda #$00
-	sta $0605
-	sta $06D6
-	lda $0696
-	sta $06E6
+	sta monkey_jump_timer
+	sta monkey_falling
+	lda jump_speed_init
+	sta monkey_jump_velocity
 	jmp @LB1CE
 @LB19E:
 	ldy loop_index
@@ -448,13 +457,13 @@ L06_B183:
 	sbc #$01
 	sta walker_x,y
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	beq @LB1CE
 	lda walker_x,y
-	cmp $0C
+	cmp unset_0c
 	beq @LB1C9
 	lda walker_x,y
-	cmp $0C
+	cmp unset_0c
 	bcc @LB1C9
 	lda walker_x,y
 	clc
@@ -462,49 +471,50 @@ L06_B183:
 	sta walker_x,y
 @LB1C9:  ; (not seen executing; reached by static analysis)
 	lda #$00
-	sta $06AE,y
+	sta move_left,y
 @LB1CE:
 	ldy loop_index
-	lda $06B0,y
+	lda move_right,y
 	beq @LB1DB
 	lda #$00
-	sta $06B0,y
+	sta move_right,y
 @LB1DB:
-	jmp L06_B07D
-L06_B1DE:  ; (not seen executing; reached by static analysis)
-	lda $061A
+	jmp RunnerLandCheck
+; class 3 ("/"): on the ground y -= 1 (+ walk step along the slope)
+CollSlopeUp:  ; (not seen executing; reached by static analysis)
+	lda jump_active
 	cmp #$01
 	bne @LB22B
-	jsr L06_BED3
+	jsr RunnerSnapToCell
 	lda walker_x_tmp,y
 	sec
-	sbc $063A
-	sta $0602
-	lda $0602
+	sbc snap_x
+	sta pending_cell
+	lda pending_cell
 	cmp #$04
 	bcc @LB21E
-	lda $063B
+	lda snap_y
 	cmp walker_y_tmp
 	bne @LB20E
-	lda $063B
+	lda snap_y
 	sec
-	sbc $0602
+	sbc pending_cell
 	sta walker_y_tmp
 	jmp @LB22B
 @LB20E:  ; (not seen executing; reached by static analysis)
-	lda $063B
+	lda snap_y
 	sec
 	sbc #$08
 	clc
-	adc $0602
+	adc pending_cell
 	sta walker_y_tmp,y
 	jmp @LB22B
 @LB21E:  ; (not seen executing; reached by static analysis)
-	lda $063B
+	lda snap_y
 	clc
 	adc #$08
 	sec
-	sbc $0602
+	sbc pending_cell
 	sta walker_y_tmp,y
 @LB22B:  ; (not seen executing; reached by static analysis)
 	ldy loop_index
@@ -513,7 +523,7 @@ L06_B1DE:  ; (not seen executing; reached by static analysis)
 	sbc #$01
 	sta walker_y,y
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	beq @LB259
 	lda walker_x,y
 	sec
@@ -524,11 +534,11 @@ L06_B1DE:  ; (not seen executing; reached by static analysis)
 	adc #$03
 	sta walker_y,y
 	lda #$00
-	sta $06AE,y
+	sta move_left,y
 	jmp @LB278
 @LB259:  ; (not seen executing; reached by static analysis)
 	ldy loop_index
-	lda $06B0,y
+	lda move_right,y
 	beq @LB278
 	lda walker_y,y
 	sec
@@ -539,42 +549,43 @@ L06_B1DE:  ; (not seen executing; reached by static analysis)
 	adc #$01
 	sta walker_x,y
 	lda #$00
-	sta $06B0,y
+	sta move_right,y
 @LB278:  ; (not seen executing; reached by static analysis)
-	jmp L06_B07D
-L06_B27B:
-	lda $061A
+	jmp RunnerLandCheck
+; class 4 ("\"): on the ground y += 1 (+ walk step along the slope)
+CollSlopeDown:
+	lda jump_active
 	cmp #$01
 	bne @LB2C5
-	jsr L06_BED3
+	jsr RunnerSnapToCell
 	lda walker_x_tmp,y
 	sec
-	sbc $063A
-	sta $0602
-	lda $0602
+	sbc snap_x
+	sta pending_cell
+	lda pending_cell
 	cmp #$04
 	bcs @LB2BB
-	lda $063B
+	lda snap_y
 	cmp walker_y_tmp,y
 	beq @LB2AE
-	lda $063B
+	lda snap_y
 	clc
 	adc #$08
 	sec
-	sbc $0602
+	sbc pending_cell
 	sta walker_y_tmp,y
 	jmp @LB2B8
 @LB2AE:  ; (not seen executing; reached by static analysis)
-	lda $063B
+	lda snap_y
 	sec
-	sbc $0602
+	sbc pending_cell
 	sta walker_y_tmp,y
 @LB2B8:  ; (not seen executing; reached by static analysis)
 	jmp @LB2C5
 @LB2BB:  ; (not seen executing; reached by static analysis)
-	lda $063B
+	lda snap_y
 	clc
-	adc $0602
+	adc pending_cell
 	sta walker_y_tmp,y
 @LB2C5:
 	ldy loop_index
@@ -583,7 +594,7 @@ L06_B27B:
 	adc #$01
 	sta walker_y,y
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	beq @LB2F3
 	lda walker_x,y
 	sec
@@ -594,11 +605,11 @@ L06_B27B:
 	sbc #$03
 	sta walker_y,y
 	lda #$00
-	sta $06AE,y
+	sta move_left,y
 	jmp @LB312
 @LB2F3:
 	ldy loop_index
-	lda $06B0,y
+	lda move_right,y
 	beq @LB312
 	lda walker_y,y
 	clc
@@ -609,17 +620,17 @@ L06_B27B:
 	adc #$01
 	sta walker_x,y
 	lda #$00
-	sta $06B0,y
+	sta move_right,y
 @LB312:
-	jmp L06_B07D
+	jmp RunnerLandCheck
 ; Left/Right walk
 RunnerReadDpad:
-	lda $8F
+	lda cam_x_hi
 	cmp #$0B
 	bcc @LB31E
 	jmp @LB35F
 @LB31E:
-	lda $066B
+	lda dpad_lock
 	cmp #$01
 	bne @LB328
 	jmp @LB35F
@@ -628,54 +639,56 @@ RunnerReadDpad:
 	and #$01
 	beq @LB345
 	lda #$03
-	sta $06F0
-	lda $06B9
+	sta player_facing
+	lda blocked_right
 	bne @LB345
 	lda #$00
-	sta $06AE
+	sta move_left
 	lda #$01
-	sta $06B0
+	sta move_right
 	jmp @LB35F
 @LB345:
 	lda pad1_held
 	and #$02
 	beq @LB35F
 	lda #$02
-	sta $06F0
-	lda $06B8
+	sta player_facing
+	lda blocked_left
 	bne @LB35F
 	lda #$01
-	sta $06AE
+	sta move_left
 	lda #$00
-	sta $06B0
+	sta move_right
 @LB35F:
 	rts
-L06_B360:
+; RunnerProbeCollision up to 3 times until class != 0 (the 3 probes are identical, see doc)
+RunnerProbeGround:
 	lda $5002
 	lda loop_index
 	pha
 	lda #$00
 	sta loop_index
 @LB36C:
-	lda $06B2
+	lda probe_try
 	cmp #$03
 	bcs @LB388
-	jsr L06_B392
-	jsr L06_B000
+	jsr RunnerProbeOffsetY
+	jsr RunnerProbeCollision
 	ldy loop_index
-	lda $06AB,y
+	lda coll_class,y
 	bne @LB388
 	clc
-	inc $06B2
+	inc probe_try
 	jmp @LB36C
 @LB388:
 	lda #$00
-	sta $06B2
+	sta probe_try
 	pla
 	sta loop_index
 	rts
-L06_B392:
-	lda $06B2
+; walker_y_tmp -8/0/+8 for probe_try 0/1/2 (overwritten by RunnerProbeCollision)
+RunnerProbeOffsetY:
+	lda probe_try
 	cmp #$00
 	bne @LB3A8
 	ldy loop_index
@@ -685,7 +698,7 @@ L06_B392:
 	sta walker_y_tmp,y
 	jmp @LB3CE
 @LB3A8:
-	lda $06B2
+	lda probe_try
 	cmp #$01
 	bne @LB3BB
 	ldy loop_index
@@ -693,7 +706,7 @@ L06_B392:
 	sta walker_y_tmp,y
 	jmp @LB3CE
 @LB3BB:
-	lda $06B2
+	lda probe_try
 	cmp #$02
 	bne @LB3CE
 	ldy loop_index
@@ -703,17 +716,18 @@ L06_B392:
 	sta walker_y_tmp,y
 @LB3CE:
 	rts
-L06_B3CF:
-	lda $8F
+; Y=walker: A starts a jump; airborne: x -= scroll_dx (+pad), y -= / += jump_velocity, gravity
+RunnerAirPhysics:
+	lda cam_x_hi
 	cmp #$0B
 	bcs @LB424
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	cmp #$01
 	beq @LB424
 	lda loop_index
 	bne @LB421
-	lda $06D8
+	lda a_lock
 	cmp #$01
 	beq @LB421
 	lda pad1_held
@@ -721,21 +735,21 @@ L06_B3CF:
 	and #$80
 	beq @LB421
 	lda #$00
-	sta $0604,y
-	sta $06D5,y
+	sta jump_timer,y
+	sta jump_falling,y
 	lda #$01
-	sta $061A,y
-	lda $0696
-	sta $06E5,y
+	sta jump_active,y
+	lda jump_speed_init
+	sta jump_velocity,y
 	lda loop_index
 	bne @LB424
 	lda #$00
-	sta $06B0
-	sta $06AE
+	sta move_right
+	sta move_left
 	lda #$01
-	sta $066B
+	sta dpad_lock
 	lda #$01
-	sta $06BA
+	sta jump_from_pad
 	jmp @LB424
 @LB421:
 	jmp @LB533
@@ -756,12 +770,12 @@ L06_B3CF:
 	sbc scroll_dx
 	sta walker_x_tmp
 	lda #$01
-	sta $06AE
-	sta $06C1
+	sta move_left
+	sta jump_face_left
 	lda #$00
-	sta $06B0
+	sta move_right
 	lda #$02
-	sta $06F0
+	sta player_facing
 	jmp @LB491
 @LB459:
 	lda pad1_held
@@ -775,12 +789,12 @@ L06_B3CF:
 	lda loop_index
 	bne @LB491
 	lda #$00
-	sta $06AE
-	sta $06C1
+	sta move_left
+	sta jump_face_left
 	lda #$01
-	sta $06B0
+	sta move_right
 	lda #$03
-	sta $06F0
+	sta player_facing
 	jmp @LB491
 @LB485:
 	ldy loop_index
@@ -795,74 +809,75 @@ L06_B3CF:
 	sbc scroll_dx
 	sta walker_x_tmp,y
 	ldy loop_index
-	lda $06D5,y
+	lda jump_falling,y
 	cmp #$00
 	bne @LB4F8
 	ldy loop_index
 	lda walker_y_tmp,y
 	sec
-	sbc $06E5,y
+	sbc jump_velocity,y
 	sta walker_y_tmp,y
-	lda $06E5,y
+	lda jump_velocity,y
 	beq @LB4E3
 	ldy loop_index
-	lda $0604,y
+	lda jump_timer,y
 	clc
 	adc #$01
-	sta $0604,y
-	lda $0604,y
+	sta jump_timer,y
+	lda jump_timer,y
 	cmp #$04
 	bcc @LB4F5
 	ldy loop_index
-	lda $06E5,y
+	lda jump_velocity,y
 	sec
 	sbc #$01
-	sta $06E5,y
-	jsr L06_B534
+	sta jump_velocity,y
+	jsr RunnerAirDrift
 	lda #$00
-	sta $0604,y
+	sta jump_timer,y
 	jmp @LB4F5
 @LB4E3:
 	ldy loop_index
 	lda #$01
-	sta $06D5,y
+	sta jump_falling,y
 	lda #$00
-	sta $0604,y
+	sta jump_timer,y
 	lda #$01
-	sta $06E5,y
+	sta jump_velocity,y
 @LB4F5:
 	jmp @LB533
 @LB4F8:
 	ldy loop_index
 	lda walker_y_tmp,y
 	clc
-	adc $06E5,y
+	adc jump_velocity,y
 	sta walker_y_tmp,y
 	ldy loop_index
-	lda $0604,y
+	lda jump_timer,y
 	clc
 	adc #$01
-	sta $0604,y
-	lda $0604,y
+	sta jump_timer,y
+	lda jump_timer,y
 	cmp #$03
 	bcc @LB533
-	jsr L06_B534
+	jsr RunnerAirDrift
 	ldy loop_index
-	lda $06E5,y
+	lda jump_velocity,y
 	cmp #$06
 	bcs @LB52E
-	lda $06E5,y
+	lda jump_velocity,y
 	clc
 	adc #$01
-	sta $06E5,y
+	sta jump_velocity,y
 @LB52E:
 	lda #$00
-	sta $0604,y
+	sta jump_timer,y
 @LB533:
 	rts
-L06_B534:
+; 1-px x drift from move_left/move_right, then clear both (at each speed change)
+RunnerAirDrift:
 	ldy loop_index
-	lda $06AE,y
+	lda move_left,y
 	cmp #$01
 	bne @LB54A
 	lda walker_x_tmp,y
@@ -872,7 +887,7 @@ L06_B534:
 	jmp @LB55D
 @LB54A:
 	ldy loop_index
-	lda $06B0,y
+	lda move_right,y
 	cmp #$01
 	bne @LB55D
 	lda walker_x_tmp,y
@@ -881,8 +896,8 @@ L06_B534:
 	sta walker_x_tmp,y
 @LB55D:
 	lda #$00
-	sta $06AE,y
-	sta $06B0,y
+	sta move_left,y
+	sta move_right,y
 	rts
 ; pushed off the left edge by the scroll -> lose
 RunnerCheckLeftEdge:
@@ -893,7 +908,7 @@ RunnerCheckLeftEdge:
 	cmp #$0C
 	bcs @LB5A6
 @LB574:
-	lda $06AB
+	lda coll_class
 	cmp #$02
 	bne @LB58F
 	lda walker_x
@@ -910,9 +925,9 @@ RunnerCheckLeftEdge:
 	lda loop_index
 	bne @LB5CF
 	lda #$01
-	sta $06B8
+	sta blocked_left
 	lda #$00
-	sta $06B9
+	sta blocked_right
 	jmp @LB5CF
 @LB5A6:
 	ldy loop_index
@@ -924,14 +939,14 @@ RunnerCheckLeftEdge:
 	lda loop_index
 	bne @LB5CF
 	lda #$00
-	sta $06B8
+	sta blocked_left
 	lda #$01
-	sta $06B9
+	sta blocked_right
 	jmp @LB5CF
 @LB5C7:
 	lda #$00
-	sta $06B8
-	sta $06B9
+	sta blocked_left
+	sta blocked_right
 @LB5CF:
 	rts
 ; fell into the water (y >= $E0) -> lose
@@ -947,7 +962,7 @@ RunnerCheckFall:
 	lda #$16
 	sta sound_request
 	lda #$01
-	sta $06C0
+	sta player_hidden
 	lda #$02
 	sta scene_wait_seconds
 	lda #$00
@@ -959,12 +974,12 @@ RunnerCheckFall:
 	rts
 ; monkeys appear at fixed scroll positions
 RunnerSpawnMonkey:
-	lda $06E3
+	lda monkey_active
 	cmp #$01
 	bne @LB60A
 	jmp @LB663
 @LB60A:
-	lda $8F
+	lda cam_x_hi
 	clc
 	adc #$01
 	cmp #$03
@@ -973,45 +988,46 @@ RunnerSpawnMonkey:
 	cmp #$01
 	bcs @LB663
 	lda #$02
-	sta $06B4
+	sta monkey_type
 	lda #$FF
-	sta $06FA
+	sta walker1_x
 	lda #$98
-	sta $06FC
+	sta walker1_y
 	lda #$01
-	sta $06E3
+	sta monkey_active
 	jmp @LB656
 @LB630:
-	lda $8F
+	lda cam_x_hi
 	cmp #$07
 	bne @LB653
 	lda cam_x
 	cmp #$60
 	bne @LB663
 	lda #$FF
-	sta $06FA
+	sta walker1_x
 	lda #$A8
-	sta $06FC
+	sta walker1_y
 	lda #$01
-	sta $06B4
+	sta monkey_type
 	lda #$01
-	sta $06E3
+	sta monkey_active
 	jmp @LB656
 @LB653:
 	jmp @LB663
 @LB656:
 	lda #$01
-	sta $06E3
+	sta monkey_active
 	lda #$00
-	sta $064C
-	sta $064D
+	sta monkey_anim_timer
+	sta monkey_anim_frame
 @LB663:
 	rts
-L06_B664:
-	lda $06E3
+; animate (delay 10, 4 in the air) and draw the monkey at (walker1_x, walker1_y)
+RunnerDrawMonkey:
+	lda monkey_active
 	cmp #$01
 	bcc @LB6C9
-	lda $061B
+	lda monkey_jump_active
 	cmp #$01
 	bne @LB677
 	lda #$04
@@ -1019,53 +1035,54 @@ L06_B664:
 @LB677:
 	lda #$0A
 @LB679:
-	sta $06E8
+	sta follower_anim_len
 	lda stage_lost
 	bne @LB6AC
-	lda $064C
+	lda monkey_anim_timer
 	clc
 	adc #$01
-	sta $064C
-	lda $064C
-	cmp $06E8
+	sta monkey_anim_timer
+	lda monkey_anim_timer
+	cmp follower_anim_len
 	bcc @LB6AC
 	lda #$00
-	sta $064C
-	lda $064D
+	sta monkey_anim_timer
+	lda monkey_anim_frame
 	clc
 	adc #$01
-	sta $064D
-	lda $064D
+	sta monkey_anim_frame
+	lda monkey_anim_frame
 	cmp #$04
 	bcc @LB6AC
 	lda #$00
-	sta $064D
+	sta monkey_anim_frame
 @LB6AC:
-	lda $064D
+	lda monkey_anim_frame
 	tay
-	lda $061B
+	lda monkey_jump_active
 	cmp #$01
 	beq @LB6BD
-	lda DDA49,y
+	lda MonkeyFramesLeft,y
 	jmp @LB6C0
 @LB6BD:
-	lda DDBCE,y
+	lda MonkeyJumpFrames,y
 @LB6C0:
-	ldx $06FA
-	ldy $06FC
+	ldx walker1_x
+	ldy walker1_y
 	jsr DrawMetasprite
 @LB6C9:
 	rts
-L06_B6CA:  ; (not seen executing; reached by static analysis)
+; monkey type 1: walks left 1 px/frame in the world, jumps at walls, falls off ledges
+MonkeyWalker:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta loop_index
-	sta $06AF
+	sta monkey_move_left
 	ldy loop_index
 	lda walker_x,y
 	sta walker_x_tmp,y
 	lda walker_y,y
 	sta walker_y_tmp,y
-	jsr L06_B3CF
+	jsr RunnerAirPhysics
 	lda walker_x_tmp,y
 	sta walker_x,y
 	lda walker_y_tmp,y
@@ -1073,7 +1090,7 @@ L06_B6CA:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta loop_index
 	ldy loop_index
-	lda $061A,y
+	lda jump_active,y
 	bne @LB706
 	lda walker_x,y
 	sec
@@ -1084,12 +1101,12 @@ L06_B6CA:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc #$08
 	sta walker_x,y
-	jsr L06_B000
+	jsr RunnerProbeCollision
 	lda walker_x,y
 	sta walker_x_tmp,y
 	lda walker_y,y
 	sta walker_y_tmp,y
-	jsr L06_B04A
+	jsr RunnerCollide
 	lda walker_x_tmp,y
 	clc
 	adc #$08
@@ -1100,13 +1117,14 @@ L06_B6CA:  ; (not seen executing; reached by static analysis)
 	sta walker_y,y
 	lda #$00
 	sta loop_index
-	jmp L06_B7E5
-L06_B73E:
+	jmp MonkeyUpdateDone
+; monkey type 2: stands still in the world, jumps (speed 6) every 2 s
+MonkeyHopper:
 	lda #$01
 	sta loop_index
 	lda #$00
-	sta $06AF
-	lda $061B
+	sta monkey_move_left
+	lda monkey_jump_active
 	cmp #$01
 	beq @LB787
 	lda #$02
@@ -1115,20 +1133,20 @@ L06_B73E:
 	lda scene_seconds
 	cmp scene_wait_seconds
 	bcs @LB76B
-	lda $06FA
+	lda walker1_x
 	sec
 	sbc scroll_dx
-	sta $06FA
+	sta walker1_x
 	jmp @LB7D3
 @LB76B:
 	lda #$01
-	sta $061B
+	sta monkey_jump_active
 	lda #$00
-	sta $06D6
+	sta monkey_falling
 	lda #$00
-	sta $0605
+	sta monkey_jump_timer
 	lda #$06
-	sta $06E6
+	sta monkey_jump_velocity
 	lda #$00
 	sta scene_frames
 	sta scene_seconds
@@ -1140,7 +1158,7 @@ L06_B73E:
 	sta walker_x_tmp,y
 	lda walker_y,y
 	sta walker_y_tmp,y
-	jsr L06_B3CF
+	jsr RunnerAirPhysics
 	ldy loop_index
 	lda walker_x_tmp,y
 	sta walker_x,y
@@ -1148,12 +1166,12 @@ L06_B73E:
 	sta walker_y,y
 	lda #$01
 	sta loop_index
-	jsr L06_B000
+	jsr RunnerProbeCollision
 	lda walker_x,y
 	sta walker_x_tmp,y
 	lda walker_y,y
 	sta walker_y_tmp,y
-	jsr L06_B04A
+	jsr RunnerCollide
 	lda walker_x_tmp,y
 	sta walker_x,y
 	lda walker_y_tmp,y
@@ -1161,466 +1179,473 @@ L06_B73E:
 	lda #$00
 	sta loop_index
 @LB7D3:
-	jmp L06_B7E5
-L06_B7D6:
-	jmp L06_B7E5
-L06_B7D9:
-	lda $06B4
+	jmp MonkeyUpdateDone
+; monkey type 0: nothing
+MonkeyNone:
+	jmp MonkeyUpdateDone
+; JumpTableDispatch on monkey_type
+RunnerUpdateMonkey:
+	lda monkey_type
 	jsr JumpTableDispatch
-	.word L06_B7D6
-	.word L06_B6CA
-	.word L06_B73E
-L06_B7E5:
+	.word MonkeyNone
+	.word MonkeyWalker
+	.word MonkeyHopper
+; shared rts of RunnerUpdateMonkey and the monkey handlers
+MonkeyUpdateDone:
 	rts
-L06_B7E6:
-	lda $06E3
+; monkey x < 4 -> monkey_active = monkey_type = 0
+RunnerDespawnMonkey:
+	lda monkey_active
 	cmp #$01
 	beq @LB7F0
 	jmp @LB802
 @LB7F0:
-	lda $06FA
+	lda walker1_x
 	cmp #$04
 	bcs @LB802
 	lda #$00
-	sta $06E3
-	sta $06B4
-	sta $06B4
+	sta monkey_active
+	sta monkey_type
+	sta monkey_type
 @LB802:
 	rts
 ; bananas appear at fixed scroll positions
 RunnerSpawnBananas:
-	lda $8F
+	lda cam_x_hi
 	cmp #$00
 	bne @LB82B
 	lda cam_x
 	cmp #$20
 	bne @LB82B
-	ldy $06C3
+	ldy banana_slot
 	lda #$40
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB82B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$00
 	bne @LB853
 	lda cam_x
 	cmp #$C0
 	bne @LB853
-	ldy $06C3
+	ldy banana_slot
 	lda #$50
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB853:
-	lda $8F
+	lda cam_x_hi
 	cmp #$01
 	bne @LB87B
 	lda cam_x
 	cmp #$98
 	bne @LB87B
-	ldy $06C3
+	ldy banana_slot
 	lda #$50
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB87B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$02
 	bne @LB8A3
 	lda cam_x
 	cmp #$40
 	bne @LB8A3
-	ldy $06C3
+	ldy banana_slot
 	lda #$40
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB8A3:
-	lda $8F
+	lda cam_x_hi
 	cmp #$02
 	bne @LB8CB
 	lda cam_x
 	cmp #$90
 	bne @LB8CB
-	ldy $06C3
+	ldy banana_slot
 	lda #$38
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB8CB:
-	lda $8F
+	lda cam_x_hi
 	cmp #$03
 	bne @LB8F3
 	lda cam_x
 	cmp #$60
 	bne @LB8F3
-	ldy $06C3
+	ldy banana_slot
 	lda #$50
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB8F3:
-	lda $8F
+	lda cam_x_hi
 	cmp #$03
 	bne @LB91B
 	lda cam_x
 	cmp #$D0
 	bne @LB91B
-	ldy $06C3
+	ldy banana_slot
 	lda #$70
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB91B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$04
 	bne @LB943
 	lda cam_x
 	cmp #$00
 	bne @LB943
-	ldy $06C3
+	ldy banana_slot
 	lda #$70
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB943:
-	lda $8F
+	lda cam_x_hi
 	cmp #$04
 	bne @LB96B
 	lda cam_x
 	cmp #$A0
 	bne @LB96B
-	ldy $06C3
+	ldy banana_slot
 	lda #$30
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB96B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$05
 	bne @LB993
 	lda cam_x
 	cmp #$A0
 	bne @LB993
-	ldy $06C3
+	ldy banana_slot
 	lda #$30
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB993:
-	lda $8F
+	lda cam_x_hi
 	cmp #$05
 	bne @LB9BB
 	lda cam_x
 	cmp #$C0
 	bne @LB9BB
-	ldy $06C3
+	ldy banana_slot
 	lda #$88
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB9BB:
-	lda $8F
+	lda cam_x_hi
 	cmp #$05
 	bne @LB9E3
 	lda cam_x
 	cmp #$E0
 	bne @LB9E3
-	ldy $06C3
+	ldy banana_slot
 	lda #$30
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LB9E3:
-	lda $8F
+	lda cam_x_hi
 	cmp #$06
 	bne @LBA0B
 	lda cam_x
 	cmp #$B0
 	bne @LBA0B
-	ldy $06C3
+	ldy banana_slot
 	lda #$50
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBA0B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$07
 	bne @LBA33
 	lda cam_x
 	cmp #$40
 	bne @LBA33
-	ldy $06C3
+	ldy banana_slot
 	lda #$70
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBA33:
-	lda $8F
+	lda cam_x_hi
 	cmp #$07
 	bne @LBA5B
 	lda cam_x
 	cmp #$80
 	bne @LBA5B
-	ldy $06C3
+	ldy banana_slot
 	lda #$70
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBA5B:
-	lda $8F
+	lda cam_x_hi
 	cmp #$08
 	bne @LBA83
 	lda cam_x
 	cmp #$10
 	bne @LBA83
-	ldy $06C3
+	ldy banana_slot
 	lda #$60
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBA83:
-	lda $8F
+	lda cam_x_hi
 	cmp #$08
 	bne @LBAC4
 	lda cam_x
 	cmp #$88
 	bne @LBAC4
-	ldy $06C3
+	ldy banana_slot
 	lda #$28
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	ldy $06C3
+	inc banana_slot
+	ldy banana_slot
 	lda #$80
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBAC4:
-	lda $8F
+	lda cam_x_hi
 	cmp #$09
 	bne @LBAEC
 	lda cam_x
 	cmp #$70
 	bne @LBAEC
-	ldy $06C3
+	ldy banana_slot
 	lda #$50
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBAEC:
-	lda $8F
+	lda cam_x_hi
 	cmp #$09
 	bne @LBB14
 	lda cam_x
 	cmp #$B0
 	bne @LBB14
-	ldy $06C3
+	ldy banana_slot
 	lda #$28
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBB14:
-	lda $8F
+	lda cam_x_hi
 	cmp #$0A
 	bne @LBB3C
 	lda cam_x
 	cmp #$10
 	bne @LBB3C
-	ldy $06C3
+	ldy banana_slot
 	lda #$60
-	sta $06CE,y
+	sta banana_y,y
 	lda #$FF
-	sta $06C9,y
-	ldy $06C3
+	sta banana_x,y
+	ldy banana_slot
 	lda #$01
-	sta $06C4,y
+	sta banana_active,y
 	clc
-	inc $06C3
-	jmp @LBB3F
+	inc banana_slot
+	jmp BananaSpawnWrap
 @LBB3C:
-	jmp @LBB3F
-@LBB3F:
-	lda $06C3
+	jmp BananaSpawnWrap
+; common tail of RunnerSpawnBananas: banana_slot wraps at 4
+BananaSpawnWrap:
+	lda banana_slot
 	cmp #$04
 	bcc @LBB4B
 	lda #$00
-	sta $06C3
+	sta banana_slot
 @LBB4B:
 	rts
-L06_BB4C:
-	lda $06C3
+; move active bananas with the scroll (unless lost/end_walk), draw metasprite $47
+RunnerDrawBananas:
+	lda banana_slot
 	pha
 	lda #$00
-	sta $06C3
+	sta banana_slot
 @LBB55:
-	ldy $06C3
-	lda $06C4,y
+	ldy banana_slot
+	lda banana_active,y
 	cmp #$01
 	bne @LBB89
 	lda stage_lost
 	cmp #$01
 	beq @LBB79
-	lda $06B7
+	lda end_walk
 	cmp #$01
 	beq @LBB79
-	ldy $06C3
-	lda $06C9,y
+	ldy banana_slot
+	lda banana_x,y
 	sec
 	sbc scroll_dx
-	sta $06C9,y
+	sta banana_x,y
 @LBB79:
-	ldy $06C3
-	lda $06C9,y
+	ldy banana_slot
+	lda banana_x,y
 	tax
-	lda $06CE,y
+	lda banana_y,y
 	tay
 	lda #$47
 	jsr DrawMetasprite
 @LBB89:
-	inc $06C3
-	lda $06C3
+	inc banana_slot
+	lda banana_slot
 	cmp #$04
 	bcc @LBB55
 	pla
-	sta $06C3
+	sta banana_slot
 	rts
-L06_BB98:
+; banana x = 0 -> slot cleared
+RunnerDespawnBananas:
 	lda #$00
 	sta loop_index
 @LBB9D:
 	ldy loop_index
-	lda $06C4,y
+	lda banana_active,y
 	cmp #$01
 	bne @LBBBC
 	ldy loop_index
-	lda $06C9,y
+	lda banana_x,y
 	cmp #$01
 	bcs @LBBBC
 	lda #$00
-	sta $06C4,y
-	sta $06C9,y
-	sta $06CE,y
+	sta banana_active,y
+	sta banana_x,y
+	sta banana_y,y
 @LBBBC:
 	clc
 	inc loop_index
@@ -1630,89 +1655,92 @@ L06_BB98:
 	lda #$00
 	sta loop_index
 	rts
-L06_BBCD:
+; Y=walker: hitbox_a = x-8..x+8, y-$16..y
+RunnerPlayerHitbox:
 	lda walker_x,y
 	sec
 	sbc #$08
-	sta $0655
+	sta hitbox_a_left
 	lda walker_x,y
 	clc
 	adc #$08
-	sta $0656
+	sta hitbox_a_right
 	lda walker_y,y
-	sta $0658
+	sta hitbox_a_bottom
 	lda walker_y,y
 	sec
 	sbc #$16
-	sta $0657
+	sta hitbox_a_top
 	rts
-L06_BBEF:
-	lda $06FA
+; hitbox_b = monkey x-3..x+3, y-$12 (y-$10 in the air)..y
+RunnerMonkeyHitbox:
+	lda walker1_x
 	sec
 	sbc #$03
-	sta $0659
-	lda $06FA
+	sta hitbox_b_left
+	lda walker1_x
 	clc
 	adc #$03
-	sta $065A
-	lda $06FC
-	sta $065C
-	lda $061B
+	sta hitbox_b_right
+	lda walker1_y
+	sta hitbox_b_bottom
+	lda monkey_jump_active
 	bne @LBC18
-	lda $06FC
+	lda walker1_y
 	sec
 	sbc #$12
-	sta $065B
+	sta hitbox_b_top
 	jmp @LBC21
 @LBC18:
-	lda $06FC
+	lda walker1_y
 	sec
 	sbc #$10
-	sta $065B
+	sta hitbox_b_top
 @LBC21:
 	rts
-L06_BC22:
-	lda $06C9,y
+; Y=slot: hitbox_b = banana x-8..x+8, y-$10..y
+RunnerBananaHitbox:
+	lda banana_x,y
 	sec
 	sbc #$08
-	sta $0659
-	lda $06C9,y
+	sta hitbox_b_left
+	lda banana_x,y
 	clc
 	adc #$08
-	sta $065A
-	lda $06CE,y
-	sta $065C
-	lda $06CE,y
+	sta hitbox_b_right
+	lda banana_y,y
+	sta hitbox_b_bottom
+	lda banana_y,y
 	sec
 	sbc #$10
-	sta $065B
+	sta hitbox_b_top
 	rts
 ; touching the monkey -> lose
 RunnerCheckMonkeyHit:
 	lda #$00
 	sta loop_index
 	ldy loop_index
-	lda $06E3,y
+	lda monkey_active,y
 	cmp #$01
 	beq @LBC56
 	jmp @LBC9A
 @LBC56:
 	ldy loop_index
-	jsr L06_BBCD
+	jsr RunnerPlayerHitbox
 @LBC5C:
 	ldy loop_index
-	jsr L06_BBEF
-	lda $0656
-	cmp $0659
+	jsr RunnerMonkeyHitbox
+	lda hitbox_a_right
+	cmp hitbox_b_left
 	bcc @LBC8F
-	lda $0655
-	cmp $065A
+	lda hitbox_a_left
+	cmp hitbox_b_right
 	bcs @LBC8F
-	lda $0657
-	cmp $065C
+	lda hitbox_a_top
+	cmp hitbox_b_bottom
 	bcs @LBC8F
-	lda $0658
-	cmp $065B
+	lda hitbox_a_bottom
+	cmp hitbox_b_top
 	bcc @LBC8F
 	lda #$01
 	sta stage_lost
@@ -1728,40 +1756,40 @@ RunnerCheckMonkeyHit:
 @LBC9A:
 	lda #$00
 	sta loop_index
-	sta $065B
-	sta $065C
-	sta $0659
-	sta $065A
-	sta $0655
-	sta $0656
-	sta $0657
-	sta $0658
+	sta hitbox_b_top
+	sta hitbox_b_bottom
+	sta hitbox_b_left
+	sta hitbox_b_right
+	sta hitbox_a_left
+	sta hitbox_a_right
+	sta hitbox_a_top
+	sta hitbox_a_bottom
 	rts
 ; touching a banana removes it (sound only, no score)
 RunnerCollectBananas:
 	ldy #$00
 	sta loop_index
 	ldy loop_index
-	jsr L06_BBCD
+	jsr RunnerPlayerHitbox
 @LBCC3:
 	ldy loop_index
-	jsr L06_BC22
-	lda $0656
-	cmp $0659
+	jsr RunnerBananaHitbox
+	lda hitbox_a_right
+	cmp hitbox_b_left
 	bcc @LBCF9
-	lda $0655
-	cmp $065A
+	lda hitbox_a_left
+	cmp hitbox_b_right
 	bcs @LBCF9
-	lda $0657
-	cmp $065C
+	lda hitbox_a_top
+	cmp hitbox_b_bottom
 	bcs @LBCF9
-	lda $0658
-	cmp $065B
+	lda hitbox_a_bottom
+	cmp hitbox_b_top
 	bcc @LBCF9
 	lda #$00
-	sta $06C4,y
-	sta $06C9,y
-	sta $06CE,y
+	sta banana_active,y
+	sta banana_x,y
+	sta banana_y,y
 	lda #$12
 	sta sound_request
 @LBCF9:
@@ -1772,27 +1800,28 @@ RunnerCollectBananas:
 	bcc @LBCC3
 	lda #$00
 	sta loop_index
-	sta $065B
-	sta $065C
-	sta $0659
-	sta $065A
-	sta $0655
-	sta $0656
-	sta $0657
-	sta $0658
+	sta hitbox_b_top
+	sta hitbox_b_bottom
+	sta hitbox_b_left
+	sta hitbox_b_right
+	sta hitbox_a_left
+	sta hitbox_a_right
+	sta hitbox_a_top
+	sta hitbox_a_bottom
 	rts
 ; runner per-frame logic
 RunnerFrameUpdate:
-	jsr L06_BE6A
-	lda $8F
+	jsr RunnerCheckEnd
+	lda cam_x_hi
 	cmp #$0B
-	bcs @LBD2E
-	jmp @LBDAE
-@LBD2E:  ; (not seen executing; reached by static analysis)
-	lda $061A
+	bcs RunnerEndOfCourse
+	jmp RunnerPlayFrame
+; camera at page $0B and on the ground: auto-walk to x $C8, then stage_won (y >= $A8)
+RunnerEndOfCourse:  ; (not seen executing; reached by static analysis)
+	lda jump_active
 	cmp #$01
 	bne @LBD38
-	jmp @LBDAE
+	jmp RunnerPlayFrame
 @LBD38:  ; (not seen executing; reached by static analysis)
 	lda walker_x
 	cmp #$C8
@@ -1801,11 +1830,11 @@ RunnerFrameUpdate:
 	cmp #$A8
 	bcc @LBD6F
 	lda #$02
-	sta $06F0
+	sta player_facing
 	lda stage_won
 	cmp #$01
 	bne @LBD55
-	jmp @LBDAE
+	jmp RunnerPlayFrame
 @LBD55:  ; (not seen executing; reached by static analysis)
 	lda #$02
 	sta scene_wait_seconds
@@ -1816,15 +1845,15 @@ RunnerFrameUpdate:
 	sta stage_won
 	lda #$13
 	sta sound_request
-	jmp @LBDAE
+	jmp RunnerPlayFrame
 @LBD6F:  ; (not seen executing; reached by static analysis)
 	lda #$03
-	sta $06F0
+	sta player_facing
 	lda #$01
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 	lda #$01
-	sta $06B7
+	sta end_walk
 	lda walker_x
 	cmp #$C8
 	bcc @LBD94
@@ -1842,19 +1871,20 @@ RunnerFrameUpdate:
 	lda #$00
 	sta loop_index
 	ldy loop_index
-	jsr L06_B360
-	jsr L06_B04A
-	jmp @LBE0F
-@LBDAE:
+	jsr RunnerProbeGround
+	jsr RunnerCollide
+	jmp RunnerFrameDraw
+; normal frame (not lost/won): edge, scroll, pad, collision, physics, enemies, items
+RunnerPlayFrame:
 	lda stage_lost
 	cmp #$01
 	bne @LBDB8
-	jmp @LBE0F
+	jmp RunnerFrameDraw
 @LBDB8:
 	lda stage_won
 	cmp #$01
 	bne @LBDC2
-	jmp @LBE0F
+	jmp RunnerFrameDraw
 @LBDC2:
 	jsr RunnerCheckLeftEdge
 	jsr StartScrollRight
@@ -1863,13 +1893,13 @@ RunnerFrameUpdate:
 	lda #$00
 	sta loop_index
 	ldy loop_index
-	jsr L06_B360
-	jsr L06_B04A
+	jsr RunnerProbeGround
+	jsr RunnerCollide
 	lda walker_x,y
 	sta walker_x_tmp,y
 	lda walker_y,y
 	sta walker_y_tmp,y
-	jsr L06_B3CF
+	jsr RunnerAirPhysics
 	lda walker_x_tmp,y
 	sta walker_x,y
 	lda walker_y_tmp,y
@@ -1878,14 +1908,15 @@ RunnerFrameUpdate:
 	jsr RunnerCheckMonkeyHit
 	jsr RunnerCollectBananas
 	jsr RunnerSpawnBananas
-	jsr L06_B7E6
+	jsr RunnerDespawnMonkey
 	jsr RunnerSpawnMonkey
-	jsr L06_B7D9
-	jsr L06_BB98
-@LBE0F:
-	jsr L06_BE39
-	jsr L06_B664
-	jsr L06_BB4C
+	jsr RunnerUpdateMonkey
+	jsr RunnerDespawnBananas
+; per-frame drawing (also after win/loss): RunnerDrawPlayer, RunnerDrawMonkey, RunnerDrawBananas
+RunnerFrameDraw:
+	jsr RunnerDrawPlayer
+	jsr RunnerDrawMonkey
+	jsr RunnerDrawBananas
 	rts
 ; local copy of TickSeconds
 RunnerTickSeconds:
@@ -1905,17 +1936,18 @@ RunnerTickSeconds:
 	sta scene_frames
 @LBE38:
 	rts
-L06_BE39:
-	lda $06C0
+; on the ground DrawPlayerSprite; airborne metasprite $60 ($61 if jump_face_left); hidden if fell
+RunnerDrawPlayer:
+	lda player_hidden
 	cmp #$01
 	beq @LBE64
-	lda $061A
+	lda jump_active
 	cmp #$01
 	beq @LBE4D
 	jsr DrawPlayerSprite
 	jmp @LBE64
 @LBE4D:
-	lda $06C1
+	lda jump_face_left
 	cmp #$01
 	bne @LBE59
 	lda #$61
@@ -1928,9 +1960,10 @@ L06_BE39:
 	jsr DrawMetasprite
 @LBE64:
 	lda #$00
-	sta $06C1
+	sta jump_face_left
 	rts
-L06_BE6A:
+; lost: wait 3 s, won: wait scene_wait_seconds (2), then scene_done (runner's CheckSceneEnd)
+RunnerCheckEnd:
 	lda stage_lost
 	cmp #$01
 	bcc @LBE8E
@@ -1960,46 +1993,48 @@ L06_BE6A:
 	sta scene_done
 @LBEAA:
 	rts
-L06_BEAB:
-	sta $060C
+; A -> div8_floor = A & ~7 (returned in A), div8_rem = A & 7 (by repeated subtraction)
+SplitBy8:
+	sta div8_rem
 	lda #$00
-	sta $060E
+	sta div8_floor
 @LBEB3:
-	lda $060C
+	lda div8_rem
 	cmp #$08
 	bcc @LBECF
-	lda $060C
+	lda div8_rem
 	sec
 	sbc #$08
-	sta $060C
-	lda $060E
+	sta div8_rem
+	lda div8_floor
 	clc
 	adc #$08
-	sta $060E
+	sta div8_floor
 	jmp @LBEB3
 @LBECF:
-	lda $060E
+	lda div8_floor
 	rts
-L06_BED3:
+; snap_x/snap_y = walker x/y rounded down to 8, snap_x_frac/snap_y_frac = remainders
+RunnerSnapToCell:
 	lda #$00
-	sta $063A
-	sta $063B
-	sta $0610
-	sta $0611
+	sta snap_x
+	sta snap_y
+	sta snap_x_frac
+	sta snap_y_frac
 	ldy loop_index
 	lda walker_x,y
-	jsr L06_BEAB
+	jsr SplitBy8
 	ldy loop_index
-	sta $063A
-	lda $060C
-	sta $0610
+	sta snap_x
+	lda div8_rem
+	sta snap_x_frac
 	ldy loop_index
 	lda walker_y,y
-	jsr L06_BEAB
+	jsr SplitBy8
 	ldy loop_index
-	sta $063B
-	lda $060C
-	sta $0611
+	sta snap_y
+	lda div8_rem
+	sta snap_y_frac
 	rts
 ; unaccessed: $BF0C-$BFFF (244 bytes)
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

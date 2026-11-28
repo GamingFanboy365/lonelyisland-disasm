@@ -4,6 +4,8 @@
 
 .segment "BANK11"
 
+; bank number byte $0B (never read)
+Bank11Id:
 ; unaccessed: $A000-$A000 (1 bytes)
 	.byte $0B
 ; shape game per-frame logic
@@ -21,11 +23,11 @@ ShapesFrameUpdate:
 	cmp #$01
 	beq @LA049
 	jsr ShapesTakeNext
-	lda $0669
+	lda shape_y
 	sta walker_y_tmp
 	jsr UpdateJump
 	lda walker_y_tmp
-	sta $0669
+	sta shape_y
 	jsr ShapesSetStep
 	lda walker_x
 	sta walker_x_tmp
@@ -33,9 +35,9 @@ ShapesFrameUpdate:
 	jsr ShapesStepX
 	lda walker_x_tmp
 	sta walker_x
-	sta $0668
+	sta shape_x
 @LA049:
-	lda $0676
+	lda hit_result
 	cmp #$01
 	beq @LA056
 @LA050:
@@ -49,81 +51,81 @@ ShapesFrameUpdate:
 ; draw the shapes into the 5 windows
 DrawWindowShapes:  ; (not seen executing; found by linear sweep)
 	lda #$00
-	sta $066F
+	sta window_index
 	lda #$04
 	sta $06DE
 	lda #$01
 	sta $06E2
 	lda #$03
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 @LA076:  ; (not seen executing; found by linear sweep)
-	ldy $066F
+	ldy window_index
 	lda window_shapes,y
 	tay
-	lda DDA62,y
-	ldy $066F
-	sta $06DD
-	lda DDA67,y
-	sta $06E1
+	lda ShapeTileSrc,y
+	ldy window_index
+	sta rect_src
+	lda WindowTileDst,y
+	sta nt_cursor
 	lda #$04
 	sta $06DE
 	lda #$01
 	sta $06E2
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$02
-	sta $0673
+	sta rect_rows
 	jsr DrawTileRect
 	clc
-	inc $066F
-	lda $066F
+	inc window_index
+	lda window_index
 	cmp #$05
 	bcc @LA076
 	lda #$00
-	sta $066F
+	sta window_index
 	rts
-; player x -> window 0-4 ($066F)
+; walker_x -> window_index 0-4 (unchanged between windows)
 GetWindowIndex:
 	lda walker_x
 	cmp #$2C
 	bne @LA0C3
 	lda #$00
-	sta $066F
+	sta window_index
 	jmp @LA0FC
 @LA0C3:
 	lda walker_x
 	cmp #$54
 	bne @LA0D2
 	lda #$01
-	sta $066F
+	sta window_index
 	jmp @LA0FC
 @LA0D2:
 	lda walker_x
 	cmp #$7C
 	bne @LA0E1
 	lda #$02
-	sta $066F
+	sta window_index
 	jmp @LA0FC
 @LA0E1:
 	lda walker_x
 	cmp #$A4
 	bne @LA0F0
 	lda #$03
-	sta $066F
+	sta window_index
 	jmp @LA0FC
 @LA0F0:
 	lda walker_x
 	cmp #$CC
 	bne @LA0FC
 	lda #$04
-	sta $066F
+	sta window_index
 @LA0FC:
 	rts
 ; while jumping under a window: right shape scores, wrong one stuns
 CheckShapeDelivery:
-	lda $0698
+	lda delivery_check
 	cmp #$01
 	beq @LA107
 	jmp @LA19E
@@ -139,28 +141,28 @@ CheckShapeDelivery:
 	jmp @LA19E
 @LA11B:
 	jsr GetWindowIndex
-	lda $0675
+	lda shape_perm
 	asl a
 	tay
 	lda ShapePermTable,y
-	sta $02
-	lda DDB5F,y
-	sta $03
-	ldy $066F
+	sta ptr1
+	lda ShapePermTableHi,y
+	sta ptr1_hi
+	ldy window_index
 	lda window_shapes,y
-	sta $064A
-	ldy $0674
-	lda ($02),y
-	cmp $064A
+	sta game_tmp4
+	ldy shape_order_pos
+	lda (ptr1),y
+	cmp game_tmp4
 	beq @LA15C
 	lda walker_y_tmp
 	cmp #$B6
 	bne @LA159
 	lda #$00
-	sta $0624
-	sta $0626
+	sta player_anim_timer
+	sta player_anim_frame
 	lda #$01
-	sta $0676
+	sta hit_result
 	lda #$10
 	sta sound_request
 @LA159:
@@ -173,25 +175,25 @@ CheckShapeDelivery:
 	lda #$01
 	sta strawberries_redraw
 	lda #$00
-	sta $0668
-	sta $0669
-	sta $06EE
+	sta shape_x
+	sta shape_y
+	sta walker1_dir
 	lda #$01
-	sta $06D8
-	sta $066B
+	sta a_lock
+	sta dpad_lock
 	lda #$00
-	sta $0670
-	sta $061A
+	sta shape_carried
+	sta jump_active
 	lda #$03
 	sta walker_dir
 	lda #$0C
 	sta walker_target_px
 	lda #$02
-	sta $06F0
+	sta player_facing
 	lda #$01
-	sta $0671
+	sta shape_fetch
 	lda #$00
-	sta $0604
+	sta jump_timer
 @LA19E:
 	rts
 ; at the left door: next shape from the permutation
@@ -199,45 +201,45 @@ ShapesTakeNext:
 	lda walker_x
 	cmp #$0C
 	bne @LA205
-	lda $0671
+	lda shape_fetch
 	cmp #$01
 	bne @LA1F1
 	clc
-	inc $0674
-	lda $0674
+	inc shape_order_pos
+	lda shape_order_pos
 	cmp #$05
 	bcc @LA1BD
 	lda #$00
-	sta $0674
+	sta shape_order_pos
 @LA1BD:
 	lda #$03
-	sta $06F0
+	sta player_facing
 	lda #$0C
-	sta $0668
+	sta shape_x
 	lda #$54
-	sta $0669
+	sta shape_y
 	lda #$01
-	sta $0670
+	sta shape_carried
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	lda #$01
-	sta $061A
-	sta $06D8
-	sta $066B
+	sta jump_active
+	sta a_lock
+	sta dpad_lock
 	lda #$05
-	sta $06E5
+	sta jump_velocity
 	lda #$00
 	sta walker_moving
-	sta $06EA
-	sta $0671
+	sta walker1_moving
+	sta shape_fetch
 @LA1F1:
-	lda $0669
+	lda shape_y
 	sta walker_y_tmp
 	jsr UpdateJump
 	lda walker_y_tmp
-	sta $0669
+	sta shape_y
 	lda #$01
-	sta $06D8
+	sta a_lock
 @LA205:
 	rts
 ; WindowShapesInit -> $6000-$6004
@@ -254,19 +256,19 @@ InitWindowShapes:  ; (not seen executing; found by linear sweep)
 	rts
 ; Left/Right: step to the neighbouring window
 ShapesReadDpad:
-	lda $066B
+	lda dpad_lock
 	cmp #$01
 	beq @LA267
 	lda pad1_held
 	cmp #$02
 	bne @LA246
 	lda #$02
-	sta $06F0
+	sta player_facing
 	lda walker_moving
 	cmp #$01
 	beq @LA246
 	lda #$01
-	sta $06D8
+	sta a_lock
 	lda #$03
 	sta walker_dir
 	lda walker_x_tmp
@@ -279,8 +281,8 @@ ShapesReadDpad:
 	cmp #$01
 	bne @LA267
 	lda #$03
-	sta $06F0
-	lda $06EA
+	sta player_facing
+	lda walker1_moving
 	cmp #$01
 	beq @LA267
 	lda #$04
@@ -293,20 +295,20 @@ ShapesReadDpad:
 	rts
 ; draw the shape carried above the player
 DrawHeldShape:
-	lda $0670
+	lda shape_carried
 	cmp #$01
 	bcc @LA28C
-	lda $0675
+	lda shape_perm
 	asl a
 	tay
 	lda ShapeSpriteTable,y
-	sta $04
-	lda DDAEF,y
-	sta $05
-	ldy $0674
-	lda ($04),y
-	ldx $0668
-	ldy $0669
+	sta ptr2
+	lda ShapeSpriteTableHi,y
+	sta ptr2_hi
+	ldy shape_order_pos
+	lda (ptr2),y
+	ldx shape_x
+	ldy shape_y
 	jsr DrawMetasprite
 @LA28C:
 	rts
@@ -316,8 +318,8 @@ ShapesStepX:
 	cmp #$03
 	bne @LA2BE
 	lda #$01
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 	lda walker_x_tmp
 	sec
 	sbc #$01
@@ -329,8 +331,8 @@ ShapesStepX:
 @LA2B0:
 	lda #$00
 	sta walker_dir
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 @LA2BB:
 	jmp @LA2E9
 @LA2BE:
@@ -338,8 +340,8 @@ ShapesStepX:
 	cmp #$04
 	bne @LA2E9
 	lda #$01
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 	lda walker_x_tmp
 	clc
 	adc #$01
@@ -349,8 +351,8 @@ ShapesStepX:
 	bne @LA2E9
 	lda #$00
 	sta walker_dir
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 @LA2E9:
 	rts
 ; 5 strawberries -> win
@@ -370,42 +372,42 @@ CheckShapesWin:
 ShapesStunAnim:
 	lda #$01
 	sta input_frozen
-	sta $06D8
+	sta a_lock
 	sta walker_moving
-	sta $06EA
-	lda $0624
+	sta walker1_moving
+	lda player_anim_timer
 	clc
 	adc #$01
-	sta $0624
-	lda $0624
+	sta player_anim_timer
+	lda player_anim_timer
 	cmp #$0A
 	bcc @LA348
 	lda #$00
-	sta $0624
-	lda $0626
+	sta player_anim_timer
+	lda player_anim_frame
 	clc
 	adc #$01
-	sta $0626
-	lda $0626
+	sta player_anim_frame
+	lda player_anim_frame
 	cmp #$05
 	bcc @LA348
 	lda #$00
-	sta $0626
-	sta $0676
+	sta player_anim_frame
+	sta hit_result
 	sta input_frozen
-	sta $06D8
+	sta a_lock
 	sta walker_moving
-	sta $06EA
+	sta walker1_moving
 @LA348:
-	ldy $0626
-	lda DDA30,y
+	ldy player_anim_frame
+	lda ShapesStunFrames,y
 	ldx walker_x
 	ldy walker_y
 	jsr DrawMetasprite
 	rts
 ; choose step size (32 px from the door, 40 px between windows)
 ShapesSetStep:
-	lda $0671
+	lda shape_fetch
 	cmp #$01
 	beq @LA3A3
 	lda walker_x
@@ -415,7 +417,7 @@ ShapesSetStep:
 	sta step_pixels
 	lda #$01
 	sta walker_moving
-	sta $06D8
+	sta a_lock
 	jmp @LA3A3
 @LA376:
 	lda walker_x
@@ -434,11 +436,11 @@ ShapesSetStep:
 	lda #$28
 	sta step_pixels
 	lda #$00
-	sta $06EA
+	sta walker1_moving
 	jmp @LA3A3
 @LA39E:
 	lda #$01
-	sta $06EA
+	sta walker1_moving
 @LA3A3:
 	rts
 ; janken per-frame logic
@@ -454,9 +456,9 @@ JankenFrameUpdate:
 	jsr JankenRoundTimer
 	jsr JankenDrawHands
 	jsr JankenJudge
-	jsr L11_A846
+	jsr JankenRevealTimer
 	jsr JankenEndRound
-	jsr L11_A775
+	jsr JankenAnimResult
 	jsr JankenDrawScore
 	jsr CheckJankenWin
 @LA3D0:
@@ -471,7 +473,7 @@ JankenReadPad:
 	and #$08
 	beq @LA3ED
 	lda #$00
-	sta $067B
+	sta janken_hand
 	clc
 	inc $0601
 	jmp @LA40E
@@ -480,7 +482,7 @@ JankenReadPad:
 	and #$04
 	beq @LA3FF
 	lda #$01
-	sta $067B
+	sta janken_hand
 	clc
 	inc $0601
 	jmp @LA40E
@@ -489,7 +491,7 @@ JankenReadPad:
 	and #$03
 	beq @LA40E
 	lda #$02
-	sta $067B
+	sta janken_hand
 	clc
 	inc game_rng
 @LA40E:
@@ -497,7 +499,7 @@ JankenReadPad:
 	rts
 ; show both hands on the boards
 JankenDrawHands:
-	lda $0681
+	lda janken_hands_redraw
 	cmp #$01
 	beq @LA41C
 	jmp @LA4DC
@@ -505,34 +507,34 @@ JankenDrawHands:
 	lda #$00
 	sta loop_index
 	lda #$06
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 @LA435:
 	lda loop_index
 	cmp #$00
 	bne @LA449
 	lda #$42
-	sta $06E1
+	sta nt_cursor
 	lda #$01
 	sta $06E2
 	jmp @LA453
 @LA449:
 	lda #$98
-	sta $06E1
+	sta nt_cursor
 	lda #$01
 	sta $06E2
 @LA453:
 	ldy loop_index
-	lda $067B,y
+	lda janken_hand,y
 	cmp #$00
 	bne @LA470
 	lda #$00
-	sta $06DD
+	sta rect_src
 	lda #$04
 	sta $06DE
 	jsr DrawTileRect
@@ -540,11 +542,11 @@ JankenDrawHands:
 	jmp @LA4C4
 @LA470:
 	ldy loop_index
-	lda $067B,y
+	lda janken_hand,y
 	cmp #$01
 	bne @LA48D
 	lda #$C0
-	sta $06DD
+	sta rect_src
 	lda #$04
 	sta $06DE
 	jsr DrawTileRect
@@ -552,11 +554,11 @@ JankenDrawHands:
 	jmp @LA4C4
 @LA48D:
 	ldy loop_index
-	lda $067B,y
+	lda janken_hand,y
 	cmp #$02
 	bne @LA4AA
 	lda #$80
-	sta $06DD
+	sta rect_src
 	lda #$05
 	sta $06DE
 	jsr DrawTileRect
@@ -564,11 +566,11 @@ JankenDrawHands:
 	jmp @LA4C4
 @LA4AA:
 	ldy loop_index
-	lda $067B,y
+	lda janken_hand,y
 	cmp #$03
 	bne @LA4C4
 	lda #$80
-	sta $06DD
+	sta rect_src
 	lda #$05
 	sta $06DE
 	jsr DrawTileRect
@@ -580,22 +582,22 @@ JankenDrawHands:
 	cmp #$02
 	bcs @LA4DC
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 	jmp @LA435
 @LA4DC:
 	lda #$00
 	sta loop_index
-	sta $0681
+	sta janken_hands_redraw
 	rts
 ; opponent hand from the frame counters (0-3; 2 and 3 = scissors)
 JankenCpuChoice:
 	lda #$00
-	sta $064A
-	sta $064B
-	sta $063A
-	sta $063B
+	sta game_tmp4
+	sta game_tmp5
+	sta snap_x
+	sta snap_y
 	lda game_rng
 	and #$01
 	cmp #$00
@@ -607,22 +609,22 @@ JankenCpuChoice:
 	lda game_rng
 	asl a
 	asl a
-	sta $063A
+	sta snap_x
 	lda $0601
 	lsr a
 	clc
-	adc $063A
+	adc snap_x
 	and #$03
 	sta $067C
 	lda #$00
-	sta $064A
-	sta $064B
-	sta $063A
-	sta $063B
+	sta game_tmp4
+	sta game_tmp5
+	sta snap_x
+	sta snap_y
 	rts
 ; resolve a round every 3 seconds
 JankenRoundTimer:
-	lda $0680
+	lda janken_round_busy
 	cmp #$00
 	bne @LA566
 	lda #$03
@@ -635,21 +637,21 @@ JankenRoundTimer:
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
-	sta $0624
-	sta $0625
-	sta $0626
-	sta $0627
+	sta player_anim_timer
+	sta follower_anim_timer
+	sta player_anim_frame
+	sta follower_anim_frame
 	lda #$01
 	sta input_frozen
-	sta $0680
-	sta $0681
-	sta $067D
-	sta $0682
+	sta janken_round_busy
+	sta janken_hands_redraw
+	sta janken_phase
+	sta result_pending
 @LA566:
 	rts
 ; add the round point, clear the boards
 JankenEndRound:
-	lda $0683
+	lda janken_round_done
 	cmp #$01
 	beq @LA571
 	jmp @LA60E
@@ -662,73 +664,73 @@ JankenEndRound:
 	bcs @LA584
 	jmp @LA60E
 @LA584:
-	lda $067E
+	lda round_point
 	cmp #$01
 	bne @LA592
 	clc
-	inc $0684
+	inc janken_player_score
 	jmp @LA59D
 @LA592:
 	lda $067F
 	cmp #$01
 	bne @LA59D
 	clc
-	inc $0685
+	inc janken_cpu_score
 @LA59D:
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
 	sta input_frozen
-	sta $067E
+	sta round_point
 	sta $067F
-	sta $067D
-	sta $0683
-	sta $0680
-	sta $0624
-	sta $0626
+	sta janken_phase
+	sta janken_round_done
+	sta janken_round_busy
+	sta player_anim_timer
+	sta player_anim_frame
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 	lda #$42
-	sta $06DD
-	sta $06E1
+	sta rect_src
+	sta nt_cursor
 	lda #$01
 	sta $06E2
 	sta $06DE
 	lda #$06
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	jsr DrawTileRect
 	jsr EndFrame
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 	lda #$98
-	sta $06DD
-	sta $06E1
+	sta rect_src
+	sta nt_cursor
 	lda #$01
 	sta $06E2
 	sta $06DE
 	lda #$06
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	jsr DrawTileRect
 @LA60E:
 	lda #$00
-	sta $0682
+	sta result_pending
 	rts
-; compare hands -> $067E (player) / $067F (opponent) point
+; on result_pending: compare janken_hand[0/1] -> round_point (player / opponent), set the animations
 JankenJudge:
-	lda $0682
+	lda result_pending
 	cmp #$01
 	beq @LA61E
 	jmp @LA722
 @LA61E:
-	lda $067B
+	lda janken_hand
 	cmp #$00
 	bne @LA664
 	lda $067C
@@ -737,35 +739,35 @@ JankenJudge:
 	lda $067C
 	cmp #$03
 	beq @LA64D
-	lda $067B
+	lda janken_hand
 	cmp $067C
 	beq @LA661
 	lda #$01
 	sta $067F
 	lda #$05
-	sta $06E7
+	sta player_anim_len
 	lda #$03
-	sta $06E8
+	sta follower_anim_len
 	jmp @LA661
 @LA64D:
 	lda #$01
-	sta $067E
+	sta round_point
 	lda #$17
 	sta sound_request
 	lda #$03
-	sta $06E7
+	sta player_anim_len
 	lda #$05
-	sta $06E8
+	sta follower_anim_len
 @LA661:
 	jmp @LA722
 @LA664:
-	lda $067B
+	lda janken_hand
 	cmp #$01
 	bne @LA6A3
 	lda $067C
 	cmp #$00
 	beq @LA691
-	lda $067B
+	lda janken_hand
 	cmp $067C
 	beq @LA6A0
 	lda #$01
@@ -773,27 +775,27 @@ JankenJudge:
 	lda #$10
 	sta sound_request
 	lda #$05
-	sta $06E7
+	sta player_anim_len
 	lda #$03
-	sta $06E8
+	sta follower_anim_len
 	jmp @LA6A0
 @LA691:
 	lda #$01
-	sta $067E
+	sta round_point
 	lda #$03
-	sta $06E7
+	sta player_anim_len
 	lda #$05
-	sta $06E8
+	sta follower_anim_len
 @LA6A0:
 	jmp @LA722
 @LA6A3:
-	lda $067B
+	lda janken_hand
 	cmp #$02
 	bne @LA6E4
 	lda $067C
 	cmp #$01
 	beq @LA6D2
-	lda $067B
+	lda janken_hand
 	cmp $067C
 	beq @LA6E1
 	lda $067C
@@ -802,27 +804,27 @@ JankenJudge:
 	lda #$01
 	sta $067F
 	lda #$05
-	sta $06E7
+	sta player_anim_len
 	lda #$03
-	sta $06E8
+	sta follower_anim_len
 	jmp @LA722
 @LA6D2:
 	lda #$01
-	sta $067E
+	sta round_point
 	lda #$03
-	sta $06E7
+	sta player_anim_len
 	lda #$05
-	sta $06E8
+	sta follower_anim_len
 @LA6E1:
 	jmp @LA722
 @LA6E4:  ; (not seen executing; reached by static analysis)
-	lda $067B
+	lda janken_hand
 	cmp #$03
 	bne @LA722
 	lda $067C
 	cmp #$01
 	beq @LA713
-	lda $067B
+	lda janken_hand
 	cmp $067C
 	beq @LA722
 	lda $067C
@@ -831,100 +833,102 @@ JankenJudge:
 	lda #$01
 	sta $067F
 	lda #$05
-	sta $06E7
+	sta player_anim_len
 	lda #$03
-	sta $06E8
+	sta follower_anim_len
 	jmp @LA722
 @LA713:  ; (not seen executing; reached by static analysis)
 	lda #$01
-	sta $067E
+	sta round_point
 	lda #$03
-	sta $06E7
+	sta player_anim_len
 	lda #$05
-	sta $06E8
+	sta follower_anim_len
 @LA722:
 	rts
 ; draw penguin and opponent (with cheer/sad animation)
 JankenDrawPlayers:
-	lda $067D
+	lda janken_phase
 	cmp #$01
 	bcs @LA738
 	lda #$03
-	sta $06E7
-	sta $06E8
+	sta player_anim_len
+	sta follower_anim_len
 	jsr DrawWalkers
 	jmp @LA73E
 @LA738:
-	jsr L11_A73F
-	jsr L11_A775
+	jsr JankenDrawThrowPose
+	jsr JankenAnimResult
 @LA73E:
 	rts
-L11_A73F:
+; phase 1: draw both players in the throwing pose (metasprites $18/$31)
+JankenDrawThrowPose:
 	lda #$00
 	sta loop_index
-	lda $067D
+	lda janken_phase
 	cmp #$01
 	beq @LA74E
 	jmp @LA774
 @LA74E:
 	clc
-	inc $0624
-	lda $0624
+	inc player_anim_timer
+	lda player_anim_timer
 	cmp #$03
 	bcc @LA75E
 	lda #$00
-	sta $0624
+	sta player_anim_timer
 @LA75E:
 	lda #$18
 	ldx walker_x
 	ldy walker_y
 	jsr DrawMetasprite
 	lda #$31
-	ldx $06FA
-	ldy $06FC
+	ldx walker1_x
+	ldy walker1_y
 	jsr DrawMetasprite
 @LA774:
 	rts
-L11_A775:
-	lda $067D
+; phase 2: play the win/lose animations of both players, then request the score
+JankenAnimResult:
+	lda janken_phase
 	cmp #$02
 	beq @LA77F
 	jmp @LA840
 @LA77F:
 	lda #$01
-	sta $0683
+	sta janken_round_done
 	lda #$00
 	sta loop_index
 @LA789:
 	ldy loop_index
-	lda $0624,y
+	lda player_anim_timer,y
 	clc
 	adc #$01
-	sta $0624,y
-	lda $0624,y
+	sta player_anim_timer,y
+	lda player_anim_timer,y
 	cmp #$0A
 	bcc @LA7CE
 	lda #$00
-	sta $0624,y
-	lda $0626,y
+	sta player_anim_timer,y
+	lda player_anim_frame,y
 	clc
 	adc #$01
-	sta $0626,y
-	lda $0626,y
-	cmp $06E7,y
+	sta player_anim_frame,y
+	lda player_anim_frame,y
+	cmp player_anim_len,y
 	bne @LA7CE
 	lda #$01
-	sta $0686
+	sta janken_score_redraw
 	ldy loop_index
-	lda $067E,y
+	lda round_point,y
 	cmp #$01
 	bne @LA7C9
 	lda #$00
-	sta $0626,y
+	sta player_anim_frame,y
 	jmp @LA7CE
 @LA7C9:
 	lda #$01
-	sta $0626,y
+	sta player_anim_frame,y
 @LA7CE:
 	clc
 	inc loop_index
@@ -933,26 +937,26 @@ L11_A775:
 	bcc @LA789
 	lda #$00
 	sta loop_index
-	lda $067E
+	lda round_point
 	cmp $067F
 	bne @LA7EE
 	lda #$00
-	sta $067D
+	sta janken_phase
 	jmp @LA840
 @LA7EE:
-	lda $067E
+	lda round_point
 	cmp #$01
 	bne @LA802
 	ldy loop_index
-	lda $0626,y
+	lda player_anim_frame,y
 	tay
-	lda DDA6C,y
+	lda JankenPlayerWinFrames,y
 	jmp @LA80C
 @LA802:
 	ldy loop_index
-	lda $0626,y
+	lda player_anim_frame,y
 	tay
-	lda DDA6F,y
+	lda JankenPlayerLoseFrames,y
 @LA80C:
 	ldx walker_x
 	ldy walker_y
@@ -963,25 +967,26 @@ L11_A775:
 	cmp #$01
 	bne @LA82D
 	ldy loop_index
-	lda $0626,y
+	lda player_anim_frame,y
 	tay
-	lda DDA74,y
+	lda JankenCpuWinFrames,y
 	jmp @LA837
 @LA82D:
 	ldy loop_index
-	lda $0626,y
+	lda player_anim_frame,y
 	tay
-	lda DDA77,y
+	lda JankenCpuLoseFrames,y
 @LA837:
-	ldx $06FA
-	ldy $06FC
+	ldx walker1_x
+	ldy walker1_y
 	jsr DrawMetasprite
 @LA840:
 	lda #$00
 	sta loop_index
 	rts
-L11_A846:
-	lda $067D
+; phase 1 -> 2 after 32 frames
+JankenRevealTimer:
+	lda janken_phase
 	cmp #$01
 	bne @LA869
 	lda #$02
@@ -991,7 +996,7 @@ L11_A846:
 	cmp #$20
 	bcc @LA869
 	lda #$02
-	sta $067D
+	sta janken_phase
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
@@ -999,46 +1004,46 @@ L11_A846:
 	rts
 ; add a strawberry to the winner's row
 JankenDrawScore:
-	lda $0686
+	lda janken_score_redraw
 	cmp #$01
 	beq @LA874
 	jmp @LA8BC
 @LA874:
 	lda #$40
-	sta $06DD
+	sta rect_src
 	lda #$06
 	sta $06DE
 	lda #$02
-	sta $06DF
-	sta $06E0
+	sta rect_w
+	sta rect_h
 	lda #$03
 	sta $06E2
 	lda #$01
-	sta $0672
-	sta $0673
-	lda $067E
+	sta rect_cols
+	sta rect_rows
+	lda round_point
 	cmp #$01
 	bne @LA8A9
-	ldy $0684
+	ldy janken_player_score
 	lda JankenPlayerScoreX,y
-	sta $06E1
+	sta nt_cursor
 	jsr DrawTileRect
 	jmp @LA8BC
 @LA8A9:
 	lda $067F
 	cmp #$01
 	bne @LA8BC
-	ldy $0685
+	ldy janken_cpu_score
 	lda JankenCpuScoreX,y
-	sta $06E1
+	sta nt_cursor
 	jsr DrawTileRect
 @LA8BC:
 	lda #$00
-	sta $0686
+	sta janken_score_redraw
 	rts
 ; 5 points: player wins / loses
 CheckJankenWin:
-	lda $0684
+	lda janken_player_score
 	cmp #$05
 	bcc @LA8DE
 	lda #$01
@@ -1046,11 +1051,11 @@ CheckJankenWin:
 	lda #$13
 	sta sound_request
 	lda #$03
-	sta $06E7
-	sta $06E8
+	sta player_anim_len
+	sta follower_anim_len
 	jmp @LA8F7
 @LA8DE:
-	lda $0685
+	lda janken_cpu_score
 	cmp #$05
 	bcc @LA8F7
 	lda #$01
@@ -1058,19 +1063,20 @@ CheckJankenWin:
 	lda #$16
 	sta sound_request
 	lda #$03
-	sta $06E7
-	sta $06E8
+	sta player_anim_len
+	sta follower_anim_len
 @LA8F7:
 	rts
-L11_A8F8:
-	lda $069B
+; step the two swapping bells as walkers 0/1 (swap_bell_x/y) and draw them (metasprite $52)
+BellsMoveSwapSprites:
+	lda swapping
 	cmp #$01
 	beq @LA902
 	jmp @LA96E
 @LA902:
 	lda #$01
 	sta walker_moving
-	sta $06EA
+	sta walker1_moving
 	lda #$00
 	sta loop_index
 	lda #$05
@@ -1082,21 +1088,21 @@ L11_A8F8:
 	sta $0621
 	sta $0623
 	ldy loop_index
-	lda $0687,y
+	lda swap_bell_x,y
 	sta walker_x_tmp,y
-	lda $0689,y
+	lda swap_bell_y,y
 	sta walker_y_tmp,y
 	jsr StepWalker
 	ldy loop_index
 	lda walker_x_tmp,y
-	sta $0687,y
+	sta swap_bell_x,y
 	lda walker_y_tmp,y
-	sta $0689,y
+	sta swap_bell_y,y
 	lda loop_index
 	bne @LA953
 	lda #$52
-	ldx $0687
-	ldy $0689
+	ldx swap_bell_x
+	ldy swap_bell_y
 	jmp @LA95B
 @LA953:
 	lda #$52
@@ -1115,33 +1121,33 @@ L11_A8F8:
 	rts
 ; new round: pick hiding bell + swap pair from RandomMod8
 BellsHideFriend:
-	lda $0691
+	lda bells_new_pair
 	cmp #$01
 	beq @LA979
 	jmp @LAA2E
 @LA979:
 	lda #$00
 	sta loop_index
-	sta $069A
-	sta $06B6
+	sta swap_done
+	sta penguin_out
 @LA984:
 	jsr RandomMod8
 	ldy loop_index
-	sta $068B,y
+	sta swap_bells,y
 	tay
 	lda BellY,y
 	ldy loop_index
-	sta $0689,y
+	sta swap_bell_y,y
 	ldy loop_index
-	lda $068B,y
+	lda swap_bells,y
 	tay
 	lda BellX,y
 	ldy loop_index
-	sta $0687,y
+	sta swap_bell_x,y
 	lda loop_index
 	cmp #$01
 	bne @LA9CF
-	lda $068B
+	lda swap_bells
 	cmp $068C
 	bne @LA9CF
 	clc
@@ -1169,13 +1175,13 @@ BellsHideFriend:
 	sta $0601
 	jmp @LA984
 @LA9EF:
-	lda $0693
+	lda penguin_launched
 	cmp #$01
 	beq @LAA22
-	lda $068B
-	sta $069D
-	ldy $068B
-	lda DDA96,y
+	lda swap_bells
+	sta hiding_bell
+	ldy swap_bells
+	lda BellsPenguinStopX,y
 	sta walker_target_px
 	lda BellY,y
 	sta walker_y
@@ -1184,32 +1190,32 @@ BellsHideFriend:
 	lda #$08
 	sta walker_x
 	lda #$03
-	sta $06F0
-	sta $06E7
+	sta player_facing
+	sta player_anim_len
 	lda #$01
-	sta $0693
+	sta penguin_launched
 @LAA22:
-	lda $069B
+	lda swapping
 	cmp #$01
 	bne @LAA2E
 	lda #$01
-	sta $0699
+	sta swap_request
 @LAA2E:
 	lda #$00
 	sta loop_index
-	sta $0691
+	sta bells_new_pair
 	rts
 ; frame-counter based number 0-7
 RandomMod8:
 	lda #$00
-	sta $064A
-	sta $064B
-	sta $063A
-	sta $063B
-	sta $0614
+	sta game_tmp4
+	sta game_tmp5
+	sta snap_x
+	sta snap_y
+	sta div_remainder
 	sta $0615
 	lda #$08
-	sta $063A
+	sta snap_x
 	lda game_rng
 	and #$01
 	bne @LAA5B
@@ -1220,45 +1226,46 @@ RandomMod8:
 	asl a
 	asl a
 	asl a
-	sta $064B
+	sta game_tmp5
 	lda $0601
 	lsr a
 	lsr a
 	clc
 	adc game_rng
-	sta $064A
+	sta game_tmp4
 	lda #$00
-	sta $0614
+	sta div_remainder
 	ldy #$10
 	clc
-	rol $064A
-	rol $064B
+	rol game_tmp4
+	rol game_tmp5
 @LAA7E:
-	rol $0614
+	rol div_remainder
 	bcs @LAA8B
-	lda $0614
-	cmp $063A
+	lda div_remainder
+	cmp snap_x
 	bcc @LAA95
 @LAA8B:
-	lda $0614
-	sbc $063A
-	sta $0614
+	lda div_remainder
+	sbc snap_x
+	sta div_remainder
 	sec
 @LAA95:
-	rol $064A
-	rol $064B
+	rol game_tmp4
+	rol game_tmp5
 	dey
 	bne @LAA7E
-	lda $0614
+	lda div_remainder
 	rts
-L11_AAA2:
-	lda $0695
+; step the penguin toward its stop x and draw it (until penguin_hop)
+BellsPenguinFlyIn:
+	lda penguin_hop
 	cmp #$01
 	beq @LAAE4
 	lda #$01
 	sta walk_speed
 	sta walker_moving
-	sta $06EA
+	sta walker1_moving
 	lda #$00
 	sta loop_index
 	ldy loop_index
@@ -1272,603 +1279,618 @@ L11_AAA2:
 	sta walker_x,y
 	lda walker_y_tmp,y
 	sta walker_y,y
-	lda $06A5
+	lda penguin_hidden
 	cmp #$01
 	beq @LAAE4
 	jsr DrawPlayerSprite
 @LAAE4:
 	rts
-L11_AAE5:
-	lda $0699
+; on swap_request: classify the pair (swap_type 1-8), erase both bells from the background
+BellsStartSwap:
+	lda swap_request
 	cmp #$01
 	beq @LAAEF
 	jmp @LAB91
 @LAAEF:
-	lda $0687
-	sta $06A9
-	lda $0689
-	sta $06AA
+	lda swap_bell_x
+	sta swap_x0
+	lda swap_bell_y
+	sta swap_y0
 	lda $0688
-	sta $0610
+	sta snap_x_frac
 	lda $068A
-	sta $0611
-	lda $0687
+	sta snap_y_frac
+	lda swap_bell_x
 	cmp $0688
 	bne @LAB27
-	lda $0689
+	lda swap_bell_y
 	cmp $068A
 	bcs @LAB1F
 	lda #$01
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB1F:
 	lda #$02
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB27:
-	lda $0689
+	lda swap_bell_y
 	cmp $068A
 	bne @LAB47
-	lda $0687
+	lda swap_bell_x
 	cmp $0688
 	bcc @LAB3F
 	lda #$03
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB3F:
 	lda #$04
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB47:
-	lda $0689
+	lda swap_bell_y
 	cmp $068A
 	bcs @LAB67
-	lda $0687
+	lda swap_bell_x
 	cmp $0688
 	bcs @LAB5F
 	lda #$05
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB5F:
 	lda #$07
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB67:
-	lda $0687
+	lda swap_bell_x
 	cmp $0688
 	bcs @LAB77
 	lda #$08
-	sta $068F
+	sta swap_type
 	jmp @LAB7C
 @LAB77:
 	lda #$06
-	sta $068F
+	sta swap_type
 @LAB7C:
 	lda #$01
-	sta $0690
+	sta swap_leg
 	lda #$00
-	sta $0699
+	sta swap_request
 	lda #$01
-	sta $069B
+	sta swapping
 	jsr EndFrame
-	jsr L11_B0B3
+	jsr EraseSwapBells
 @LAB91:
 	rts
-L11_AB92:
+; dispatch on swap_type: set the walker targets of the current leg
+BellsSwapStep:
 	lda #$00
 	sta loop_index
-	lda $068F
+	lda swap_type
 	jsr JumpTableDispatch
-	.word L11_ABB0
-	.word L11_ABB3
-	.word L11_AC33
-	.word L11_ACB3
-	.word L11_AD33
-	.word L11_ADB3
-	.word L11_AE33
-	.word L11_AEB3
-	.word L11_AF33
-L11_ABAF:
+	.word BellsSwapNone
+	.word BellsSwapType1
+	.word BellsSwapType2
+	.word BellsSwapType3
+	.word BellsSwapType4
+	.word BellsSwapType5
+	.word BellsSwapType6
+	.word BellsSwapType7
+	.word BellsSwapType8
+; shared rts of the swap-type handlers
+BellsSwapStepDone:
 	rts
-L11_ABB0:
-	jmp L11_ABAF
-L11_ABB3:
-	lda $0690
+; swap_type 0: nothing
+BellsSwapNone:
+	jmp BellsSwapStepDone
+; same column, bell 0 above: 3-leg path
+BellsSwapType1:
+	lda swap_leg
 	cmp #$01
 	bne @LABD9
-	lda $06A9
+	lda swap_x0
 	clc
 	adc #$10
 	sta walker_target_px
-	lda $0610
+	lda snap_x_frac
 	sec
 	sbc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$04
 	sta walker_dir
 	lda #$03
-	sta $06EE
+	sta walker1_dir
 	jmp @LAC2B
 @LABD9:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LABF9
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAC2B
 @LABF9:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAC19
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$03
 	sta walker_dir
 	lda #$04
-	sta $06EE
+	sta walker1_dir
 	jmp @LAC2B
 @LAC19:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LAC2B
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAC2B:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AC33:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; same column, bell 0 below
+BellsSwapType2:
+	lda swap_leg
 	cmp #$01
 	bne @LAC59
-	lda $06A9
+	lda swap_x0
 	clc
 	adc #$10
 	sta walker_target_px
-	lda $0610
+	lda snap_x_frac
 	sec
 	sbc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$04
 	sta walker_dir
 	lda #$03
-	sta $06EE
+	sta walker1_dir
 	jmp @LACAB
 @LAC59:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LAC79
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LACAB
 @LAC79:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAC99
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$03
 	sta walker_dir
 	lda #$04
-	sta $06EE
+	sta walker1_dir
 	jmp @LACAB
 @LAC99:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LACAB
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LACAB:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_ACB3:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; same row, bell 0 right of bell 1
+BellsSwapType3:
+	lda swap_leg
 	cmp #$01
 	bne @LACD9
-	lda $06AA
+	lda swap_y0
 	clc
 	adc #$20
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	sec
 	sbc #$20
-	sta $06EC
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAD2B
 @LACD9:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LACF9
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$03
 	sta walker_dir
 	lda #$04
-	sta $06EE
+	sta walker1_dir
 	jmp @LAD2B
 @LACF9:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAD19
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LAD2B
 @LAD19:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LAD2B
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAD2B:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AD33:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; same row, bell 0 left of bell 1
+BellsSwapType4:
+	lda swap_leg
 	cmp #$01
 	bne @LAD59
-	lda $06AA
+	lda swap_y0
 	sec
 	sbc #$20
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	clc
 	adc #$20
-	sta $06EC
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LADAB
 @LAD59:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LAD79
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$04
 	sta walker_dir
 	lda #$03
-	sta $06EE
+	sta walker1_dir
 	jmp @LADAB
 @LAD79:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAD99
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LADAB
 @LAD99:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LADAB
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LADAB:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_ADB3:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; bell 0 above-left of bell 1
+BellsSwapType5:
+	lda swap_leg
 	cmp #$01
 	bne @LADD9
-	lda $06AA
+	lda swap_y0
 	clc
 	adc #$10
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	sec
 	sbc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAE2B
 @LADD9:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LADF9
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$04
 	sta walker_dir
 	lda #$03
-	sta $06EE
+	sta walker1_dir
 	jmp @LAE2B
 @LADF9:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAE19
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAE2B
 @LAE19:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bcc @LAE2B
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAE2B:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AE33:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; bell 0 below-right of bell 1
+BellsSwapType6:
+	lda swap_leg
 	cmp #$01
 	bne @LAE59
-	lda $06AA
+	lda swap_y0
 	sec
 	sbc #$10
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	clc
 	adc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LAEAB
 @LAE59:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LAE79
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$03
 	sta walker_dir
 	lda #$04
-	sta $06EE
+	sta walker1_dir
 	jmp @LAEAB
 @LAE79:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAE99
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LAEAB
 @LAE99:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LAEAB
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAEAB:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AEB3:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; bell 0 above-right of bell 1
+BellsSwapType7:
+	lda swap_leg
 	cmp #$01
 	bne @LAED9
-	lda $06AA
+	lda swap_y0
 	clc
 	adc #$10
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	sec
 	sbc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAF2B
 @LAED9:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LAEF9
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$03
 	sta walker_dir
 	lda #$04
-	sta $06EE
+	sta walker1_dir
 	jmp @LAF2B
 @LAEF9:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAF19
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$02
 	sta walker_dir
 	lda #$01
-	sta $06EE
+	sta walker1_dir
 	jmp @LAF2B
 @LAF19:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LAF2B
 	lda #$01
-	sta $069A
-	jsr L11_B100
-	jsr L11_B14F
+	sta swap_done
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAF2B:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AF33:
-	lda $0690
+	sta unused_0692
+	jmp BellsSwapStepDone
+; bell 0 below-left of bell 1
+BellsSwapType8:
+	lda swap_leg
 	cmp #$01
 	bne @LAF59
-	lda $06AA
+	lda swap_y0
 	sec
 	sbc #$10
 	sta walker_target_px
-	lda $0611
+	lda snap_y_frac
 	clc
 	adc #$10
-	sta $06EC
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LAFAE
 @LAF59:
-	lda $0690
+	lda swap_leg
 	cmp #$02
 	bne @LAF79
-	lda $0610
+	lda snap_x_frac
 	sta walker_target_px
-	lda $06A9
-	sta $06EC
+	lda swap_x0
+	sta walker1_target_px
 	lda #$04
 	sta walker_dir
 	lda #$03
-	sta $06EE
+	sta walker1_dir
 	jmp @LAFAE
 @LAF79:
-	lda $0690
+	lda swap_leg
 	cmp #$03
 	bne @LAF99
-	lda $0611
+	lda snap_y_frac
 	sta walker_target_px
-	lda $06AA
-	sta $06EC
+	lda swap_y0
+	sta walker1_target_px
 	lda #$01
 	sta walker_dir
 	lda #$02
-	sta $06EE
+	sta walker1_dir
 	jmp @LAFAE
 @LAF99:
-	lda $0690
+	lda swap_leg
 	cmp #$04
 	bcc @LAFAE
 	lda #$01
-	sta $069A
+	sta swap_done
 	jsr EndFrame
-	jsr L11_B100
-	jsr L11_B14F
+	jsr BellsFinishSwap
+	jsr BellsTrackHidden
 @LAFAE:
 	lda #$00
-	sta $0692
-	jmp L11_ABAF
-L11_AFB6:
+	sta unused_0692
+	jmp BellsSwapStepDone
+; A = bell: stamp the lifted-bell picture (hidden nametable $0400) over it
+DrawBellOpen:
 	tay
-	lda DDA9E,y
-	sta $06E1
-	lda DDAA6,y
+	lda BellTileLo,y
+	sta nt_cursor
+	lda BellTileHi,y
 	sta $06E2
 	lda #$00
-	sta $06DD
+	sta rect_src
 	lda #$04
 	sta $06DE
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$02
-	sta $0673
+	sta rect_rows
 	lda #$04
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	jsr DrawTileRect
 	rts
-L11_AFE5:
+; A = bell: copy the screen's own tiles back over it (bell closed)
+RestoreBellTiles:
 	tay
-	lda DDA9E,y
-	sta $06E1
-	sta $06DD
-	lda DDAA6,y
+	lda BellTileLo,y
+	sta nt_cursor
+	sta rect_src
+	lda BellTileHi,y
 	sta $06E2
 	sta $06DE
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$02
-	sta $0673
+	sta rect_rows
 	lda #$04
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	jsr DrawTileRect
 	rts
-L11_B010:
-	lda $06A1
+; penguin at its stop x: lift the bell, wait 1 s, hop up toward it
+BellsPenguinEnterBell:
+	lda bells_choosing
 	cmp #$01
 	bne @LB01A
 	jmp @LB094
 @LB01A:
-	lda $069C
+	lda penguin_enter
 	cmp #$00
 	beq @LB094
-	ldy $068B
+	ldy swap_bells
 	lda walker_x
-	cmp DDA96,y
+	cmp BellsPenguinStopX,y
 	bcc @LB094
 	lda #$01
-	sta $0695
-	sta $06D8
-	lda $068B
-	jsr L11_AFB6
+	sta penguin_hop
+	sta a_lock
+	lda swap_bells
+	jsr DrawBellOpen
 	lda #$01
 	sta scene_wait_seconds
 	jsr TickSeconds
@@ -1878,72 +1900,74 @@ L11_B010:
 	jmp @LB094
 @LB04D:
 	lda #$01
-	sta $061A
+	sta jump_active
 	lda #$00
-	sta $069C
+	sta penguin_enter
 	lda walker_y
 	sec
 	sbc #$18
-	sta $0697
+	sta jump_floor_y
 	lda #$03
-	sta $06E5
+	sta jump_velocity
 	lda #$00
-	sta $0604
-	ldy $068B
+	sta jump_timer
+	ldy swap_bells
 	lda BellX,y
 	cmp walker_x
 	bcc @LB086
 	lda #$04
 	sta walker_dir
-	ldy $068B
+	ldy swap_bells
 	lda BellX,y
 	sta walker_target_px
 	jmp @LB094
 @LB086:
 	lda #$03
 	sta walker_dir
-	ldy $068B
+	ldy swap_bells
 	lda BellX,y
 	sta walker_target_px
 @LB094:
 	rts
-L11_B095:
-	lda $061A
+; penguin under the bell: hide it and start the swaps
+BellsCheckPenguinHidden:
+	lda jump_active
 	cmp #$01
 	bne @LB0B2
-	ldy $068B
+	ldy swap_bells
 	lda BellX,y
 	cmp walker_x
 	bne @LB0B2
 	lda #$01
-	sta $0699
-	sta $069B
-	sta $06A5
+	sta swap_request
+	sta swapping
+	sta penguin_hidden
 @LB0B2:
 	rts
-L11_B0B3:
+; replace both bells of the pair with empty sky (hidden nametable $0408)
+EraseSwapBells:
 	lda #$00
 	sta loop_index
 	lda #$08
-	sta $06DD
+	sta rect_src
 	lda #$04
 	sta $06DE
 	lda #$04
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 @LB0CC:
 	ldy loop_index
-	lda $068B,y
+	lda swap_bells,y
 	tay
-	lda DDA9E,y
-	sta $06E1
-	lda DDAA6,y
+	lda BellTileLo,y
+	sta nt_cursor
+	lda BellTileHi,y
 	sta $06E2
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 	jsr EndFrame
 	jsr DrawTileRect
 	clc
@@ -1954,29 +1978,30 @@ L11_B0B3:
 	lda #$00
 	sta loop_index
 	rts
-L11_B100:
+; swap done: draw the pair once more, then put both bells back into the background
+BellsFinishSwap:
 	lda #$00
 	sta loop_index
 	lda #$04
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
-	jsr L11_A8F8
+	sta rect_h
+	jsr BellsMoveSwapSprites
 	jsr EndFrame
 @LB115:
 	ldy loop_index
-	lda $068B,y
+	lda swap_bells,y
 	tay
-	lda DDA9E,y
-	sta $06E1
-	sta $06DD
-	lda DDAA6,y
+	lda BellTileLo,y
+	sta nt_cursor
+	sta rect_src
+	lda BellTileHi,y
 	sta $06E2
 	sta $06DE
 	lda #$01
-	sta $0672
+	sta rect_cols
 	lda #$03
-	sta $0673
+	sta rect_rows
 	jsr DrawTileRect
 	jsr EndFrame
 	clc
@@ -1987,27 +2012,29 @@ L11_B100:
 	lda #$00
 	sta loop_index
 	rts
-L11_B14F:
-	lda $068B
-	cmp $069D
+; if the hiding bell was swapped, hiding_bell = the other bell of the pair
+BellsTrackHidden:
+	lda swap_bells
+	cmp hiding_bell
 	bne @LB160
 	lda $068C
-	sta $069D
+	sta hiding_bell
 	jmp @LB16E
 @LB160:
 	lda $068C
-	cmp $069D
+	cmp hiding_bell
 	bne @LB16E
-	lda $068B
-	sta $069D
+	lda swap_bells
+	sta hiding_bell
 @LB16E:
 	rts
-L11_B16F:
-	lda $061A
+; penguin hop physics; after a 3-miss reveal wait 2 s, close the bell, fail the round
+BellsPenguinJump:
+	lda jump_active
 	cmp #$01
 	bcc @LB1B2
 	lda #$01
-	sta $066B
+	sta dpad_lock
 	lda #$00
 	sta walker_y_tmp
 	lda walker_y
@@ -2029,37 +2056,38 @@ L11_B16F:
 	sta walker_y
 @LB1B2:
 	lda walker_y
-	cmp $0697
+	cmp jump_floor_y
 	bne @LB1FB
-	lda $06A8
+	lda bell_reveal
 	cmp #$01
 	bne @LB1FB
 	lda #$01
-	sta $066B
+	sta dpad_lock
 	lda #$02
 	sta scene_wait_seconds
 	jsr TickSeconds
 	lda scene_seconds
 	cmp scene_wait_seconds
 	bcc @LB1FB
-	lda $069D
-	jsr L11_AFE5
+	lda hiding_bell
+	jsr RestoreBellTiles
 	lda #$00
 	sta scene_seconds
 	sta scene_frames
 	lda #$00
-	sta $06A8
+	sta bell_reveal
 	lda #$04
-	sta $06A3
+	sta bell_misses
 	lda #$02
-	sta $067E
+	sta round_point
 	lda #$00
-	sta $066B
-	sta $06D8
+	sta dpad_lock
+	sta a_lock
 @LB1FB:
 	rts
-L11_B1FC:
-	lda $0695
+; draw the penguin (metasprite 4) while penguin_hop
+BellsDrawPenguinHop:
+	lda penguin_hop
 	cmp #$01
 	bne @LB20E
 	lda #$04
@@ -2068,149 +2096,154 @@ L11_B1FC:
 	jsr DrawMetasprite
 @LB20E:
 	rts
-L11_B20F:
-	jsr L11_AAE5
-	jsr L11_AB92
-	jsr L11_A8F8
-	lda $069A
+; run the swap; after 5 swaps enter the choosing phase (bells_choosing)
+BellsSwapUpdate:
+	jsr BellsStartSwap
+	jsr BellsSwapStep
+	jsr BellsMoveSwapSprites
+	lda swap_done
 	cmp #$00
 	beq @LB27B
-	lda $0694
+	lda swap_count
 	cmp #$05
 	bcs @LB23C
 	lda #$01
-	sta $0691
+	sta bells_new_pair
 	lda #$00
-	sta $069A
-	sta $0690
+	sta swap_done
+	sta swap_leg
 	sta walker_target_px
 	sta walker_dir
 	jmp @LB27B
 @LB23C:
 	lda #$01
-	sta $06A1
+	sta bells_choosing
 	lda #$00
-	sta $0695
-	sta $069A
-	sta $0690
-	sta $0694
-	sta $069B
-	sta $0691
+	sta penguin_hop
+	sta swap_done
+	sta swap_leg
+	sta swap_count
+	sta swapping
+	sta bells_new_pair
 	sta walker_dir
 	sta walker_x
 	sta walker_y
-	sta $061A
+	sta jump_active
 	sta walker_target_px
-	sta $0697
-	sta $06D5
+	sta jump_floor_y
+	sta jump_falling
 	sta scene_frames
 	sta scene_seconds
-	sta $0694
-	sta $0693
+	sta swap_count
+	sta penguin_launched
 	lda #$01
-	sta $069C
+	sta penguin_enter
 @LB27B:
 	rts
-L11_B27C:
-	ldy $069E
-	lda DDAAE,y
-	sta $069F
-	lda DDAB6,y
-	sta $06A0
+; cursor_bell -> cursor_x/cursor_y
+BellsCursorPos:
+	ldy cursor_bell
+	lda BellCursorX,y
+	sta cursor_x
+	lda BellCursorY,y
+	sta cursor_y
 	rts
-L11_B28C:
-	lda $06A2
+; draw the cursor (metasprite $11) unless a pick is animating
+BellsDrawCursor:
+	lda pick_anim
 	cmp #$01
 	beq @LB29E
 	lda #$11
-	ldx $069F
-	ldy $06A0
+	ldx cursor_x
+	ldy cursor_y
 	jsr DrawMetasprite
 @LB29E:
 	rts
-	lda $06A7
+; unreferenced: older copy of the miss effect, uses the follower animation counters
+BellsDrawMissFxUnused:  ; (not seen executing; found by linear sweep)
+	lda miss_fx
 	cmp #$01
 	bne @LB2DC
 	clc
-	inc $0625
-	lda $0625
+	inc follower_anim_timer
+	lda follower_anim_timer
 	cmp #$0A
 	bne @LB2C9
 	lda #$00
-	sta $0625
+	sta follower_anim_timer
 	clc
-	inc $0627
-	lda $0627
+	inc follower_anim_frame
+	lda follower_anim_frame
 	cmp #$0A
 	bne @LB2C9
 	lda #$00
-	sta $0627
-	sta $06A7
+	sta follower_anim_frame
+	sta miss_fx
 @LB2C9:  ; (not seen executing; found by linear sweep)
-	lda $06A0
+	lda cursor_y
 	sec
 	sbc #$34
 	tay
-	ldx $0627
-	lda DDADE,x
-	ldx $069F
+	ldx follower_anim_frame
+	lda BellsMissFxFrames,x
+	ldx cursor_x
 	jsr DrawMetasprite
 @LB2DC:  ; (not seen executing; found by linear sweep)
 	rts
 ; d-pad presses move the bell cursor (+-1, +-4)
 BellsMoveCursor:
-	lda $066B
+	lda dpad_lock
 	cmp #$01
 	beq @LB33B
-	lda $069F
+	lda cursor_x
 	cmp #$20
 	beq @LB2F8
 	lda pad1_new
 	and #$02
 	beq @LB2F8
 	sec
-	dec $069E
+	dec cursor_bell
 	jmp @LB33B
 @LB2F8:
-	lda $069F
+	lda cursor_x
 	cmp #$E0
 	beq @LB30C
 	lda pad1_new
 	and #$01
 	beq @LB30C
 	clc
-	inc $069E
+	inc cursor_bell
 	jmp @LB33B
 @LB30C:
-	lda $06A0
+	lda cursor_y
 	cmp #$68
 	beq @LB325
 	lda pad1_new
 	and #$08
 	beq @LB325
-	lda $069E
+	lda cursor_bell
 	sec
 	sbc #$04
-	sta $069E
+	sta cursor_bell
 	jmp @LB33B
 @LB325:
-	lda $06A0
+	lda cursor_y
 	cmp #$C8
 	beq @LB33B
 	lda pad1_new
 	and #$04
 	beq @LB33B
-	lda $069E
+	lda cursor_bell
 	clc
 	adc #$04
-	sta $069E
+	sta cursor_bell
 @LB33B:
 	rts
 ; A: compare cursor bell with the hiding bell
 BellsCheckPick:
-	lda $06B6
+	lda penguin_out
 	bne @LB37B
-	lda $06D8
+	lda a_lock
 	cmp #$01
 	bne @LB34B
 	jmp @LB37B
@@ -2219,198 +2252,200 @@ BellsCheckPick:
 	and #$80
 	beq @LB37B
 	lda #$01
-	sta $06A2
-	sta $066B
-	sta $0682
-	lda $069E
-	cmp $069D
+	sta pick_anim
+	sta dpad_lock
+	sta result_pending
+	lda cursor_bell
+	cmp hiding_bell
 	bne @LB371
 	lda #$01
-	sta $0676
+	sta hit_result
 	lda #$17
 	sta sound_request
 	jmp @LB37B
 @LB371:
 	lda #$02
-	sta $0676
+	sta hit_result
 	lda #$10
 	sta sound_request
 @LB37B:
 	rts
-L11_B37C:
-	lda $0682
+; resolve a pick: right -> lift bell, penguin pops out; wrong -> lift bell, count a miss
+BellsPickResult:
+	lda result_pending
 	cmp #$01
 	beq @LB386
 	jmp @LB3E5
 @LB386:
 	lda #$00
-	sta $0682
-	lda $0676
+	sta result_pending
+	lda hit_result
 	cmp #$01
 	beq @LB395
 	jmp @LB3A1
 @LB395:
-	lda $069E
-	jsr L11_AFB6
-	jsr L11_B57D
+	lda cursor_bell
+	jsr DrawBellOpen
+	jsr BellsPenguinPopOut
 	jmp @LB3E5
 @LB3A1:
-	lda $0676
+	lda hit_result
 	cmp #$02
 	beq @LB3AB
 	jmp @LB3E5
 @LB3AB:
-	lda $069E
-	jsr L11_AFB6
+	lda cursor_bell
+	jsr DrawBellOpen
 	lda #$01
-	sta $06A7
+	sta miss_fx
 	lda #$00
-	sta $0626
-	sta $0627
-	sta $0624
-	sta $0625
+	sta player_anim_frame
+	sta follower_anim_frame
+	sta player_anim_timer
+	sta follower_anim_timer
 	clc
-	inc $06A3
-	lda $06A3
+	inc bell_misses
+	lda bell_misses
 	cmp #$03
 	bcc @LB3D2
 	jmp @LB3E5
 @LB3D2:
 	lda #$01
-	sta $06A2
+	sta pick_anim
 	lda #$00
-	sta $0626
-	sta $0627
-	sta $0624
-	sta $0625
+	sta player_anim_frame
+	sta follower_anim_frame
+	sta player_anim_timer
+	sta follower_anim_timer
 @LB3E5:
 	rts
-L11_B3E6:
-	lda $06A2
+; animate the picked bell 160 frames; after the 3rd miss lift the right bell
+BellsPickAnim:
+	lda pick_anim
 	cmp #$01
 	beq @LB3F0
 	jmp @LB48A
 @LB3F0:
 	lda #$01
-	sta $06D8
-	sta $066B
+	sta a_lock
+	sta dpad_lock
 	clc
-	inc $0624
-	lda $0624
+	inc player_anim_timer
+	lda player_anim_timer
 	cmp #$0A
 	bne @LB454
 	lda #$00
-	sta $0624
+	sta player_anim_timer
 	clc
-	inc $0626
-	lda $0626
+	inc player_anim_frame
+	lda player_anim_frame
 	cmp #$10
 	bne @LB454
 	lda #$00
-	sta $0626
-	sta $06A7
-	lda $06A3
+	sta player_anim_frame
+	sta miss_fx
+	lda bell_misses
 	cmp #$03
 	bcc @LB436
 	lda #$01
-	sta $06A8
-	sta $06D8
-	sta $066B
-	lda $069D
-	jsr L11_AFB6
-	jsr L11_B57D
+	sta bell_reveal
+	sta a_lock
+	sta dpad_lock
+	lda hiding_bell
+	jsr DrawBellOpen
+	jsr BellsPenguinPopOut
 @LB436:
-	lda $0676
+	lda hit_result
 	cmp #$01
 	bne @LB445
 	lda #$01
-	sta $067E
+	sta round_point
 	jmp @LB48A
 @LB445:
-	lda $0676
+	lda hit_result
 	cmp #$02
 	bne @LB451
 	lda #$02
-	sta $067E
+	sta round_point
 @LB451:
 	jmp @LB48A
 @LB454:
-	ldy $0626
-	lda $0676
+	ldy player_anim_frame
+	lda hit_result
 	cmp #$02
 	beq @LB464
-	lda DDABE,y
+	lda BellsPickRightFrames,y
 	jmp @LB467
 @LB464:
-	lda DDACE,y
+	lda BellsPickWrongFrames,y
 @LB467:
-	ldx $069F
-	ldy $06A0
+	ldx cursor_x
+	ldy cursor_y
 	jsr DrawMetasprite
-	lda $06A7
+	lda miss_fx
 	cmp #$01
 	bne @LB48A
-	lda $06A0
+	lda cursor_y
 	sec
 	sbc #$34
 	tay
-	ldx $0626
-	lda DDADE,x
-	ldx $069F
+	ldx player_anim_frame
+	lda BellsMissFxFrames,x
+	ldx cursor_x
 	jsr DrawMetasprite
 @LB48A:
 	rts
 ; count wins (3 = clear) and failed rounds (3 = lose)
 BellsRoundResult:
-	lda $067E
+	lda round_point
 	cmp #$01
 	bne @LB4CE
-	lda $069D
-	jsr L11_AFE5
+	lda hiding_bell
+	jsr RestoreBellTiles
 	clc
-	inc $06A4
-	lda $06A4
+	inc bell_rounds_won
+	lda bell_rounds_won
 	sta strawberries
 	lda #$01
 	sta strawberries_redraw
-	lda $06A4
+	lda bell_rounds_won
 	cmp #$03
 	bcs @LB4BE
-	jsr L11_B535
+	jsr BellsResetRound
 	lda #$01
-	sta $0691
+	sta bells_new_pair
 	lda #$00
-	sta $067E
+	sta round_point
 	jmp @LB534
 @LB4BE:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta stage_won
 	lda #$13
 	sta sound_request
-	jsr L11_B535
+	jsr BellsResetRound
 	jmp @LB534
 @LB4CE:
-	lda $067E
+	lda round_point
 	cmp #$02
 	bne @LB534
 	lda #$00
-	sta $06A2
-	lda $06A3
+	sta pick_anim
+	lda bell_misses
 	cmp #$03
 	bcc @LB514
 	lda #$00
-	sta $06A3
-	lda $06A8
+	sta bell_misses
+	lda bell_reveal
 	cmp #$01
 	beq @LB514
-	lda $069E
-	jsr L11_AFE5
-	lda $069D
-	jsr L11_AFE5
-	jsr L11_B535
+	lda cursor_bell
+	jsr RestoreBellTiles
+	lda hiding_bell
+	jsr RestoreBellTiles
+	jsr BellsResetRound
 	clc
-	inc $06A6
-	lda $06A6
+	inc bell_rounds_failed
+	lda bell_rounds_failed
 	cmp #$03
 	bcc @LB51A
 	lda #$01
@@ -2419,27 +2454,28 @@ BellsRoundResult:
 	sta sound_request
 	jmp @LB534
 @LB514:
-	lda $069E
-	jsr L11_AFE5
+	lda cursor_bell
+	jsr RestoreBellTiles
 @LB51A:
 	lda #$00
-	sta $067E
-	sta $06D8
-	sta $066B
-	sta $0676
-	sta $0626
-	sta $0627
-	sta $0624
-	sta $0625
+	sta round_point
+	sta a_lock
+	sta dpad_lock
+	sta hit_result
+	sta player_anim_frame
+	sta follower_anim_frame
+	sta player_anim_timer
+	sta follower_anim_timer
 @LB534:
 	rts
-L11_B535:
+; clear $0687-$06A1 and the pick state, start a new round
+BellsResetRound:
 	lda #$00
 	sta loop_index
 @LB53A:
 	ldy loop_index
 	lda #$00
-	sta $0687,y
+	sta swap_bell_x,y
 	clc
 	inc loop_index
 	lda loop_index
@@ -2448,46 +2484,47 @@ L11_B535:
 	lda #$00
 	sta loop_index
 	lda #$01
-	sta $069C
+	sta penguin_enter
 	lda #$01
-	sta $0691
+	sta bells_new_pair
 	lda #$00
-	sta $06A5
-	sta $06A2
-	sta $0626
-	sta $0627
-	sta $0624
-	sta $0625
-	sta $06D8
-	sta $0676
-	sta $06A3
-	sta $066B
+	sta penguin_hidden
+	sta pick_anim
+	sta player_anim_frame
+	sta follower_anim_frame
+	sta player_anim_timer
+	sta follower_anim_timer
+	sta a_lock
+	sta hit_result
+	sta bell_misses
+	sta dpad_lock
 	rts
-L11_B57D:
+; penguin jumps out of hiding_bell toward its stop x
+BellsPenguinPopOut:
 	lda #$01
-	sta $061A
-	sta $0695
-	sta $066B
+	sta jump_active
+	sta penguin_hop
+	sta dpad_lock
 	lda #$01
 	sta walk_speed
-	sta $06B6
-	ldy $069D
+	sta penguin_out
+	ldy hiding_bell
 	lda BellY,y
 	sec
 	sbc #$18
 	sta walker_y
 	lda BellX,y
 	sta walker_x
-	ldy $069D
-	lda DDA96,y
+	ldy hiding_bell
+	lda BellsPenguinStopX,y
 	sta walker_target_px
-	ldy $069D
+	ldy hiding_bell
 	lda BellY,y
-	sta $0697
+	sta jump_floor_y
 	lda #$02
-	sta $06E5
+	sta jump_velocity
 	lda #$00
-	sta $0604
+	sta jump_timer
 	lda walker_x
 	cmp walker_target_px
 	bcs @LB5CE
@@ -2499,12 +2536,12 @@ L11_B57D:
 	sta walker_dir
 @LB5D3:
 	lda #$01
-	sta $06A2
+	sta pick_anim
 	lda #$00
-	sta $0626
-	sta $0627
-	sta $0624
-	sta $0625
+	sta player_anim_frame
+	sta follower_anim_frame
+	sta player_anim_timer
+	sta follower_anim_timer
 	rts
 ; bell game per-frame logic
 BellsFrameUpdate:
@@ -2516,33 +2553,33 @@ BellsFrameUpdate:
 	cmp #$01
 	beq @LB641
 	lda #$02
-	sta $06DF
-	sta $06E0
+	sta rect_w
+	sta rect_h
 	jsr AnimateHourglass
 	jsr DrawStrawberryCount
 	jsr UpdateCountdown
 	jsr BellsHideFriend
-	lda $069B
+	lda swapping
 	cmp #$01
 	beq @LB61F
-	jsr L11_B095
-	jsr L11_B010
-	jsr L11_B1FC
-	jsr L11_AAA2
+	jsr BellsCheckPenguinHidden
+	jsr BellsPenguinEnterBell
+	jsr BellsDrawPenguinHop
+	jsr BellsPenguinFlyIn
 @LB61F:
-	jsr L11_B20F
-	lda $06A1
+	jsr BellsSwapUpdate
+	lda bells_choosing
 	cmp #$01
 	bne @LB63E
-	jsr L11_B27C
+	jsr BellsCursorPos
 	jsr BellsMoveCursor
-	jsr L11_B28C
+	jsr BellsDrawCursor
 	jsr BellsCheckPick
-	jsr L11_B37C
-	jsr L11_B3E6
+	jsr BellsPickResult
+	jsr BellsPickAnim
 	jsr BellsRoundResult
 @LB63E:
-	jsr L11_B16F
+	jsr BellsPenguinJump
 @LB641:
 	rts
 ; map movement engine reused in the maze
@@ -2551,8 +2588,8 @@ MazeMovePlayer:
 	sta walker_x_tmp
 	lda walker_y
 	sta walker_y_tmp
-	lda $0602
-	sta $06F7
+	lda pending_cell
+	sta target_cell
 	jsr ReadMapDpad
 	jsr CheckTargetCell
 	lda walker_x_tmp
@@ -2565,30 +2602,30 @@ MazeMoveMonkeys:
 	lda #$00
 	sta loop_index
 	lda #$00
-	sta $02
-	sta $03
+	sta ptr1
+	sta ptr1_hi
 @LB672:
 	ldy loop_index
-	lda $0644,y
+	lda monkey_x,y
 	sta $0621
-	lda $0641,y
-	sta $064E
+	lda monkey_dir,y
+	sta monkey_dir_tmp
 	lda loop_index
 	asl a
 	tay
 	lda MonkeyPatrolTable,y
-	sta $02
-	lda DDA52,y
-	sta $03
+	sta ptr1
+	lda MonkeyPatrolTableHi,y
+	sta ptr1_hi
 	ldy loop_index
-	lda $064F,y
+	lda monkey_limit_index,y
 	tay
-	lda ($02),y
-	sta $06EC
-	jsr L11_B6B9
+	lda (ptr1),y
+	sta walker1_target_px
+	jsr MoveMonkey
 	ldy loop_index
 	lda $0621
-	sta $0644,y
+	sta monkey_x,y
 	clc
 	inc loop_index
 	lda loop_index
@@ -2597,87 +2634,88 @@ MazeMoveMonkeys:
 	lda #$00
 	sta loop_index
 	rts
-L11_B6B9:
-	lda $064E
+; move one maze monkey 1 px every step_period frames, turn at its patrol limits
+MoveMonkey:
+	lda monkey_dir_tmp
 	cmp #$00
 	bne @LB713
 	ldy loop_index
-	lda $0652,y
+	lda monkey_tick,y
 	clc
 	adc #$01
-	sta $0652,y
-	lda $0652,y
-	cmp $063F
+	sta monkey_tick,y
+	lda monkey_tick,y
+	cmp walk_extra_interval
 	bcs @LB6D7
 	jmp @LB772
 @LB6D7:
 	lda #$00
-	sta $0652,y
+	sta monkey_tick,y
 	lda $0621
 	clc
 	adc #$01
 	sta $0621
 	lda $0621
-	cmp $06EC
+	cmp walker1_target_px
 	bcs @LB6F0
 	jmp @LB772
 @LB6F0:
 	ldy loop_index
 	lda #$01
-	sta $0641,y
+	sta monkey_dir,y
 	ldy loop_index
-	lda $064F,y
+	lda monkey_limit_index,y
 	clc
 	adc #$01
-	sta $064F,y
-	lda $064F,y
+	sta monkey_limit_index,y
+	lda monkey_limit_index,y
 	cmp #$02
 	bcc @LB772
 	lda #$00
-	sta $064F,y
+	sta monkey_limit_index,y
 	jmp @LB772
 @LB713:
-	lda $064E
+	lda monkey_dir_tmp
 	cmp #$01
 	beq @LB71D
 	jmp @LB772
 @LB71D:
 	ldy loop_index
-	lda $0652,y
+	lda monkey_tick,y
 	clc
 	adc #$01
-	sta $0652,y
-	lda $0652,y
-	cmp $063F
+	sta monkey_tick,y
+	lda monkey_tick,y
+	cmp walk_extra_interval
 	bcs @LB734
 	jmp @LB772
 @LB734:
 	lda #$00
-	sta $0652,y
+	sta monkey_tick,y
 	lda $0621
 	sec
 	sbc #$01
 	sta $0621
 	lda $0621
-	cmp $06EC
+	cmp walker1_target_px
 	beq @LB755
 	lda $0621
-	cmp $06EC
+	cmp walker1_target_px
 	bcc @LB755
 	jmp @LB772
 @LB755:
 	ldy loop_index
 	lda #$00
-	sta $0641,y
-	lda $064F,y
+	sta monkey_dir,y
+	lda monkey_limit_index,y
 	clc
 	adc #$01
-	sta $064F,y
-	lda $064F,y
+	sta monkey_limit_index,y
+	lda monkey_limit_index,y
 	cmp #$02
 	bcc @LB772
 	lda #$00
-	sta $064F,y
+	sta monkey_limit_index,y
 @LB772:
 	rts
 ; MazeGridTable[map_index] -> map_grid
@@ -2686,14 +2724,14 @@ LoadMazeGrid:
 	asl a
 	tay
 	lda MazeGridTable,y
-	sta $06
-	lda DDDAF,y
-	sta $07
+	sta count
+	lda MazeGridTableHi,y
+	sta count_hi
 	lda #$00
 	tax
 	tay
 @LB786:
-	lda ($06),y
+	lda (count),y
 	sta map_grid,y
 	iny
 	tya
@@ -2703,21 +2741,21 @@ LoadMazeGrid:
 ; draw a strawberry on every code-9 square
 DrawMazeStrawberries:
 	lda #$98
-	sta $06DD
+	sta rect_src
 	lda #$03
 	sta $06DE
 	lda #$00
-	sta $06E1
+	sta nt_cursor
 	lda #$00
 	sta $06E2
 	lda #$02
-	sta $0608
+	sta nt_step
 	lda #$00
 	sta $0609
 	sta loop_index
 	lda #$00
 	sta loop_index
-	sta $0604
+	sta jump_timer
 @LB7BC:
 	ldy loop_index
 	lda map_grid,y
@@ -2726,37 +2764,37 @@ DrawMazeStrawberries:
 	jsr QueueTileRect
 @LB7C9:
 	clc
-	inc $0604
+	inc jump_timer
 	clc
 	inc loop_index
 	lda loop_index
 	cmp map_grid_size
 	beq @LB823
-	lda $0604
+	lda jump_timer
 	cmp #$10
 	bne @LB80D
 	lda #$22
-	sta $0608
+	sta nt_step
 	lda #$00
 	sta $0609
-	lda $06E1
+	lda nt_cursor
 	clc
-	adc $0608
-	sta $06E1
+	adc nt_step
+	sta nt_cursor
 	lda $06E2
 	adc $0609
 	sta $06E2
 	lda #$02
-	sta $0608
+	sta nt_step
 	lda #$00
 	sta $0609
-	sta $0604
+	sta jump_timer
 	jmp @LB820
 @LB80D:
-	lda $06E1
+	lda nt_cursor
 	clc
-	adc $0608
-	sta $06E1
+	adc nt_step
+	sta nt_cursor
 	lda $06E2
 	adc $0609
 	sta $06E2
@@ -2766,20 +2804,20 @@ DrawMazeStrawberries:
 	rts
 ; erase the strawberry, mark its square as path
 PickStrawberryCell:
-	lda $06E1
-	sta $0628
+	lda nt_cursor
+	sta strawberry_saved_nt
 	lda $06E2
 	sta $0629
 	lda player_cell
-	sta $0610
+	sta snap_x_frac
 	lda walker_dir
 	cmp #$01
 	bne @LB860
-	lda $06E1
+	lda nt_cursor
 	sec
 	sbc #$40
-	sta $06E1
-	sta $06DD
+	sta nt_cursor
+	sta rect_src
 	lda $06E2
 	sbc #$00
 	sta $06E2
@@ -2793,11 +2831,11 @@ PickStrawberryCell:
 	lda walker_dir
 	cmp #$02
 	bne @LB88A
-	lda $06E1
+	lda nt_cursor
 	clc
 	adc #$40
-	sta $06E1
-	sta $06DD
+	sta nt_cursor
+	sta rect_src
 	lda $06E2
 	adc #$00
 	sta $06E2
@@ -2811,11 +2849,11 @@ PickStrawberryCell:
 	lda walker_dir
 	cmp #$03
 	bne @LB8B4
-	lda $06E1
+	lda nt_cursor
 	sec
 	sbc #$02
-	sta $06E1
-	sta $06DD
+	sta nt_cursor
+	sta rect_src
 	lda $06E2
 	sbc #$00
 	sta $06E2
@@ -2829,11 +2867,11 @@ PickStrawberryCell:
 	lda walker_dir
 	cmp #$04
 	bne @LB8DB
-	lda $06E1
+	lda nt_cursor
 	clc
 	adc #$02
-	sta $06E1
-	sta $06DD
+	sta nt_cursor
+	sta rect_src
 	lda $06E2
 	adc #$00
 	sta $06E2
@@ -2851,28 +2889,28 @@ MazeCheckMonkeyHit:
 	lda #$00
 	sta loop_index
 	lda walker_x
-	sta $065D
+	sta player_hit_x
 	lda walker_y
-	sta $065E
+	sta player_hit_y
 	jsr SetPlayerHitbox
 @LB8F5:
 	ldy loop_index
-	lda $0644,y
-	sta $065F
-	lda $0647,y
-	sta $0660
+	lda monkey_x,y
+	sta enemy_hit_x
+	lda monkey_y,y
+	sta enemy_hit_y
 	jsr SetEnemyHitbox
-	lda $0656
-	cmp $0659
+	lda hitbox_a_right
+	cmp hitbox_b_left
 	bcc @LB934
-	lda $0655
-	cmp $065A
+	lda hitbox_a_left
+	cmp hitbox_b_right
 	bcs @LB934
-	lda $0657
-	cmp $065C
+	lda hitbox_a_top
+	cmp hitbox_b_bottom
 	bcs @LB934
-	lda $0658
-	cmp $065B
+	lda hitbox_a_bottom
+	cmp hitbox_b_top
 	bcc @LB934
 	lda #$01
 	sta stage_lost
@@ -2892,30 +2930,30 @@ MazeCheckMonkeyHit:
 ; draw the 3 maze monkeys
 DrawMonkeys:
 	lda #$00
-	sta $0607
+	sta monkey_draw_index
 	lda stage_lost
 	cmp #$01
 	beq @LB96F
-	inc $064C
-	lda $064C
+	inc monkey_anim_timer
+	lda monkey_anim_timer
 	cmp #$0A
 	bcc @LB96F
 	lda #$00
-	sta $064C
-	inc $064D
-	lda $064D
+	sta monkey_anim_timer
+	inc monkey_anim_frame
+	lda monkey_anim_frame
 	cmp #$04
 	bcc @LB96F
 	lda #$00
-	sta $064D
+	sta monkey_anim_frame
 @LB96F:
-	ldy $0607
-	lda $0644,y
-	sta $064A
-	lda $0647,y
-	sta $064B
-	ldy $0607
-	lda $0641,y
+	ldy monkey_draw_index
+	lda monkey_x,y
+	sta game_tmp4
+	lda monkey_y,y
+	sta game_tmp5
+	ldy monkey_draw_index
+	lda monkey_dir,y
 	cmp #$01
 	bne @LB98D
 	ldy #$00
@@ -2923,18 +2961,18 @@ DrawMonkeys:
 @LB98D:
 	ldy #$02
 @LB98F:
-	lda DDA45,y
-	sta $02
-	lda DDA46,y
-	sta $03
-	ldy $064D
-	lda ($02),y
-	ldx $064A
-	ldy $064B
+	lda MonkeyAnimTable,y
+	sta ptr1
+	lda MonkeyAnimTableHi,y
+	sta ptr1_hi
+	ldy monkey_anim_frame
+	lda (ptr1),y
+	ldx game_tmp4
+	ldy game_tmp5
 	jsr DrawMetasprite
 	clc
-	inc $0607
-	lda $0607
+	inc monkey_draw_index
+	lda monkey_draw_index
 	cmp #$03
 	bcc @LB96F
 	rts
@@ -2945,61 +2983,61 @@ DrawStrawberryCount:
 	beq @LB9BD
 	jmp @LBA53
 @LB9BD:
-	lda $06E1
-	sta $0638
+	lda nt_cursor
+	sta counter_saved_nt
 	lda $06E2
 	sta $0639
-	lda $06DF
-	sta $063A
-	lda $06E0
-	sta $063B
+	lda rect_w
+	sta snap_x
+	lda rect_h
+	sta snap_y
 	lda #$01
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	lda #$03
 	sta $06E2
 	sta $06DE
 	lda #$00
 	sta loop_index
-	sta $062F
+	sta hud_digits
 	sta $0630
 	lda strawberries
-	sta $062F
+	sta hud_digits
 @LB9F8:
-	lda $062F
+	lda hud_digits
 	cmp #$0A
 	bcc @LBA0F
-	lda $062F
+	lda hud_digits
 	sec
 	sbc #$0A
-	sta $062F
+	sta hud_digits
 	clc
 	inc $0630
 	jmp @LB9F8
 @LBA0F:
 	ldy loop_index
-	lda $062F,y
+	lda hud_digits,y
 	tay
 	lda DigitMetatiles,y
-	sta $06DD
+	sta rect_src
 	ldy loop_index
-	lda DDA0C,y
-	sta $06E1
+	lda StrawberryDigitCols,y
+	sta nt_cursor
 	jsr QueueTileRect
 	clc
 	inc loop_index
 	lda loop_index
 	cmp #$02
 	bcc @LBA0F
-	lda $0638
-	sta $06E1
+	lda counter_saved_nt
+	sta nt_cursor
 	lda $0639
 	sta $06E2
-	lda $063A
-	sta $06DF
-	lda $063B
-	sta $06E0
+	lda snap_x
+	sta rect_w
+	lda snap_y
+	sta rect_h
 	lda #$00
 	sta loop_index
 	sta strawberries_redraw
@@ -3007,13 +3045,13 @@ DrawStrawberryCount:
 	rts
 ; HUD timer: -1 per second, 0 -> lose
 UpdateCountdown:
-	lda $06D3
+	lda second_ticks
 	cmp #$3C
 	bcc @LBA82
 	lda #$01
-	sta $0636
+	sta time_redraw
 	lda #$00
-	sta $06D3
+	sta second_ticks
 	sec
 	dec time_left
 	lda time_left
@@ -3028,89 +3066,89 @@ UpdateCountdown:
 	lda #$16
 	sta sound_request
 @LBA82:
-	lda $0636
+	lda time_redraw
 	cmp #$01
 	beq @LBA8C
 	jmp @LBB22
 @LBA8C:
-	lda $06E1
-	sta $060C
+	lda nt_cursor
+	sta div8_rem
 	lda $06E2
 	sta $060D
-	lda $06DF
-	sta $060E
-	lda $06E0
+	lda rect_w
+	sta div8_floor
+	lda rect_h
 	sta $060F
 	lda #$00
 	sta loop_index
-	sta $062F
+	sta hud_digits
 	sta $0630
 	lda time_left
-	sta $062F
+	sta hud_digits
 	lda #$03
 	sta $06DE
 	sta $06E2
 	lda #$01
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 @LBAC7:
-	lda $062F
+	lda hud_digits
 	cmp #$0A
 	bcc @LBADE
-	lda $062F
+	lda hud_digits
 	sec
 	sbc #$0A
-	sta $062F
+	sta hud_digits
 	clc
 	inc $0630
 	jmp @LBAC7
 @LBADE:
 	ldy loop_index
-	lda $062F,y
+	lda hud_digits,y
 	tay
 	lda DigitMetatiles,y
-	sta $06DD
+	sta rect_src
 	ldy loop_index
-	lda DDA0E,y
-	sta $06E1
+	lda TimerDigitCols,y
+	sta nt_cursor
 	jsr QueueTileRect
 	clc
 	inc loop_index
 	lda loop_index
 	cmp #$02
 	bcc @LBADE
-	lda $060C
-	sta $06E1
+	lda div8_rem
+	sta nt_cursor
 	lda $060D
 	sta $06E2
-	lda $060E
-	sta $06DF
+	lda div8_floor
+	sta rect_w
 	lda $060F
-	sta $06E0
+	sta rect_h
 	lda #$00
-	sta $0636
+	sta time_redraw
 	sta loop_index
 @LBB22:
 	rts
 ; draw the 16-tile HUD strip
 DrawHudBar:
 	lda #$02
-	sta $06DF
+	sta rect_w
 	lda #$02
-	sta $06E0
+	sta rect_h
 	jsr EndFrame
 	lda #$40
-	sta $06DD
+	sta rect_src
 	lda #$03
 	sta $06DE
 	lda #$80
-	sta $06E1
+	sta nt_cursor
 	lda #$03
 	sta $06E2
 	jsr QueueTileRect
 	lda #$02
-	sta $0608
+	sta nt_step
 	lda #$00
 	sta $0609
 	lda #$00
@@ -3122,10 +3160,10 @@ DrawHudBar:
 	lda loop_index
 	cmp #$10
 	bcs @LBB7A
-	lda $06E1
+	lda nt_cursor
 	clc
-	adc $0608
-	sta $06E1
+	adc nt_step
+	sta nt_cursor
 	lda $06E2
 	adc $0609
 	sta $06E2
@@ -3134,119 +3172,120 @@ DrawHudBar:
 	lda #$00
 	sta loop_index
 	rts
-; queue a w x h block of nametable tiles
+; queue a rect_cols x rect_rows grid of rect_w x rect_h tile blocks from rect_src to nt_cursor
 DrawTileRect:
 	lda #$00
-	sta $063A
-	sta $063B
-	sta $064A
-	lda $0672
-	sta $064A
+	sta snap_x
+	sta snap_y
+	sta game_tmp4
+	lda rect_cols
+	sta game_tmp4
 @LBB91:
 	jsr QueueTileRect
 	sec
-	dec $0672
-	lda $0672
+	dec rect_cols
+	lda rect_cols
 	cmp #$00
 	beq @LBBBA
-	lda $06DD
+	lda rect_src
 	clc
-	adc $06DF
-	sta $06DD
-	lda $06E1
+	adc rect_w
+	sta rect_src
+	lda nt_cursor
 	clc
-	adc $06DF
-	sta $06E1
+	adc rect_w
+	sta nt_cursor
 	clc
-	inc $063A
+	inc snap_x
 	jmp @LBB91
 @LBBBA:
-	lda $0673
+	lda rect_rows
 	sec
 	sbc #$01
-	sta $0673
-	lda $0673
+	sta rect_rows
+	lda rect_rows
 	cmp #$00
 	beq @LBC13
 	lda #$40
-	sta $063B
+	sta snap_y
 @LBBCF:
-	lda $063A
+	lda snap_x
 	cmp #$00
 	beq @LBBE6
 	lda #$40
 	sec
-	sbc $06DF
-	sta $063B
+	sbc rect_w
+	sta snap_y
 	sec
-	sbc $063A
+	sbc snap_x
 	jmp @LBBCF
 @LBBE6:
-	lda $06E1
+	lda nt_cursor
 	clc
-	adc $063B
-	sta $06E1
+	adc snap_y
+	sta nt_cursor
 	lda $06E2
 	adc #$00
 	sta $06E2
-	lda $06DD
+	lda rect_src
 	clc
-	adc $063B
-	sta $06DD
+	adc snap_y
+	sta rect_src
 	lda $06DE
 	adc #$00
 	sta $06DE
-	lda $064A
-	sta $0672
+	lda game_tmp4
+	sta rect_cols
 	jmp @LBB91
 @LBC13:
 	lda #$00
-	sta $063A
-	sta $063B
-	sta $064A
+	sta snap_x
+	sta snap_y
+	sta game_tmp4
 	rts
-; QueueNametableRect with the $06DD-$06E2 arguments
+; QueueNametableRect(src rect_src, dest nt_cursor, rect_w x rect_h)
 QueueTileRect:
-	lda $06DD
-	sta $04
+	lda rect_src
+	sta ptr2
 	lda $06DE
-	sta $05
-	lda $06E1
-	sta $02
+	sta ptr2_hi
+	lda nt_cursor
+	sta ptr1
 	lda $06E2
-	sta $03
-	lda $06DF
-	sta $06
-	lda $06E0
-	sta $07
+	sta ptr1_hi
+	lda rect_w
+	sta count
+	lda rect_h
+	sta count_hi
 	jsr QueueNametableRect
 	rts
-L11_BC41:
-	lda $06DD
-	sta $04
+; QueueTileRect, then QueueAttributeRect with the same arguments (DrawClearedLocations)
+QueueTileRectAttr:
+	lda rect_src
+	sta ptr2
 	lda $06DE
-	sta $05
-	lda $06E1
-	sta $02
+	sta ptr2_hi
+	lda nt_cursor
+	sta ptr1
 	lda $06E2
-	sta $03
-	lda $06DF
-	sta $06
-	lda $06E0
-	sta $07
+	sta ptr1_hi
+	lda rect_w
+	sta count
+	lda rect_h
+	sta count_hi
 	jsr QueueNametableRect
-	lda $06DD
-	sta $04
+	lda rect_src
+	sta ptr2
 	lda $06DE
-	sta $05
-	lda $06E1
-	sta $02
+	sta ptr2_hi
+	lda nt_cursor
+	sta ptr1
 	lda $06E2
-	sta $03
-	lda $06DF
-	sta $06
-	lda $06E0
-	sta $07
+	sta ptr1_hi
+	lda rect_w
+	sta count
+	lda rect_h
+	sta count_hi
 	jsr QueueAttributeRect
 	rts
 ; $6B00 -> map_grid
@@ -3261,7 +3300,7 @@ RestoreMapGrid:
 	cmp #$FF
 	bne @LBC86
 	rts
-; $6C00 -> $06DC-$06FE
+; map_state_backup -> $06DC-$06FE (35 bytes)
 RestoreMapState:
 	ldy #$00
 @LBC96:
@@ -3272,35 +3311,35 @@ RestoreMapState:
 	cmp #$23
 	bne @LBC96
 	rts
-; MemFill $0600-$06FF with 0
+; MemFill $0600-$06FF with 0 (callers keep game_rng on the stack)
 ClearGameVars:
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $02
+	sta ptr1
 	lda #$06
-	sta $03
+	sta ptr1_hi
 	lda #$00
-	sta $06
+	sta count
 	lda #$01
-	sta $07
+	sta count_hi
 	jsr MemFill
 	rts
 ; MemFill 1 KiB from $6500 with 0
 ClearMapGrid:
 	lda #$00
-	sta $00
+	sta ptr0
 	lda #$00
-	sta $02
+	sta ptr1
 	lda #$65
-	sta $03
+	sta ptr1_hi
 	lda #$00
-	sta $06
+	sta count
 	lda #$04
-	sta $07
+	sta count_hi
 	jsr MemFill
 	rts
-; +1 on game_rng ($0600) and second_ticks ($06D3)
+; +1 on the 16-bit counters game_rng and second_ticks
 TickCounters:
 	lda game_rng
 	clc
@@ -3309,15 +3348,15 @@ TickCounters:
 	lda #$00
 	adc $0601
 	sta $0601
-	lda $06D3
+	lda second_ticks
 	clc
 	adc #$01
-	sta $06D3
+	sta second_ticks
 	lda #$00
 	adc $06D4
 	sta $06D4
 	rts
-; $06DC-$06FE -> $6C00
+; $06DC-$06FE (35 bytes) -> map_state_backup
 SaveMapState:
 	ldy #$00
 @LBCF8:
@@ -3340,7 +3379,7 @@ SaveMapGrid:
 	cmp #$FF
 	bne @LBD07
 	rts
-; count seconds in $0661 (60 frames each) up to $067A
+; count scene_frames to 60 and scene_seconds up to scene_wait_seconds
 TickSeconds:
 	lda scene_seconds
 	cmp scene_wait_seconds
@@ -3376,10 +3415,10 @@ CheckMazeExit:
 	lda #$16
 	sta sound_request
 	lda #$01
-	sta $06F0
+	sta player_facing
 @LBD5E:
 	rts
-; after win/lose/ending wait $067A seconds, then set scene_done
+; after stage_lost (2 s), stage_won (scene_wait_seconds) or victory (3 s) freeze input, then set scene_done
 CheckSceneEnd:
 	lda stage_lost
 	cmp #$01
@@ -3427,129 +3466,129 @@ CheckSceneEnd:
 	jmp @LBDC4
 @LBDC4:
 	rts
-; A: jump (shape game; also runner logic in bank 6)
+; A held starts a jump (unless dpad_lock/a_lock); moves walker_y_tmp by jump_velocity, lands at jump_floor_y; shapes + bells (bank 6 has its own copy)
 UpdateJump:
-	lda $066B
+	lda dpad_lock
 	bne @LBDEE
-	lda $06D8
+	lda a_lock
 	cmp #$01
 	beq @LBDEE
 	lda pad1_held
 	and #$80
 	beq @LBDEE
 	lda #$01
-	sta $061A
-	sta $06D8
+	sta jump_active
+	sta a_lock
 	sta walker_moving
-	sta $06EA
-	sta $066B
-	lda $0696
-	sta $06E5
+	sta walker1_moving
+	sta dpad_lock
+	lda jump_speed_init
+	sta jump_velocity
 @LBDEE:
-	lda $061A
+	lda jump_active
 	cmp #$01
 	bcs @LBDF8
 	jmp @LBE7B
 @LBDF8:
-	lda $06D5
+	lda jump_falling
 	cmp #$00
 	bne @LBE30
 	lda walker_y_tmp
 	sec
-	sbc $06E5
+	sbc jump_velocity
 	sta walker_y_tmp
-	lda $06E5
+	lda jump_velocity
 	cmp #$00
 	bne @LBE13
 	jmp @LBE28
 @LBE13:
-	inc $0604
-	lda $0604
+	inc jump_timer
+	lda jump_timer
 	cmp #$06
 	bcc @LBE25
-	dec $06E5
+	dec jump_velocity
 	lda #$00
-	sta $0604
+	sta jump_timer
 @LBE25:
 	jmp @LBE7B
 @LBE28:
 	lda #$01
-	sta $06D5
+	sta jump_falling
 	jmp @LBE7B
 @LBE30:
 	lda walker_y_tmp
 	clc
-	adc $06E5
+	adc jump_velocity
 	sta walker_y_tmp
 	jsr CheckShapeDelivery
 	lda walker_y_tmp
-	cmp $0697
+	cmp jump_floor_y
 	bcs @LBE5B
-	inc $0604
-	lda $0604
+	inc jump_timer
+	lda jump_timer
 	cmp #$06
 	bcc @LBE58
 	lda #$00
-	sta $0604
+	sta jump_timer
 	clc
-	inc $06E5
+	inc jump_velocity
 @LBE58:
 	jmp @LBE7B
 @LBE5B:
 	lda $5000
-	lda $0697
+	lda jump_floor_y
 	sta walker_y_tmp
 	lda #$00
-	sta $0604
-	sta $06D5
-	sta $061A
-	sta $06D8
-	sta $066B
+	sta jump_timer
+	sta jump_falling
+	sta jump_active
+	sta a_lock
+	sta dpad_lock
 	sta walker_moving
-	sta $06EA
+	sta walker1_moving
 @LBE7B:
 	rts
 ; HUD hourglass animation (every 9 frames)
 AnimateHourglass:
-	lda $0635
+	lda hourglass_ticks
 	cmp #$09
 	bcc @LBE91
 	lda #$00
-	sta $0635
+	sta hourglass_ticks
 	lda #$01
-	sta $062D
+	sta hourglass_redraw
 	clc
-	inc $062C
+	inc hourglass_frame
 @LBE91:
-	lda $062D
+	lda hourglass_redraw
 	cmp #$01
 	bne @LBED5
-	lda $06E1
-	sta $062A
+	lda nt_cursor
+	sta hourglass_saved_nt
 	lda $06E2
 	sta $062B
 	lda #$44
-	sta $06E1
+	sta nt_cursor
 	lda #$03
 	sta $06E2
 	sta $06DE
-	lda $062C
+	lda hourglass_frame
 	cmp #$07
 	bcc @LBEBD
 	lda #$00
-	sta $062C
+	sta hourglass_frame
 @LBEBD:
-	ldy $062C
-	lda DD9FB,y
-	sta $06DD
+	ldy hourglass_frame
+	lda HourglassTiles,y
+	sta rect_src
 	jsr QueueTileRect
-	lda $062A
-	sta $06E1
+	lda hourglass_saved_nt
+	sta nt_cursor
 	lda $062B
 	sta $06E2
 @LBED5:
 	rts
-; all 5 location cells == 1 -> $06BD
+; all 5 LocationCells == 1 in map_grid -> all_cleared
 CheckAllCleared:
 	lda #$00
 	sta loop_index
@@ -3578,16 +3617,16 @@ OpenVolcanoPath:
 	lda #$00
 	sta loop_index
 	lda #$1A
-	sta $06DD
+	sta rect_src
 	lda #$01
 	sta $06DE
 	lda #$02
-	sta $06DF
-	sta $06E0
+	sta rect_w
+	sta rect_h
 @LBF1B:
 	ldy loop_index
 	lda BridgeTilesLo,y
-	sta $06E1
+	sta nt_cursor
 	lda BridgeTilesHi,y
 	sta $06E2
 	jsr QueueTileRect
@@ -3625,13 +3664,13 @@ WalkToVolcano:
 	cmp #$01
 	bne @LBFA4
 	lda #$00
-	sta $06F0
+	sta player_facing
 	lda #$01
 	sta walker_dir
 	lda #$38
 	sta walker_target_px
 	lda #$48
-	sta $06EC
+	sta walker1_target_px
 	lda walker_y
 	cmp #$39
 	bcs @LBFA4
@@ -3643,10 +3682,10 @@ WalkToVolcano:
 	sta volcano_walk
 	lda #$00
 	sta walker_dir
-	sta $06EE
+	sta walker1_dir
 	lda #$01
-	sta $06F0
-	sta $06F1
+	sta player_facing
+	sta follower_facing
 @LBFA4:
 	rts
 ; unaccessed: $BFA5-$BFFF (91 bytes)
