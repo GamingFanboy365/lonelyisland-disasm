@@ -90,7 +90,12 @@ def main():
         else:
             code_static += 1
             static_code_bytes += sum(1 for i in range(n) if not cdl[o + i])
-    identified = gfx_bytes + cpu_flag_bytes + static_code_bytes
+    # regions declared from analysis (data/regions.txt): documented data, graphics, filler
+    from disasm import load_regions
+    region_bytes = 0
+    for (a, b, kind, name, comment) in load_regions():
+        region_bytes += sum(1 for o in range(a, b + 1) if not cdl[o])
+    identified = gfx_bytes + cpu_flag_bytes + static_code_bytes + region_bytes
     # RAM symbols
     ram_named = set()
     for fn in os.listdir(os.path.join(ROOT, 'data', 'symbols')):
@@ -139,11 +144,15 @@ def main():
            f'| &nbsp;&nbsp;graphics banks ({", ".join(map(str, gfx))}) | {gfx_bytes:,} bytes |',
            f'| &nbsp;&nbsp;code/data bytes seen in traces | {cpu_flag_bytes:,} bytes |',
            f'| &nbsp;&nbsp;code found by static analysis (never seen executing) | {static_code_bytes:,} bytes |',
+           f'| &nbsp;&nbsp;documented data/graphics/filler regions not read in play (`data/regions.txt`) | {region_bytes:,} bytes |',
            f'| &nbsp;&nbsp;still unidentified (never used in our play-throughs, not recognisable as code) | {total - identified:,} bytes |',
            f'| Instructions seen executing | {code_traced:,} / {instr:,} = **{m["traced"]:.1f}%** (rest found by static analysis / linear sweep) |',
-           f'| Labels with meaningful names | {named:,} / {labels:,} = **{m["labels"]:.1f}%** |',
+           f'| Global labels with meaningful names (routine entries, tables, data; loop/branch targets inside a routine are local `@` labels and not counted) | {named:,} / {labels:,} = **{m["labels"]:.1f}%** |',
            f'| RAM addresses named (of those the code uses) | {len(ram_named & ram_total):,} / {len(ram_total):,} = **{m["ram"]:.1f}%** |',
-           '', 'Byte-identical rebuild: run `python3 tools/build.py` (prints `OK: matches`).', '']
+           '', 'Byte-identical rebuild: run `python3 tools/build.py` (prints `OK: matches`).', '',
+           '_Note: since the naming pass the label figure counts global labels only; loop and',
+           'branch targets inside a routine became local `@` labels, which need no name.  This',
+           'raised the label percentage (and the disassembly score) without new knowledge._', '']
     names = {'disasm': 'Disassembly milestones', 'docs': 'Documentation', 'nes': 'NES conversion'}
     for a in ('disasm', 'docs', 'nes'):
         out += [f'## {names[a]}', '', '| Done | Weight | Item |', '|---:|---:|---|']

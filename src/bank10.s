@@ -11,11 +11,11 @@ SndResetChannels:
 	lda #$00
 	stx $F2
 	tax
-L10_8006:
+@L8006:
 	sta snd_ch_sound,x
 	inx
 	cpx #$06
-	bcc L10_8006
+	bcc @L8006
 	sta snd_speed_div
 	ldx $F2
 ; triangle off, pulse/noise volume 0, sweeps off
@@ -43,13 +43,13 @@ SndSilenceApu:
 SndStart:
 	sta snd_cur_sound
 	cmp #$37
-	bcc L10_804F
+	bcc @L804F
 	jmp SndPlayDmc
-L10_804F:
+@L804F:
 	cmp #$28
-	bcc L10_8056
+	bcc @L8056
 	jsr SndResetChannels
-L10_8056:
+@L8056:
 	jmp SndLoadHeader
 ; read the sound header, claim channels whose current id <= new id
 SndLoadHeader:
@@ -66,17 +66,17 @@ SndLoadHeader:
 	ldy #$00
 	lda ($F8),y
 	sta $FA
-L10_8073:
+@L8073:
 	iny
 	lda ($F8),y
 	tax
 	lda snd_cur_sound
 	cmp snd_ch_sound,x
-	bcs L10_8084
+	bcs @L8084
 	iny
 	iny
-	jmp L10_80EA
-L10_8084:
+	jmp @L80EA
+@L8084:
 	iny
 	lda ($F8),y
 	sta snd_ch_ptr_lo,x
@@ -90,46 +90,46 @@ L10_8084:
 	lda #$01
 	sta snd_ch_timer,x
 	cpx #$03
-	beq L10_80CE
+	beq @L80CE
 	lda #$F8
 	sta snd_ch_last_hi,x
 	cpx #$05
-	beq L10_80CE
+	beq @L80CE
 	lda #$00
 	sta snd_ch_fx,x
 	sta snd_ch_atten,x
 	sta snd_ch_detune,x
 	cpx #$04
-	beq L10_80CE
+	beq @L80CE
 	sta snd_ch_transpose,x
 	cpx #$02
-	beq L10_80CE
+	beq @L80CE
 	sta snd_ch_release_mode,x
 	lda #$01
 	sta $05AD,x
 	lda #$80
 	sta snd_ch_echo,x
-L10_80CE:
+@L80CE:
 	sty $F2
 	ldy #$00
 	lda ($F6),y
 	iny
 	cmp #$10
-	bcc L10_80DE
+	bcc @L80DE
 	cpx #$04
-	beq L10_80DE
+	beq @L80DE
 	dey
-L10_80DE:
+@L80DE:
 	tya
 	sta snd_ch_flags,x
 	ldy $F2
 	lda snd_cur_sound
 	sta snd_ch_sound,x
-L10_80EA:
+@L80EA:
 	dec $FA
-	bmi L10_80F1
-	jmp L10_8073
-L10_80F1:
+	bmi @L80F1
+	jmp @L8073
+@L80F1:
 	ldx $F4
 	ldy $F5
 	rts
@@ -137,17 +137,17 @@ L10_80F1:
 SndSetPause:  ; (not seen executing; found by linear sweep)
 	sta snd_cur_regofs
 	cmp #$00
-	beq L10_8100
+	beq @L8100
 	jmp SndSilenceApu
-L10_8100:  ; (not seen executing; found by linear sweep)
+@L8100:  ; (not seen executing; found by linear sweep)
 	lda $050B
-	bne L10_8111
+	bne @L8111
 	lda snd_ch_sound
-	beq L10_8111
+	beq @L8111
 	ldx #$00
 	ldy #$00
 	jsr SndRestorePulse1
-L10_8111:  ; (not seen executing; found by linear sweep)
+@L8111:  ; (not seen executing; found by linear sweep)
 	rts
 SndMutePulse:
 	lda #$30
@@ -174,15 +174,15 @@ L10_812E:
 ; dead entry: speed divider + pause check, then SndUpdateChannels
 SndUpdateDivided:  ; (not seen executing; found by linear sweep)
 	lda snd_speed_div
-	beq L10_8158
+	beq @L8158
 	inc snd_speed_count
 	lda snd_speed_count
 	cmp snd_speed_div
-	bne L10_8158
+	bne @L8158
 	lda #$00
 	sta snd_speed_count
 	rts
-L10_8158:  ; (not seen executing; found by linear sweep)
+@L8158:  ; (not seen executing; found by linear sweep)
 	lda $0500
 	cmp snd_pause
 	beq SndUpdateChannels
@@ -191,32 +191,32 @@ L10_8158:  ; (not seen executing; found by linear sweep)
 SndUpdateChannels:
 	ldx #$00
 	ldy #$00
-L10_8167:
+@L8167:
 	stx snd_cur_channel
 	sty snd_cur_regofs
 	lda snd_ch_sound,x
-	beq L10_8175
+	beq @L8175
 	jsr SndUpdateChannel
-L10_8175:
+@L8175:
 	inx
 	cpx #$06
 	beq L10_8181
 	lda SndChannelRegOffset,x
 	tay
-	jmp L10_8167
+	jmp @L8167
 L10_8181:
 	rts
 ; count down, read the next event or run envelope/vibrato
 SndUpdateChannel:
 	jsr SndStub
 	lda snd_pause
-	beq L10_8191
+	beq @L8191
 	lda snd_ch_sound,x
 	cmp #$27
 	bne L10_8181
-L10_8191:
+@L8191:
 	dec snd_ch_timer,x
-	bne L10_81A8
+	bne @L81A8
 	ldy #$00
 	lda snd_ch_ptr_lo,x
 	sta snd_data_ptr
@@ -224,7 +224,7 @@ L10_8191:
 	sta $F1
 	lda snd_ch_flags,x
 	jmp SndParseEvent
-L10_81A8:
+@L81A8:
 	cpx #$02
 	beq SndTriDecay
 	bcs L10_8181
@@ -232,37 +232,37 @@ L10_81A8:
 	and #$41
 	bne L10_8181
 	lda snd_ch_echo,x
-	bmi L10_81DE
+	bmi @L81DE
 	lda snd_ch_unit,x
 	sta $F2
 	lda snd_ch_echo,x
 	and #$10
-	beq L10_81CB
+	beq @L81CB
 	lda $F2
 	asl a
 	sta $F2
-L10_81CB:  ; (not seen executing; reached by static analysis)
+@L81CB:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_timer,x
-L10_81CE:  ; (not seen executing; reached by static analysis)
+@L81CE:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc $F2
-	beq L10_820D
-	bcs L10_81CE
-L10_81D5:  ; (not seen executing; reached by static analysis)
+	beq @L820D
+	bcs @L81CE
+@L81D5:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$06
 	cmp #$06
-	beq L10_81ED
-L10_81DE:
+	beq @L81ED
+@L81DE:
 	lda snd_ch_fx,x
 	and #$10
-	beq L10_81ED
+	beq @L81ED
 	dec $05AD,x
-	bne L10_81ED
+	bne @L81ED
 	inc $05AD,x
-L10_81ED:
+@L81ED:
 	dec snd_ch_env_timer,x
-	bne L10_820C
+	bne @L820C
 	inc snd_ch_env_timer,x
 	jsr SndCheckRelease
 	lda snd_ch_flags,x
@@ -274,36 +274,36 @@ L10_81ED:
 	lda SndEnvHandlers,y
 	sta $F3
 	jmp ($00F2)
-L10_820C:
+@L820C:
 	rts
-L10_820D:  ; (not seen executing; reached by static analysis)
+@L820D:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_lo,x
 	sta snd_period
 	lda snd_ch_period_hi,x
 	sta $FD
 	jsr SndEchoPush
-	jmp L10_81D5
+	jmp @L81D5
 ; triangle: shorten the linear counter every 16 frames
 SndTriDecay:
 	inc snd_tri_timer
 	lda snd_tri_timer
 	and #$40
-	bne L10_8248
+	bne @L8248
 	lda snd_tri_timer
 	and #$0F
-	bne L10_8248
+	bne @L8248
 	lda snd_ch_volume,x
-	beq L10_8248
+	beq @L8248
 	cmp #$80
-	bcs L10_8248
+	bcs @L8248
 	lda snd_tri_linear
 	sec
 	sbc #$40
-	bcc L10_8248
+	bcc @L8248
 	sta snd_tri_linear
 	sta TRI_LINEAR
 	jsr SndApuDelay
-L10_8248:
+@L8248:
 	rts
 ; step the volume envelope sequence
 SndEnvStep:
@@ -322,78 +322,78 @@ L10_8259:
 	cmp #$FB
 	bcs L10_82BE
 	cmp #$10
-	bcc L10_826E
+	bcc @L826E
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	sta snd_ch_env_timer,x
-L10_826E:
+@L826E:
 	inc snd_ch_env_pos,x
 	lda ($F2),y
 	and #$0F
 	beq L10_8283
 	sec
 	sbc snd_ch_decay,x
-	bcc L10_8281
-	beq L10_8281
+	bcc @L8281
+	beq @L8281
 	bne L10_8283
-L10_8281:  ; (not seen executing; reached by static analysis)
+@L8281:  ; (not seen executing; reached by static analysis)
 	lda #$01
 L10_8283:
 	sta snd_ch_env_level,x
 ; level - attenuation (min 1) | ctrl bits -> $4000+x
 SndWriteVolume:
 	ora snd_ch_env_level,x
-	beq L10_8293
+	beq @L8293
 	sec
 	sbc snd_ch_atten,x
-	bcc L10_82B0
-	beq L10_82B0
-L10_8293:
+	bcc @L82B0
+	beq @L82B0
+@L8293:
 	sta $F2
 	lda snd_ch_fx,x
 	and #$20
-	bne L10_82B4
+	bne @L82B4
 	lda $F2
 	ora snd_ch_ctrl,x
-L10_82A1:
+@L82A1:
 	jsr SndApuGate
-	bcs L10_82AC
+	bcs @L82AC
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-L10_82AC:
+@L82AC:
 	ldx snd_cur_channel
 	rts
-L10_82B0:  ; (not seen executing; reached by static analysis)
+@L82B0:  ; (not seen executing; reached by static analysis)
 	lda #$01
-	bne L10_8293
-L10_82B4:  ; (not seen executing; reached by static analysis)
+	bne @L8293
+@L82B4:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_release_mode,x
 	and #$F0
 	ora $F2
-	jmp L10_82A1
+	jmp @L82A1
 L10_82BE:
 	cmp #$FE
-	beq L10_82D0
+	beq @L82D0
 	bcs SndEnvEnd
 	inc snd_ch_env_pos,x
 	lda snd_ch_env_pos,x
 	sta $059F,x
 	jmp L10_8259
-L10_82D0:  ; (not seen executing; reached by static analysis)
+@L82D0:  ; (not seen executing; reached by static analysis)
 	iny
 	inc $059D,x
 	lda ($F2),y
 	cmp $059D,x
-	bne L10_82EC
+	bne @L82EC
 	lda #$00
 	sta $059D,x
 	sta $059F,x
 	inc snd_ch_env_pos,x
 	inc snd_ch_env_pos,x
 	jmp L10_8259
-L10_82EC:  ; (not seen executing; reached by static analysis)
+@L82EC:  ; (not seen executing; reached by static analysis)
 	lda $059F,x
 	sta snd_ch_env_pos,x
 	jmp L10_8259
@@ -402,10 +402,10 @@ SndEnvLinear:  ; (not seen executing; reached by static analysis)
 	dec snd_ch_env_pos,x
 	bmi SndEnvEnd
 	dec snd_ch_env_level,x
-	bmi L10_8305
+	bmi @L8305
 	lda snd_ch_env_level,x
 	jmp L10_8283
-L10_8305:  ; (not seen executing; reached by static analysis)
+@L8305:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_env_level,x
 	rts
 SndEnvSustain:
@@ -431,11 +431,11 @@ SndCheckRelease:
 L10_8333:
 	lda snd_ch_release_mode,x
 	and #$02
-	beq L10_8342
+	beq @L8342
 	lda snd_ch_fx,x
 	ora #$20
 	sta snd_ch_fx,x
-L10_8342:
+@L8342:
 	rts
 ; $FF in an envelope: hold
 SndEnvEnd:
@@ -455,7 +455,7 @@ L10_834E:  ; (not seen executing; reached by static analysis)
 ; release phase: echo, then decay by one level every decay_rate frames
 SndEnvRelease:
 	lda snd_ch_echo,x
-	bmi L10_8389
+	bmi @L8389
 	sty $F2
 	lda snd_ch_echo,x
 	and #$0F
@@ -468,52 +468,52 @@ SndEnvRelease:
 	sbc $F4
 	and #$03
 	cpx #$01
-	bne L10_837B
+	bne @L837B
 	ora #$04
-L10_837B:  ; (not seen executing; reached by static analysis)
+@L837B:  ; (not seen executing; reached by static analysis)
 	tay
 	lda snd_echo_lo,y
 	sta snd_period
 	lda snd_echo_hi,y
 	sta $FD
 	jsr L10_8805
-L10_8389:
+@L8389:
 	lda snd_ch_release_mode,x
 	and #$0C
 	bne L10_834D
 	lda snd_ch_envelope,x
-	bmi L10_83BA
+	bmi @L83BA
 	lda snd_ch_env_pos,x
-	bmi L10_83BA
+	bmi @L83BA
 	dec $05A7,x
-	beq L10_83A2
+	beq @L83A2
 	jmp SndEnvStep
-L10_83A2:
+@L83A2:
 	inc snd_ch_decay,x
 	lda snd_ch_decay,x
 	cmp #$10
-	bcc L10_83B1
+	bcc @L83B1
 	lda #$0F
 	sta snd_ch_decay,x
-L10_83B1:
+@L83B1:
 	lda snd_ch_decay_rate,x
 	sta $05A7,x
 	jmp SndEnvStep
-L10_83BA:  ; (not seen executing; reached by static analysis)
+@L83BA:  ; (not seen executing; reached by static analysis)
 	dec $05A7,x
 	bne L10_834D
 	lda snd_ch_decay_rate,x
 	sta $05A7,x
 	dec snd_ch_env_level,x
-	bmi L10_83D3
+	bmi @L83D3
 	lda #$01
 	cmp snd_ch_env_level,x
-	beq L10_83D3
-	bcs L10_83D9
-L10_83D3:  ; (not seen executing; reached by static analysis)
+	beq @L83D3
+	bcs @L83D9
+@L83D3:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_env_level,x
 	jmp SndWriteVolume
-L10_83D9:  ; (not seen executing; reached by static analysis)
+@L83D9:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_env_level,x
 	rts
 SndVibratoStep:  ; (not seen executing; reached by static analysis)
@@ -531,23 +531,23 @@ SndVibratoStep:  ; (not seen executing; reached by static analysis)
 	cmp #$FB
 	bcs L10_8469
 	cmp #$10
-	bcc L10_8402
+	bcc @L8402
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	sta $05AD,x
-L10_8402:  ; (not seen executing; reached by static analysis)
+@L8402:  ; (not seen executing; reached by static analysis)
 	inc $05B3,x
 	lda ($F2),y
 	and #$0F
 	sta $F2
 	cmp #$08
-	bcs L10_8416
+	bcs @L8416
 	jsr L10_8424
 	jsr L10_8439
 	rts
-L10_8416:  ; (not seen executing; reached by static analysis)
+@L8416:  ; (not seen executing; reached by static analysis)
 	lda #$10
 	sec
 	sbc $F2
@@ -559,13 +559,13 @@ L10_8424:  ; (not seen executing; reached by static analysis)
 	lda $05AF,x
 	tax
 	lda $F2
-L10_842A:  ; (not seen executing; reached by static analysis)
+@L842A:  ; (not seen executing; reached by static analysis)
 	dex
-	beq L10_8433
+	beq @L8433
 	clc
 	adc $F2
-	jmp L10_842A
-L10_8433:  ; (not seen executing; reached by static analysis)
+	jmp @L842A
+@L8433:  ; (not seen executing; reached by static analysis)
 	ldx snd_cur_channel
 	sta $F2
 	rts
@@ -573,12 +573,12 @@ L10_8439:  ; (not seen executing; reached by static analysis)
 	clc
 	adc snd_ch_period_lo,x
 	sta snd_period
-	bcc L10_8449
+	bcc @L8449
 	lda snd_ch_period_hi,x
 	sta $FD
 	inc $FD
 	rts
-L10_8449:  ; (not seen executing; reached by static analysis)
+@L8449:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_hi,x
 	sta $FD
 	rts
@@ -586,42 +586,42 @@ L10_844F:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_period_lo,x
 	sec
 	sbc $F2
-	bcs L10_8461
+	bcs @L8461
 	sta snd_period
 	lda snd_ch_period_hi,x
 	sta $FD
 	dec $FD
 	rts
-L10_8461:  ; (not seen executing; reached by static analysis)
+@L8461:  ; (not seen executing; reached by static analysis)
 	sta snd_period
 	lda snd_ch_period_hi,x
 	sta $FD
 	rts
 L10_8469:  ; (not seen executing; reached by static analysis)
 	cmp #$FE
-	beq L10_847B
-	bcs L10_84A0
+	beq @L847B
+	bcs @L84A0
 	inc $05B3,x
 	lda $05B3,x
 	sta $05B5,x
 	jmp SndVibratoStep
-L10_847B:  ; (not seen executing; reached by static analysis)
+@L847B:  ; (not seen executing; reached by static analysis)
 	iny
 	inc $05B7,x
 	lda ($F2),y
 	cmp $05B7,x
-	bne L10_8497
+	bne @L8497
 	lda #$00
 	sta $05B7,x
 	sta $05B5,x
 	inc $05B3,x
 	inc $05B3,x
 	jmp SndVibratoStep
-L10_8497:  ; (not seen executing; reached by static analysis)
+@L8497:  ; (not seen executing; reached by static analysis)
 	lda $05B5,x
 	sta $05B3,x
 	jmp SndVibratoStep
-L10_84A0:  ; (not seen executing; reached by static analysis)
+@L84A0:  ; (not seen executing; reached by static analysis)
 	lda #$FF
 	sta $05AD,x
 	rts
@@ -638,9 +638,9 @@ SndParseMusic:
 	lda (snd_data_ptr),y
 	and #$F0
 	cmp #$C0
-	bcs L10_84BE
+	bcs @L84BE
 	jmp SndNote
-L10_84BE:
+@L84BE:
 	and #$30
 	lsr a
 	lsr a
@@ -660,21 +660,21 @@ SndParseDrum:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
 	and #$F0
 	cmp #$F0
-	bne L10_84EF
+	bne @L84EF
 	lda (snd_data_ptr),y
 	and #$0F
 	cmp #$0B
-	bcs L10_84EC
+	bcs @L84EC
 	jmp SndSetDuration
-L10_84EC:  ; (not seen executing; reached by static analysis)
+@L84EC:  ; (not seen executing; reached by static analysis)
 	jmp SndCmdFlow
-L10_84EF:  ; (not seen executing; reached by static analysis)
+@L84EF:  ; (not seen executing; reached by static analysis)
 	cmp #$E0
 	beq SndCmdDrumKit
 	cmp #$D0
-	beq L10_84FA
+	beq @L84FA
 	jmp SndSetDuration
-L10_84FA:  ; (not seen executing; reached by static analysis)
+@L84FA:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
 	and #$0F
 	sta snd_ch_unit,x
@@ -691,15 +691,15 @@ SndPlayDrum:  ; (not seen executing; reached by static analysis)
 	lsr a
 	lsr a
 	cmp #$0F
-	bne L10_851D
+	bne @L851D
 	lda #$0F
 	sta SND_CHN
 	rts
-L10_851D:  ; (not seen executing; reached by static analysis)
+@L851D:  ; (not seen executing; reached by static analysis)
 	cmp #$0C
-	bne L10_8522
+	bne @L8522
 	rts
-L10_8522:  ; (not seen executing; reached by static analysis)
+@L8522:  ; (not seen executing; reached by static analysis)
 	tax
 	lda $0516
 	bmi L10_8560
@@ -716,22 +716,22 @@ SndCmdDrumKit:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
 	and #$0F
 	cmp #$04
-	bne L10_854E
+	bne @L854E
 	lda #$03
 	sta snd_dmc_kit
-L10_854A:  ; (not seen executing; reached by static analysis)
+@L854A:  ; (not seen executing; reached by static analysis)
 	iny
 	jmp SndParseDrum
-L10_854E:  ; (not seen executing; reached by static analysis)
+@L854E:  ; (not seen executing; reached by static analysis)
 	cmp #$03
-	bne L10_8557
+	bne @L8557
 	lda #$0F
 	sta snd_dmc_kit
-L10_8557:  ; (not seen executing; reached by static analysis)
-	bne L10_854A
+@L8557:  ; (not seen executing; reached by static analysis)
+	bne @L854A
 	lda #$1B
 	sta snd_dmc_kit
-	bne L10_854A
+	bne @L854A
 L10_8560:  ; (not seen executing; reached by static analysis)
 	txa
 	clc
@@ -765,30 +765,30 @@ L10_8570:  ; (not seen executing; reached by static analysis)
 SndParseRaw:
 	lda (snd_data_ptr),y
 	cmp #$E6
-	bcs L10_85A1
-	jmp L10_85B6
-L10_85A1:
+	bcs @L85A1
+	jmp @L85B6
+@L85A1:
 	cmp #$F0
-	bcc L10_85B2
+	bcc @L85B2
 	and #$0F
 	cmp #$0B
-	bcc L10_85AE
+	bcc @L85AE
 	jmp SndCmdFlow
-L10_85AE:
+@L85AE:
 	lda (snd_data_ptr),y
-	bne L10_85B6
-L10_85B2:  ; (not seen executing; reached by static analysis)
+	bne @L85B6
+@L85B2:  ; (not seen executing; reached by static analysis)
 	cpx #$05
-	beq L10_85B6
-L10_85B6:
+	beq @L85B6
+@L85B6:
 	and #$F0
 	cmp #$00
-	bne L10_862F
+	bne @L862F
 	lda (snd_data_ptr),y
 	and #$0F
-	bne L10_85C5
-	jmp L10_862F
-L10_85C5:
+	bne @L85C5
+	jmp @L862F
+@L85C5:
 	sta snd_ch_unit,x
 	lda snd_ch_flags,x
 	and #$F9
@@ -796,101 +796,101 @@ L10_85C5:
 	iny
 	lda (snd_data_ptr),y
 	cpx #$02
-	beq L10_861D
+	beq @L861D
 	cpx #$05
-	bne L10_85E3
+	bne @L85E3
 	lda #$30
 	sta snd_ch_ctrl,x
-	jmp L10_8627
-L10_85E3:
+	jmp @L8627
+@L85E3:
 	sta snd_ch_ctrl,x
 	iny
 	lda (snd_data_ptr),y
 	cmp #$88
-	beq L10_8610
+	beq @L8610
 	lda snd_ch_flags,x
 	ora #$80
 	sta snd_ch_flags,x
 	lda (snd_data_ptr),y
-L10_85F7:
+@L85F7:
 	cpx #$04
-	bne L10_85FE
+	bne @L85FE
 	sta $057A
-L10_85FE:
+@L85FE:
 	jsr SndApuGate
-	bcs L10_8609
+	bcs @L8609
 	sta SQ1_SWEEP,x
 	jsr SndApuDelay
-L10_8609:
+@L8609:
 	ldx snd_cur_channel
 	iny
-L10_860D:
+@L860D:
 	jmp SndParseRaw
-L10_8610:  ; (not seen executing; reached by static analysis)
+@L8610:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$7F
 	sta snd_ch_flags,x
 	lda #$7F
-	jmp L10_85F7
-L10_861D:  ; (not seen executing; reached by static analysis)
+	jmp @L85F7
+@L861D:  ; (not seen executing; reached by static analysis)
 	sta TRI_LINEAR
 	jsr SndApuDelay
 	iny
 	jmp SndParseRaw
-L10_8627:  ; (not seen executing; reached by static analysis)
+@L8627:  ; (not seen executing; reached by static analysis)
 	cmp #$00
-	bne L10_860D
+	bne @L860D
 	iny
 	jmp SndParseRaw
-L10_862F:
+@L862F:
 	cpx #$05
-	bne L10_863A
+	bne @L863A
 	lda (snd_data_ptr),y
 	cmp #$10
-	bne L10_863A
+	bne @L863A
 	iny
-L10_863A:
+@L863A:
 	lda snd_ch_unit,x
 	sta snd_ch_timer,x
 	lda (snd_data_ptr),y
 	cpx #$02
-	beq L10_8669
+	beq @L8669
 	lsr a
 	lsr a
 	lsr a
 	lsr a
 	sta snd_ch_volume,x
 	cpx #$05
-	beq L10_865B
+	beq @L865B
 	lda snd_ch_ctrl,x
 	and #$10
-	beq L10_8685
+	beq @L8685
 	lda snd_ch_volume,x
-L10_865B:
+@L865B:
 	ora snd_ch_ctrl,x
-L10_865E:
+@L865E:
 	jsr SndApuGate
-	bcs L10_8669
+	bcs @L8669
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-L10_8669:
+@L8669:
 	ldx snd_cur_channel
 	lda (snd_data_ptr),y
 	and #$0F
 	cpx #$05
-	beq L10_867D
+	beq @L867D
 	sta $FD
 	lda (snd_data_ptr),y
-	beq L10_867D
+	beq @L867D
 	iny
 	lda (snd_data_ptr),y
-L10_867D:
+@L867D:
 	sta snd_period
 	jsr SndWritePeriod
 	jmp SndSavePtr
-L10_8685:
+@L8685:
 	lda snd_ch_ctrl,x
-	jmp L10_865E
+	jmp @L865E
 SndTriNote:
 	lda (snd_data_ptr),y
 	and #$0F
@@ -900,37 +900,37 @@ SndTriNote:
 	sta snd_tri_timer
 	lda $0563
 	sta $F2
-	beq L10_86B4
+	beq @L86B4
 	cmp #$80
-	bcs L10_86CB
+	bcs @L86CB
 	inc $F2
 	lda $F2
-L10_86A5:
+@L86A5:
 	dex
-	beq L10_86B0
+	beq @L86B0
 	clc
 	adc $F2
-	bcs L10_86B4
-	jmp L10_86A5
-L10_86B0:
+	bcs @L86B4
+	jmp @L86A5
+@L86B0:
 	cmp #$80
-	bcc L10_86B6
-L10_86B4:  ; (not seen executing; reached by static analysis)
+	bcc @L86B6
+@L86B4:  ; (not seen executing; reached by static analysis)
 	lda #$90
-L10_86B6:
+@L86B6:
 	sta TRI_LINEAR
 	jsr SndApuDelay
 	sta snd_tri_linear
 	ldx snd_cur_channel
 	lda snd_ch_fx,x
-	bpl L10_86C8
+	bpl @L86C8
 	rts
-L10_86C8:
+@L86C8:
 	jmp SndNotePitch
-L10_86CB:  ; (not seen executing; reached by static analysis)
+@L86CB:  ; (not seen executing; reached by static analysis)
 	sec
 	sbc #$80
-	jmp L10_86B6
+	jmp @L86B6
 L10_86D1:  ; (not seen executing; reached by static analysis)
 	lda #$01
 	sta snd_ch_env_timer,x
@@ -953,11 +953,11 @@ L10_86F9:
 	sta snd_ch_fx,x
 	lda snd_ch_release_mode,x
 	lsr a
-	bcc L10_870F
+	bcc @L870F
 	lda snd_ch_fx,x
 	ora #$20
 	sta snd_ch_fx,x
-L10_870F:
+@L870F:
 	rts
 L10_8710:  ; (not seen executing; reached by static analysis)
 	and #$7F
@@ -979,9 +979,9 @@ L10_8710:  ; (not seen executing; reached by static analysis)
 SndNote:
 	jsr SndSetDuration
 	cpx #$02
-	bne L10_8736
+	bne @L8736
 	jmp SndTriNote
-L10_8736:
+@L8736:
 	jsr L10_86F9
 	lda snd_ch_envelope,x
 	bmi L10_86D1
@@ -1032,36 +1032,36 @@ L10_878E:
 	ldx snd_cur_channel
 	lda snd_ch_octave,x
 	tax
-L10_8797:
+@L8797:
 	cpx #$05
-	beq L10_87A2
+	beq @L87A2
 	lsr $FD
 	ror snd_period
 	inx
-	bne L10_8797
-L10_87A2:
+	bne @L8797
+@L87A2:
 	ldx snd_cur_channel
 	lda snd_period
 	sta snd_ch_period_lo,x
 	lda $FD
 	sta snd_ch_period_hi,x
 	cpx #$02
-	beq L10_87CE
+	beq @L87CE
 	lda snd_ch_echo,x
-	bmi L10_87BB
+	bmi @L87BB
 	jsr SndEchoPush
-L10_87BB:
+@L87BB:
 	lda snd_ch_fx,x
 	and #$10
-	beq L10_87CE
+	beq @L87CE
 	lda $05AB,x
-	bne L10_87CE
+	bne @L87CE
 	tya
 	pha
 	jsr SndVibratoStep
 	pla
 	tay
-L10_87CE:
+@L87CE:
 	jsr SndWritePeriod
 	jmp SndSavePtr
 ; write $4002/$4003 (high byte only when it changed)
@@ -1073,12 +1073,12 @@ SndWritePeriod:
 	beq L10_8805
 	lda snd_ch_fx,x
 	and #$10
-	beq L10_87EE
+	beq @L87EE
 	lda $05AD,x
 	cmp #$FF
-	bne L10_87EE
+	bne @L87EE
 	rts
-L10_87EE:
+@L87EE:
 	lda $FD
 	cmp snd_ch_last_hi,x
 	bne L10_8807
@@ -1102,23 +1102,23 @@ L10_8817:
 	lda snd_period
 	ldx snd_cur_channel
 	cpx #$02
-	bcs L10_8823
+	bcs @L8823
 	sta snd_ch_last_lo,x
-L10_8823:
+@L8823:
 	jsr SndApuGate
-	bcs L10_882E
+	bcs @L882E
 	sta SQ1_LO,x
 	jsr SndApuDelay
-L10_882E:
+@L882E:
 	ldx snd_cur_channel
 	rts
 SndEchoPush:  ; (not seen executing; reached by static analysis)
 	sty $F2
 	lda $05BD,x
 	cpx #$01
-	bne L10_883D
+	bne @L883D
 	ora #$04
-L10_883D:  ; (not seen executing; reached by static analysis)
+@L883D:  ; (not seen executing; reached by static analysis)
 	tay
 	lda $FD
 	sta snd_echo_hi,y
@@ -1126,21 +1126,21 @@ L10_883D:  ; (not seen executing; reached by static analysis)
 	sta snd_echo_lo,y
 	lda snd_ch_echo,x
 	and #$40
-	beq L10_886A
+	beq @L886A
 	lda snd_ch_echo,x
 	and #$BF
 	sta snd_ch_echo,x
 	lda #$03
 	sta $F4
-L10_885B:  ; (not seen executing; reached by static analysis)
+@L885B:  ; (not seen executing; reached by static analysis)
 	iny
 	lda $FD
 	sta snd_echo_hi,y
 	lda snd_period
 	sta snd_echo_lo,y
 	dec $F4
-	bne L10_885B
-L10_886A:  ; (not seen executing; reached by static analysis)
+	bne @L885B
+@L886A:  ; (not seen executing; reached by static analysis)
 	ldy $F2
 	inc $05BD,x
 	lda $05BD,x
@@ -1150,26 +1150,26 @@ L10_886A:  ; (not seen executing; reached by static analysis)
 SndApplyDetune:
 	lda snd_ch_detune,x
 	sta $F2
-	beq L10_8890
-	bpl L10_8891
+	beq @L8890
+	bpl @L8891
 	and #$7F
 	sta $F2
 	lda snd_period
 	clc
 	adc $F2
 	sta snd_period
-	bcc L10_8890
+	bcc @L8890
 	inc $FD
-L10_8890:
+@L8890:
 	rts
-L10_8891:  ; (not seen executing; reached by static analysis)
+@L8891:  ; (not seen executing; reached by static analysis)
 	lda snd_period
 	sec
 	sbc $F2
 	sta snd_period
-	bcs L10_889C
+	bcs @L889C
 	dec $FD
-L10_889C:  ; (not seen executing; reached by static analysis)
+@L889C:  ; (not seen executing; reached by static analysis)
 	rts
 L10_889D:  ; (not seen executing; reached by static analysis)
 	jsr SndSavePtr
@@ -1181,23 +1181,23 @@ SndSetDuration:
 	and #$0F
 L10_88A8:
 	sta $F2
-	beq L10_88B9
+	beq @L88B9
 	lda snd_ch_unit,x
-L10_88AF:
+@L88AF:
 	clc
 	adc snd_ch_unit,x
 	dec $F2
-	bne L10_88AF
-	beq L10_88BC
-L10_88B9:  ; (not seen executing; reached by static analysis)
+	bne @L88AF
+	beq @L88BC
+@L88B9:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_unit,x
-L10_88BC:
+@L88BC:
 	sta snd_ch_timer,x
 	cpx #$02
-	bcs L10_88DE
+	bcs @L88DE
 	lda snd_ch_fx,x
 	and #$10
-	beq L10_88DE
+	beq @L88DE
 	lda $05AB,x
 	sta $05AD,x
 	inc $05AD,x
@@ -1205,9 +1205,9 @@ L10_88BC:
 	sta $05B3,x
 	sta $05B7,x
 	sta $05B5,x
-L10_88DE:
+@L88DE:
 	cpx #$02
-	beq L10_88F4
+	beq @L88F4
 	cpx #$03
 	beq L10_889D
 	lda snd_ch_release_frac,x
@@ -1215,7 +1215,7 @@ L10_88DE:
 	sta snd_ch_release_at,x
 	lda #$01
 	sta $05A7,x
-L10_88F4:
+@L88F4:
 	rts
 SndCalcRelease:
 	and #$0F
@@ -1223,17 +1223,17 @@ SndCalcRelease:
 	lda #$00
 	sta $F4
 	sta $F5
-L10_88FF:
+@L88FF:
 	dec $F2
-	bmi L10_8911
+	bmi @L8911
 	clc
 	lda snd_ch_timer,x
 	adc $F4
 	sta $F4
-	bcc L10_88FF
+	bcc @L88FF
 	inc $F5
-	bne L10_88FF
-L10_8911:
+	bne @L88FF
+@L8911:
 	asl a
 	rol $F5
 	asl a
@@ -1248,34 +1248,34 @@ L10_8911:
 SndApuGate:
 	pha
 	cpx #$00
-	beq L10_892C
-L10_8925:
+	beq @L892C
+@L8925:
 	clc
-L10_8926:
+@L8926:
 	lda SndChannelRegOffset,x
 	tax
 	pla
 	rts
-L10_892C:
+@L892C:
 	lda $050B
-	beq L10_8925
+	beq @L8925
 	sec
-	bne L10_8926
+	bne @L8926
 ; $Cn
 SndCmdRest:
 	jsr L10_88A8
 	lda #$00
 	cpx #$02
-	bne L10_8943
+	bne @L8943
 	jsr SndEndTriangle
-	jmp L10_8950
-L10_8943:
+	jmp @L8950
+@L8943:
 	lda #$30
 	jsr SndApuGate
-	bcs L10_8950
+	bcs @L8950
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-L10_8950:
+@L8950:
 	ldx snd_cur_channel
 	lda snd_ch_flags,x
 	ora #$40
@@ -1296,23 +1296,23 @@ SndCmdInstrument:
 	iny
 	lda (snd_data_ptr),y
 	and #$40
-	bne L10_8980
+	bne @L8980
 	lda (snd_data_ptr),y
-	jmp L10_898C
-L10_8980:  ; (not seen executing; reached by static analysis)
+	jmp @L898C
+@L8980:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_fx,x
 	ora #$80
 	sta snd_ch_fx,x
 	lda (snd_data_ptr),y
 	and #$BF
-L10_898C:
+@L898C:
 	sta snd_ch_envelope,x
-	bpl L10_8995
+	bpl @L8995
 	lda #$00
-	beq L10_8998
-L10_8995:
+	beq @L8998
+@L8995:
 	lda snd_ch_volume,x
-L10_8998:
+@L8998:
 	sta snd_ch_atten,x
 	iny
 L10_899C:
@@ -1326,10 +1326,10 @@ L10_899C:
 	lsr a
 	sta snd_ch_decay_rate,x
 	lda snd_ch_decay_rate,x
-	bne L10_89B6
+	bne @L89B6
 	lda #$01
 	sta snd_ch_decay_rate,x
-L10_89B6:
+@L89B6:
 	sta $05A7,x
 	iny
 	jmp SndParseMusic
@@ -1345,11 +1345,11 @@ SndCmdExt:
 	sta snd_ch_fx,x
 	lda $F2
 	cmp #$06
-	bcs L10_89DB
+	bcs @L89DB
 	sta snd_ch_octave,x
 	iny
 	jmp SndParseMusic
-L10_89DB:
+@L89DB:
 	and #$0F
 	sec
 	sbc #$06
@@ -1380,11 +1380,11 @@ SndCmdSetUnit:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
 	sta snd_ch_unit,x
 	lda snd_ch_fx,x
-	bpl L10_8A1A
+	bpl @L8A1A
 	lda snd_ch_unit,x
 	and #$0F
 	sta snd_ch_unit,x
-L10_8A1A:  ; (not seen executing; reached by static analysis)
+@L8A1A:  ; (not seen executing; reached by static analysis)
 	iny
 	jmp SndParseMusic
 ; $E7 xx
@@ -1405,47 +1405,47 @@ SndCmdSetRelease:  ; (not seen executing; reached by static analysis)
 SndCmdDuty:
 	iny
 	lda (snd_data_ptr),y
-	beq L10_8A4E
+	beq @L8A4E
 	and #$0F
-	beq L10_8A5E
+	beq @L8A5E
 	lda (snd_data_ptr),y
 	sta snd_ch_release_mode,x
 	lda snd_ch_fx,x
 	ora #$20
 	sta snd_ch_fx,x
-L10_8A4A:
+@L8A4A:
 	iny
 	jmp SndParseMusic
-L10_8A4E:  ; (not seen executing; reached by static analysis)
+@L8A4E:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_fx,x
 	and #$DF
 	sta snd_ch_fx,x
 	lda #$00
 	sta snd_ch_release_mode,x
-	jmp L10_8A4A
-L10_8A5E:
+	jmp @L8A4A
+@L8A5E:
 	lda (snd_data_ptr),y
 	sta snd_ch_ctrl,x
-	jmp L10_8A4A
+	jmp @L8A4A
 ; $EA xx
 SndCmdTranspose:
 	iny
 	lda (snd_data_ptr),y
-	bmi L10_8A73
+	bmi @L8A73
 	asl a
-L10_8A6C:
+@L8A6C:
 	sta snd_ch_transpose,x
 	iny
 	jmp SndParseMusic
-L10_8A73:  ; (not seen executing; reached by static analysis)
+@L8A73:  ; (not seen executing; reached by static analysis)
 	asl a
 	ora #$80
-	jmp L10_8A6C
+	jmp @L8A6C
 ; $EB tt dd
 SndCmdVibrato:  ; (not seen executing; reached by static analysis)
 	iny
 	lda (snd_data_ptr),y
-	beq L10_8ABD
+	beq @L8ABD
 	sec
 	sbc #$50
 	sta snd_ch_vib_table,x
@@ -1460,27 +1460,27 @@ SndCmdVibrato:  ; (not seen executing; reached by static analysis)
 	lsr a
 	lsr a
 	cmp #$00
-	beq L10_8AAF
+	beq @L8AAF
 	sta $F2
 	dec $F2
-	beq L10_8AAC
+	beq @L8AAC
 	lda snd_ch_unit,x
 	clc
-L10_8AA3:  ; (not seen executing; reached by static analysis)
+@L8AA3:  ; (not seen executing; reached by static analysis)
 	adc snd_ch_unit,x
 	dec $F2
-	bne L10_8AA3
-	beq L10_8AAF
-L10_8AAC:  ; (not seen executing; reached by static analysis)
+	bne @L8AA3
+	beq @L8AAF
+@L8AAC:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_unit,x
-L10_8AAF:  ; (not seen executing; reached by static analysis)
+@L8AAF:  ; (not seen executing; reached by static analysis)
 	sta $05AB,x
 	lda (snd_data_ptr),y
 	and #$0F
 	sta $05AF,x
 	iny
 	jmp SndParseMusic
-L10_8ABD:  ; (not seen executing; reached by static analysis)
+@L8ABD:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_fx,x
 	and #$EF
 	sta snd_ch_fx,x
@@ -1490,32 +1490,32 @@ L10_8ABD:  ; (not seen executing; reached by static analysis)
 SndCmdEcho:  ; (not seen executing; reached by static analysis)
 	iny
 	lda snd_ch_fx,x
-	bpl L10_8AD7
+	bpl @L8AD7
 	lda (snd_data_ptr),y
 	and #$0F
-	beq L10_8AF2
-	bne L10_8ADB
-L10_8AD7:  ; (not seen executing; reached by static analysis)
+	beq @L8AF2
+	bne @L8ADB
+@L8AD7:  ; (not seen executing; reached by static analysis)
 	lda (snd_data_ptr),y
-	beq L10_8AF2
-L10_8ADB:  ; (not seen executing; reached by static analysis)
+	beq @L8AF2
+@L8ADB:  ; (not seen executing; reached by static analysis)
 	cmp #$04
-	bcc L10_8AE4
+	bcc @L8AE4
 	sec
 	sbc #$03
 	ora #$10
-L10_8AE4:  ; (not seen executing; reached by static analysis)
+@L8AE4:  ; (not seen executing; reached by static analysis)
 	ora #$40
 	sta snd_ch_echo,x
 	lda #$00
 	sta $05BD,x
-L10_8AEE:  ; (not seen executing; reached by static analysis)
+@L8AEE:  ; (not seen executing; reached by static analysis)
 	iny
 	jmp SndParseMusic
-L10_8AF2:  ; (not seen executing; reached by static analysis)
+@L8AF2:  ; (not seen executing; reached by static analysis)
 	lda #$80
 	sta snd_ch_echo,x
-	bne L10_8AEE
+	bne @L8AEE
 ; $ED xx / $EF xx
 SndCmdDetune:  ; (not seen executing; reached by static analysis)
 	iny
@@ -1559,9 +1559,9 @@ SndCmdLoop:
 L10_8B41:
 	lda snd_ch_flags,x
 	lsr a
-	bcs L10_8B4A
+	bcs @L8B4A
 	jmp SndParseMusic
-L10_8B4A:  ; (not seen executing; reached by static analysis)
+@L8B4A:  ; (not seen executing; reached by static analysis)
 	jmp SndParseRaw
 L10_8B4D:  ; (not seen executing; reached by static analysis)
 	inc snd_ch_loop_count,x
@@ -1592,9 +1592,9 @@ L10_8B65:  ; (not seen executing; reached by static analysis)
 	sta $F1
 	lda snd_ch_flags,x
 	lsr a
-	bcs L10_8B89
+	bcs @L8B89
 	jmp SndParseMusic
-L10_8B89:  ; (not seen executing; reached by static analysis)
+@L8B89:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$FB
 	sta snd_ch_flags,x
@@ -1603,9 +1603,9 @@ L10_8B89:  ; (not seen executing; reached by static analysis)
 SndCmdFlow:
 	cmp #$0E
 	beq SndCmdLoop
-	bcc L10_8B9D
+	bcc @L8B9D
 	jmp SndCmdEnd
-L10_8B9D:  ; (not seen executing; reached by static analysis)
+@L8B9D:  ; (not seen executing; reached by static analysis)
 	cmp #$0D
 	beq SndCmdCall
 	cmp #$0C
@@ -1642,9 +1642,9 @@ SndCmdClearCall:  ; (not seen executing; reached by static analysis)
 SndCmdCall:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_flags,x
 	and #$20
-	beq L10_8BE4
-	jmp L10_8C02
-L10_8BE4:  ; (not seen executing; reached by static analysis)
+	beq @L8BE4
+	jmp @L8C02
+@L8BE4:  ; (not seen executing; reached by static analysis)
 	jsr L10_8C9E
 	iny
 	tya
@@ -1659,7 +1659,7 @@ L10_8BE4:  ; (not seen executing; reached by static analysis)
 	ora #$20
 	sta snd_ch_flags,x
 	jmp L10_8B57
-L10_8C02:  ; (not seen executing; reached by static analysis)
+@L8C02:  ; (not seen executing; reached by static analysis)
 	lda snd_ch_ret_lo,x
 	sta snd_data_ptr
 	lda snd_ch_ret_hi,x
@@ -1688,10 +1688,10 @@ SndCmdEnd:
 SndEndMute:  ; (not seen executing; reached by static analysis)
 	lda #$30
 	jsr SndApuGate
-	bcs L10_8C44
+	bcs @L8C44
 	sta SQ1_VOL,x
 	jsr SndApuDelay
-L10_8C44:  ; (not seen executing; reached by static analysis)
+@L8C44:  ; (not seen executing; reached by static analysis)
 	ldx snd_cur_channel
 	rts
 SndEndTriangle:
@@ -1716,10 +1716,10 @@ SndEndSfxPulse:
 	sta $0517
 	stx $058A
 	lda snd_ch_sound,x
-	beq L10_8C81
+	beq @L8C81
 	ldy snd_cur_regofs
 	jsr SndRestorePulse1
-L10_8C81:
+@L8C81:
 	ldx snd_cur_channel
 	rts
 SndEndNoise:  ; (not seen executing; reached by static analysis)
@@ -1762,16 +1762,16 @@ SndApuDelay:
 SoundUpdate:
 	lda sound_request
 	cmp #$FF
-	beq L10_8CC9
+	beq @L8CC9
 	cmp #$FE
-	beq L10_8CCD
+	beq @L8CCD
 	jsr SndStartRequest
 	lda #$FF
 	sta sound_request
-L10_8CC9:
+@L8CC9:
 	jsr SndUpdateChannels
 	rts
-L10_8CCD:
+@L8CCD:
 	lda #$00
 	sta snd_ch_sound
 	sta $0508
@@ -1803,16 +1803,16 @@ SndDrumSfx:  ; (not seen executing; reached by static analysis)
 SndStub:
 	ldy #$31
 	cmp #$32
-	beq L10_8D15
+	beq @L8D15
 	cmp #$36
-	beq L10_8D15
+	beq @L8D15
 	ldy #$3D
-L10_8D15:
+@L8D15:
 	lda #$07
 	rts
+; ---- data: $8D18-$945B (1860 bytes) -- music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)  [data/regions.txt]
 ; drum 0-B -> sound id (1-5 noise SFX, $37-$3B DMC)
 SndDrumMap:
-; unaccessed: $8D18-$8D23 (12 bytes)
 	.byte $01,$02,$03,$04,$05,$3A,$3A,$37,$38,$39,$3A,$3B
 ; channel -> APU register offset 0,4,8,C,0,C
 SndChannelRegOffset:
@@ -1837,41 +1837,32 @@ SndCmdGroupTable:
 	.word SndCmdFlow
 ; 12 NTSC periods C1-B1 (reached by downward transpose)
 SndPeriodTableLow:
-; unaccessed: $8D46-$8D5D (24 bytes)
 	.byte $5C,$0D,$9C,$0C,$E8,$0B,$3C,$0B,$9C,$0A,$02,$0A,$72,$09,$EC,$08
 	.byte $6C,$08,$F2,$07,$80,$07,$14,$07
 ; 24 NTSC periods C2-B3 ($06AE..$01C5)
 SndPeriodTable:
-; unaccessed: $8D5E-$8D67 (10 bytes)
 	.byte $AE,$06,$4E,$06,$F4,$05,$9E,$05,$4E,$05
 	.byte $01,$05
-; unaccessed: $8D6A-$8D6B (2 bytes)
 	.byte $B9,$04
 	.byte $76,$04,$36,$04,$F9,$03,$C0,$03
-; unaccessed: $8D74-$8D75 (2 bytes)
 	.byte $8A,$03
 	.byte $57,$03,$27,$03,$FA,$02,$CF,$02,$A7,$02
-; unaccessed: $8D80-$8D8D (14 bytes)
 	.byte $81,$02,$5D,$02,$3B,$02,$1B,$02,$FD,$01,$E0,$01,$C5,$01
 ; headers of sounds 1-5 (noise hits, drum-track only)
 SndHdrNoise:
-; unaccessed: $8D8E-$8DA1 (20 bytes)
 	.byte $00,$05,$DC,$8F,$00,$05,$DC,$8F,$00,$05,$E2,$8F,$00,$05,$EF,$8F
 	.byte $00,$05,$EF,$8F
 ; 49 pointers: envelopes $00-$28, vibrato shapes $29-$30
 SndEnvTable:
-; unaccessed: $8DA2-$8DCF (46 bytes)
 	.byte $04,$8E,$0A,$8E,$10,$8E,$16,$8E,$1C,$8E,$23,$8E,$29,$8E,$2F,$8E
 	.byte $35,$8E,$3C,$8E,$40,$8E,$46,$8E,$4C,$8E,$56,$8E,$5C,$8E,$62,$8E
 	.byte $67,$8E,$6E,$8E,$75,$8E,$7B,$8E,$80,$8E,$86,$8E,$8D,$8E
 	.byte $93,$8E
-; unaccessed: $8DD2-$8E03 (50 bytes)
 	.byte $9A,$8E,$A0,$8E,$A9,$8E,$AE,$8E,$B5,$8E,$BB,$8E,$C2,$8E,$C8,$8E
 	.byte $CE,$8E,$D7,$8E,$DF,$8E,$E5,$8E,$EA,$8E,$F0,$8E,$F7,$8E,$FE,$8E
 	.byte $04,$8F,$0B,$8F,$1A,$8F,$29,$8F,$38,$8F,$47,$8F,$4C,$8F,$4D,$8F
 	.byte $5D,$8F
 SndEnvData:
-; unaccessed: $8E04-$8E92 (143 bytes)
 	.byte $14,$25,$34,$30,$11,$FF,$16,$25,$34,$30,$11,$FF,$15,$16,$15,$14
 	.byte $13,$FF,$14,$25,$34,$43,$52,$FF,$18,$17,$16,$15,$14,$13,$FF,$14
 	.byte $25,$36,$35,$34,$FF,$17,$28,$37,$30,$12,$FF,$17,$16,$15,$14,$13
@@ -1882,7 +1873,6 @@ SndEnvData:
 	.byte $FF,$16,$15,$24,$33,$43,$FF,$17,$15,$14,$43,$FF,$1B,$16,$25,$34
 	.byte $43,$FF,$1F,$18,$27,$36,$45,$54,$FF,$19,$16,$25,$34,$43,$FF
 	.byte $1B,$17,$26,$35,$44,$53,$FF
-; unaccessed: $8E9A-$8F6B (210 bytes)
 	.byte $16,$16,$15,$14,$13,$FF,$1F,$19,$28,$37,$46,$55,$64,$73,$FF,$18
 	.byte $35,$24,$13,$FF,$17,$16,$35,$34,$33,$12,$FF,$15,$16,$15,$14,$13
 	.byte $FF,$1B,$17,$26,$35,$44,$53,$FF,$1A,$18,$17,$16,$15,$FF,$18,$16
@@ -1899,16 +1889,12 @@ SndEnvData:
 	.byte $FE,$FF
 ; 28 x (rate, DAC, address, length) - points into bank 14 code
 SndDmcTable:
-; unaccessed: $8F6C-$8F6C (1 bytes)
 	.byte $0F
 D10_8F6D:
-; unaccessed: $8F6D-$8F6D (1 bytes)
 	.byte $00
 D10_8F6E:
-; unaccessed: $8F6E-$8F6E (1 bytes)
 	.byte $05
 D10_8F6F:
-; unaccessed: $8F6F-$8FDB (109 bytes)
 	.byte $20,$0C,$00,$00,$14,$0D,$00,$00,$14,$0E,$00,$00,$14,$0F,$00,$00
 	.byte $14,$0F,$00,$05,$20,$09,$00,$0D,$01,$0D,$00,$0E,$2C,$0D,$00,$0E
 	.byte $2C,$0D,$00,$0E,$2C,$0D,$00,$0E,$2C,$0D,$00,$0E,$2C,$0D,$00,$0E
@@ -1918,36 +1904,27 @@ D10_8F6F:
 	.byte $2C,$0D,$00,$5B,$2C,$0D,$00,$66,$2C,$0D,$00,$71,$2C
 ; noise hits used by sounds 1-5
 SndNoiseData:
-; unaccessed: $8FDC-$8FF8 (29 bytes)
 	.byte $01,$45,$24,$21,$11,$FF,$01,$A2,$A1,$71,$61,$51,$50,$51,$50,$51
 	.byte $50,$41,$FF,$01,$EE,$86,$34,$33,$24,$13,$12,$12,$FF
 ; 48 bytes: request number -> sound id
 SndRequestTable:
 	.byte $28
-; unaccessed: $8FFA-$9008 (15 bytes)
 	.byte $29,$2A,$2B,$2C,$2D,$2E,$2F,$30,$31,$32,$33,$34,$35,$36,$37
 	.byte $06
-; unaccessed: $900A-$900A (1 bytes)
 	.byte $07
 	.byte $08,$09
-; unaccessed: $900D-$900E (2 bytes)
 	.byte $0A,$0B
 	.byte $0C,$0D
-; unaccessed: $9011-$9028 (24 bytes)
 	.byte $0E,$0F,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$1A,$1B,$1C,$1D
 	.byte $1E,$1F,$20,$21,$22,$23,$24,$25
 ; sound id -> header (count-1, then channel, pointer per channel)
 SndHeaderTable:
-; unaccessed: $9029-$9034 (12 bytes)
 	.byte $00,$00,$8E,$8D,$92,$8D,$96,$8D,$9A,$8D,$9E,$8D
 	.byte $A9,$92
-; unaccessed: $9037-$9038 (2 bytes)
 	.byte $BE,$92
 	.byte $C8,$92,$D6,$92
-; unaccessed: $903D-$9040 (4 bytes)
 	.byte $EE,$92,$5C,$93
 	.byte $D2,$93,$DC,$93
-; unaccessed: $9045-$9078 (52 bytes)
 	.byte $E6,$93,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -1970,7 +1947,6 @@ SndMusicPulse1:
 	.byte $E4,$B1,$C1,$71,$C1,$E3,$71,$C1,$51,$C1,$21,$C1,$E4,$B1,$C1,$E3
 	.byte $B1,$C1,$71,$C1,$51,$C1,$21,$C1,$03,$C3,$E2,$03,$C3,$FE,$FF,$85
 	.byte $90
-; unaccessed: $9146-$9146 (1 bytes)
 	.byte $FD
 SndMusicPulse2:
 	.byte $EA,$05,$D5,$B1,$17,$72,$E4,$01,$71,$41,$71,$21,$71,$21,$71,$21
@@ -1985,7 +1961,6 @@ SndMusicPulse2:
 	.byte $51,$21,$E4,$B1,$71,$E3,$71,$51,$21,$E4,$B1,$E3,$71,$51,$21,$E4
 	.byte $B1,$E3,$B1,$71,$51,$21,$B1,$71,$51,$21,$01,$41,$71,$41,$01,$41
 	.byte $71,$E2,$01,$FE,$FF,$47,$91
-; unaccessed: $91FE-$91FE (1 bytes)
 	.byte $FD
 SndMusicTriangle:
 	.byte $EA,$05,$D5,$02,$E3,$01,$C1,$71,$C1,$21,$C1,$71,$C1,$21,$C1,$21
@@ -1999,13 +1974,11 @@ SndMusicTriangle:
 	.byte $C1,$71,$C1,$71,$C1,$71,$C1,$71,$C1,$71,$C1,$C1,$71,$21,$C1,$21
 	.byte $C1,$21,$C1,$C1,$21,$71,$C1,$71,$71,$71,$C1,$C1,$71,$01,$C1,$01
 	.byte $01,$01,$01,$01,$01,$FE,$FF,$FF,$91
-; unaccessed: $92A8-$92A8 (1 bytes)
 	.byte $FD
 SndHdrSfx06:
 	.byte $00,$04,$AD,$92,$03,$33,$83,$64,$33,$B1,$7D,$70,$7F,$50,$5F,$40
 	.byte $5F,$30,$5F,$00,$FF
 SndHdrSfx07:
-; unaccessed: $92BE-$92C7 (10 bytes)
 	.byte $00,$04,$C2,$92,$0F,$10,$AA,$F0,$EF,$FF
 SndHdrSfx08:
 	.byte $00,$04,$CC,$92,$08,$50,$8B,$00,$00,$51,$05,$60,$52,$FF
@@ -2013,7 +1986,6 @@ SndHdrSfx09:
 	.byte $00,$04,$DA,$92,$08,$B0,$8B,$A3,$FA,$B1,$7D,$70,$7F,$50,$5F,$40
 	.byte $5F,$30,$5F,$20,$5F,$10,$5F,$FF
 SndHdrSfx0A:
-; unaccessed: $92EE-$935B (110 bytes)
 	.byte $01,$04,$F5,$92,$05,$46,$93,$03,$F0,$81,$F0,$FE,$70,$FE,$30,$02
 	.byte $30,$00,$02,$30,$83,$F0,$8E,$F0,$97,$F0,$9B,$F0,$AD,$F0,$AD,$F0
 	.byte $B7,$F0,$CD,$F0,$D9,$F0,$F4,$E1,$02,$E1,$21,$E1,$32,$E1,$57,$D1
@@ -2022,7 +1994,6 @@ SndHdrSfx0A:
 	.byte $9E,$B6,$4E,$B6,$AE,$B6,$AE,$FF,$03,$5C,$46,$33,$02,$00,$04,$52
 	.byte $53,$54,$55,$56,$57,$68,$69,$6A,$6B,$7C,$7D,$7E,$7F,$FF
 SndHdrSfx0B:
-; unaccessed: $935C-$93D1 (118 bytes)
 	.byte $01,$04,$63,$93,$05,$93,$93,$01,$70,$A2,$FB,$F3,$BA,$83,$97,$53
 	.byte $37,$23,$17,$FE,$18,$FB,$B3,$8A,$33,$37,$23,$27,$13,$27,$FE,$03
 	.byte $FB,$73,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$43,$8A,$33,$37
@@ -2036,7 +2007,6 @@ SndHdrSfx0C:
 SndHdrSfx0D:
 	.byte $00,$04,$E0,$93,$0F,$10,$AA,$F0,$EF,$FF
 SndHdrSfx0E:
-; unaccessed: $93E6-$9FFF (3098 bytes)
 	.byte $01,$04,$ED,$93,$05,$1D,$94,$01,$70,$A2,$FB,$F3,$BA,$83,$97,$53
 	.byte $37,$23,$17,$FE,$18,$FB,$B3,$8A,$33,$37,$23,$27,$13,$27,$FE,$03
 	.byte $FB,$73,$8A,$33,$37,$23,$27,$13,$27,$FE,$03,$FB,$43,$8A,$33,$37
@@ -2044,7 +2014,9 @@ SndHdrSfx0E:
 	.byte $EF,$FE,$02,$0A,$EE,$01,$EF,$02,$FB,$EA,$EF,$FE,$04,$0A,$ED,$01
 	.byte $EF,$0A,$ED,$ED,$03,$FB,$E9,$EF,$FE,$04,$0A,$ED,$01,$EF,$03,$EA
 	.byte $EF,$0A,$ED,$01,$EF,$07,$EC,$EB,$DB,$CB,$BB,$AB,$9B,$8B,$7B,$6B
-	.byte $5C,$4B,$3B,$2C,$1C,$FF,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+	.byte $5C,$4B,$3B,$2C,$1C,$FF
+; ---- pad: $945C-$9FFF (2980 bytes) -- zero fill to the end of the sound bank  [data/regions.txt]
+D10_945C:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -2230,4 +2202,5 @@ SndHdrSfx0E:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+	.byte $00,$00,$00,$00

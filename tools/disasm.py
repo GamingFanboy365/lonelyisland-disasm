@@ -85,9 +85,44 @@ def load_symbols(directory):
     return ram, rom, com
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REGION_KINDS = ('gfx', 'words', 'data', 'pad')
+
+
+def load_regions(path=os.path.join(ROOT, 'data', 'regions.txt')):
+    """data/regions.txt: `START END KIND [Name] ; comment` (ROM offsets, END inclusive).
+    gfx = graphics in a code/data bank (.incbin from your ROM), words = table of 16-bit
+    pointers, data = documented data, pad = filler."""
+    out = []
+    if not os.path.exists(path):
+        return out
+    for ln, line in enumerate(open(path), 1):
+        body, _, comment = line.partition(';')
+        p = body.split('#')[0].split()
+        if not p:
+            continue
+        if len(p) not in (3, 4) or p[2] not in REGION_KINDS:
+            raise SystemExit(f'regions.txt:{ln}: expected "START END KIND [Name]"')
+        out.append((int(p[0], 16), int(p[1], 16), p[2], p[3] if len(p) == 4 else None,
+                    comment.strip()))
+    return sorted(out)
+
+
 class Rom:
-    def __init__(self, prg, cdl, idx, symbols=({}, {}, {})):
+    def __init__(self, prg, cdl, idx, symbols=({}, {}, {}), regions=None):
         self.ram_sym, self.rom_sym, self.sym_comment = symbols
+        self.regions = load_regions() if regions is None else regions
+        self.reserved = set()       # no code discovery here
+        self.opaque = set()         # gfx/pad: no pointer-table detection either
+        self.region_start = {}
+        for (a, b, kind, name, comment) in self.regions:
+            for o in range(a, b + 1):
+                if self.cdl_is_code(cdl, o):
+                    raise SystemExit(f'regions.txt: ${a:05X}-${b:05X} contains traced code at ${o:05X}')
+                self.reserved.add(o)
+                if kind in ('gfx', 'pad'):
+                    self.opaque.add(o)
+            self.region_start[a] = (b, kind, name, comment)
         self.prg, self.cdl = prg, cdl
         self.windows = defaultdict(set)
         self.indirect = defaultdict(set)
@@ -126,6 +161,10 @@ class Rom:
         self.labels = {}        # offset -> name
         self.words = set()      # offsets that start a .word pointer
         self.table_owner = set()  # .word entries that claimed bytes in self.owner
+
+    @staticmethod
+    def cdl_is_code(cdl, o):
+        return bool(cdl[o] & (F_OPCODE | F_OPERAND))
 
     # ---------------------------------------------------------- addressing
     def cpu(self, off):
@@ -294,12 +333,13 @@ class Rom:
             while off < hi:
                 prev = self.owner.get(off - 1)
                 at_start = off - lo < 4 and all(o not in self.owner and not cdl[o] for o in range(lo, off + 1))
-                if off in self.owner or cdl[off] or (not at_start and (prev is None or
+                if off in self.owner or cdl[off] or off in self.reserved or (not at_start and (prev is None or
                         self.decode(prev)[1] not in ('RTS', 'RTI', 'JMP'))):
                     off += 1
                     continue
                 gap_end = off
-                while gap_end < hi and gap_end not in self.owner and not cdl[gap_end]:
+                while gap_end < hi and gap_end not in self.owner and not cdl[gap_end] \
+                        and gap_end not in self.reserved:
                     gap_end += 1
                 seq, p, last = [], off, 0
                 while p < gap_end:
@@ -342,7 +382,9 @@ class Rom:
                 bad = False
                 for i in range(n):
                     o2 = off + i
-                    if o2 in owner and owner[o2] != off:
+                    if o2 in self.reserved:
+                        bad = True
+                    elif o2 in owner and owner[o2] != off:
                         bad = True
                     elif cdl[o2] & (F_DATA | F_DMA) or (i == 0 and cdl[o2] & F_OPERAND) \
                             or (i > 0 and cdl[o2] & F_OPCODE):
@@ -386,6 +428,16 @@ class Rom:
         return start
 
     def make_labels(self):
+        for a, (b, kind, name, comment) in self.region_start.items():
+            if a // BANK_SIZE not in self.base:
+                continue
+            if name and a not in self.rom_sym:
+                self.rom_sym[a] = name
+            self.labels.setdefault(a, self.rom_sym.get(a) or self.name(a, 'data'))
+            if kind == 'words':
+                for w in range(a, b, 2):
+                    self.words.add(w)
+                    self.owner[w] = self.owner[w + 1] = w   # refs to w+1 become Label+1
         for off in self.rom_sym:
             if off // BANK_SIZE in self.base and self.owner.get(off, off) == off:
                 self.labels[off] = self.rom_sym[off]
@@ -422,7 +474,7 @@ class Rom:
             lo, hi = b * BANK_SIZE, (b + 1) * BANK_SIZE
             off = lo
             while off < hi - 1:
-                if off in self.owner or (off + 1) in self.owner:
+                if off in self.owner or (off + 1) in self.owner or off in self.opaque:
                     off += 1
                     continue
                 run = []
@@ -446,6 +498,57 @@ class Rom:
                     off = o
                 else:
                     off += 1
+
+    def make_locals(self):
+        """Turn auto-named code labels that are only reached by branches/JMPs from
+        within their own routine into ca65 cheap local labels (@name).  A label stays
+        global if anything outside its scope (the span between two global labels)
+        refers to it, or it is referenced by JSR, a pointer, an indirect jump or data."""
+        import bisect, re
+        auto = re.compile(r'^(L[0-9A-F]{4}|L\d\d_[0-9A-F]{4})$')
+        refs = defaultdict(list)          # label offset -> [(source offset, local-ok?)]
+        for off in self.code:
+            op, m, mode, n, v = self.decode(off)
+            if mode == 'rel':
+                refs[self.branch_target(off, v)].append((off, True))
+            elif mode in ('abs', 'abx', 'aby', 'ind') and v >= 0x8000:
+                t = self.resolve(off, v)
+                if t is not None:
+                    st = self.owner.get(t, t)
+                    refs[st].append((off, m == 'JMP' and mode == 'abs' and st == t))
+        for w in self.words:
+            t = self.resolve(w, self.prg[w] | self.prg[w + 1] << 8)
+            if t is not None:
+                refs[self.owner.get(t, t)].append((w, False))
+        for pc, tg in self.indirect.items():
+            for t in tg:
+                o = self.resolve_any(t)
+                if o is not None:
+                    refs[o].append((-1, False))
+        cand = {o for o, nm in self.labels.items()
+                if o in self.code and auto.match(nm) and o not in self.rom_sym
+                and refs[o] and all(ok for _, ok in refs[o])
+                and all(src // BANK_SIZE == o // BANK_SIZE for src, _ in refs[o])}
+        changed = True
+        while changed:
+            changed = False
+            glob = defaultdict(list)
+            for o in self.labels:
+                if o not in cand:
+                    glob[o // BANK_SIZE].append(o)
+            for b in glob:
+                glob[b].sort()
+
+            def scope(o):
+                g = glob.get(o // BANK_SIZE, [])
+                return bisect.bisect_right(g, o)
+            for o in sorted(cand):
+                if any(scope(src) != scope(o) for src, _ in refs[o]):
+                    cand.discard(o)
+                    changed = True
+        for o in cand:
+            self.labels[o] = '@L' + self.labels[o][-4:]
+        self.locals = cand
 
     # ---------------------------------------------------------- output
     def operand(self, off, mode, v, m):
@@ -502,12 +605,14 @@ class Rom:
                '', f'.segment "BANK{b:02d}"', '']
         off = lo
         data_run = []
+        region_end = [-1]
 
         def flush():
             if not data_run:
                 return
             start = data_run[0]
-            kind = 'unaccessed' if not any(self.cdl[o] for o in data_run) else None
+            kind = 'unaccessed' if not any(self.cdl[o] for o in data_run) and \
+                start > region_end[0] else None
             if kind:
                 out.append(f'; unaccessed: ${self.cpu(start):04X}-${self.cpu(data_run[-1]):04X} '
                            f'({len(data_run)} bytes)')
@@ -517,6 +622,23 @@ class Rom:
             data_run.clear()
 
         while off < hi:
+            if off in self.region_start:
+                flush()
+                end, kind, name, comment = self.region_start[off]
+                region_end[0] = end
+                out.append(f'; ---- {kind}: ${self.cpu(off):04X}-${self.cpu(end):04X} ({end - off + 1} bytes)'
+                           + (f' -- {comment}' if comment else '') + '  [data/regions.txt]')
+            if off <= region_end[0] and self.region_start.get(
+                    max(k for k in self.region_start if k <= off))[1] == 'gfx':
+                # graphics: .incbin slices of the ROM, split where labels fall
+                if off in self.labels:
+                    out.append(f'{self.labels[off]}:')
+                nxt = off + 1
+                while nxt <= region_end[0] and nxt not in self.labels:
+                    nxt += 1
+                out.append(f'\t.incbin "../build/gfx/prg.bin", ${off:05X}, ${nxt - off:X}')
+                off = nxt
+                continue
             if off in self.labels:
                 flush()
                 tag = ''
@@ -572,6 +694,7 @@ def main():
     r = Rom(prg, cdl, idx, load_symbols(os.path.join(root, 'data', 'symbols')))
     r.find_code()
     r.make_labels()
+    r.make_locals()
     os.makedirs(a.out, exist_ok=True)
 
     # hardware register definitions
@@ -621,7 +744,8 @@ def main():
 
     kinds = {k: sum(1 for v in r.code.values() if v == k) for k in ('traced', 'inferred', 'swept')}
     print(f'banks: cpu {sorted(r.base)} gfx {gfx_banks}; instructions {kinds}; '
-          f'labels {len(r.labels)}; pointer words {len(r.words)}')
+          f'labels {len(r.labels) - len(r.locals)} global + {len(r.locals)} local; '
+          f'pointer words {len(r.words)}')
 
 
 if __name__ == '__main__':

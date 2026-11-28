@@ -4,65 +4,17 @@
 
 .segment "BANK14"
 
-; 22 4bpp sprite chars (tiles $40-$55 of sprite slot 5), incl. "VICTORY"
+; ---- gfx: $C000-$C2FF (768 bytes) -- 22 4bpp sprite chars (incl. "VICTORY") + 2 blank, read by the PPU only  [data/regions.txt]
 SpriteChrFixedBank:
-; unaccessed: $C000-$C2FF (768 bytes)
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $7F,$FF,$FF,$FF,$F7,$F7,$F3,$F3,$00,$00,$00,$00,$08,$08,$0C,$0C
-	.byte $00,$00,$00,$3E,$77,$77,$73,$73,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $E0,$C0,$C0,$F0,$FF,$FF,$FF,$FF,$00,$00,$01,$00,$00,$00,$00,$00
-	.byte $7F,$3F,$3E,$FF,$FF,$FF,$FF,$FF,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $1B,$05,$01,$01,$01,$03,$00,$00,$04,$02,$7E,$82,$02,$04,$1F,$E0
-	.byte $FB,$FD,$81,$7D,$FD,$FB,$E0,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $10,$00,$04,$0E,$F7,$FB,$F9,$F8,$08,$08,$28,$D0,$08,$04,$04,$04
-	.byte $F0,$F0,$D0,$20,$F0,$FA,$F9,$F8,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $FC,$FC,$F8,$F8,$F0,$E0,$00,$00,$02,$02,$04,$04,$08,$14,$FE,$00
-	.byte $FC,$FC,$F8,$F8,$F0,$E8,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$60,$90,$88,$88,$44,$43
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$60,$70,$70,$38,$3C
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$23,$11,$11,$08,$08,$04,$03,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$1C,$0E,$0E,$07,$07,$03,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$78,$9F,$A0,$A0,$B8,$88,$18
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$60,$5F,$5F,$47,$77,$E7
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$19,$19,$19,$19,$20,$20,$DF,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$E6,$E6,$E6,$E6,$DF,$DF,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$F0,$1F,$20,$C0,$86,$8B
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$E0,$DF,$3F,$79,$70
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$10,$11,$13,$0C,$80,$40,$BF,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$E0,$E0,$E0,$F3,$7F,$BF,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF,$80,$80,$78,$48,$C8
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$7F,$7F,$87,$87,$07
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$08,$E8,$28,$28,$48,$88,$09,$07
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$07,$07,$C7,$C7,$87,$07,$06,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$F8,$0F,$08,$F0,$C3,$C5
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$F0,$F7,$0F,$3C,$38
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$89,$89,$8A,$C4,$C0,$A0,$9F,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$70,$70,$71,$3B,$3F,$1F,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$3F,$C0,$20,$17,$15,$14
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$3F,$DF,$E8,$E8,$E8
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$17,$10,$20,$24,$4A,$8A,$79,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$E8,$EF,$DF,$DB,$B1,$71,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$80,$7C,$22,$12,$91,$91
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$80,$DC,$EC,$6E,$6E
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$19,$28,$C8,$48,$28,$28,$E8,$0F
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$E6,$C7,$07,$87,$C7,$C7,$07,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$08,$14,$22,$44,$88
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$08,$1C,$38,$70
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$10,$10,$20,$40,$80,$80,$80,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$E0,$E0,$C0,$80,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+	.incbin "../build/gfx/prg.bin", $1C000, $300
+; ---- words: $C300-$C309 (10 bytes) -- pointers to the 5 screen headers  [data/regions.txt]
 ; .word pointers to the 12-byte screen headers (5 screens)
 ScreenTable:
-	.byte $0A
-DC301:
-	.byte $C3,$96,$C3
-; unaccessed: $C304-$C305 (2 bytes)
-	.byte $22,$C4
-	.byte $AE,$C4,$3A,$C5
+	.word ScreenHdrIsland
+	.word ScreenHdrHands
+	.word ScreenHdrHouse
+	.word ScreenHdrMaze
+	.word ScreenHdrSpace
 ; header 0: island map, nametables 0+1, CHR bank 0
 ScreenHdrIsland:
 	.byte $01,$02,$20,$0F,$00,$02,$00,$00,$00,$00,$16,$C3
@@ -298,13 +250,13 @@ RunRunnerGame:
 	lda #$09
 	sta scrollmap_attr_bank
 	ldy #$00
-LC72C:
+@LC72C:
 	lda #$00
 	sta game_rng,y
 	iny
 	tya
 	cmp #$FF
-	bcc LC72C
+	bcc @LC72C
 	lda #$49
 	sta walker_x
 	lda #$A9
@@ -365,34 +317,34 @@ RunnerExit:
 	jsr EndFrame
 	jsr ScreenOff
 	ldy #$00
-LC7C1:
+@LC7C1:
 	lda stage_won,y
 	sta saved_result,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LC7C1
+	bcc @LC7C1
 	jsr ClearGameVars
 	jsr InitMapVars
 	ldy #$00
-LC7D6:
+@LC7D6:
 	lda saved_result,y
 	sta stage_won,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LC7D6
+	bcc @LC7D6
 	jsr RestoreMapGrid
 	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
-	beq LC7F8
+	beq @LC7F8
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LC7F8:
+@LC7F8:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -509,35 +461,35 @@ ShapesFrame:
 ; shape game finished: restore map, mark cleared unless lost
 ShapesExit:
 	ldy #$00
-LC90C:
+@LC90C:
 	lda stage_won,y
 	sta saved_result,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LC90C
+	bcc @LC90C
 	jsr ClearOam
 	jsr EndFrame
 	jsr InitMapVars
 	ldy #$00
-LC924:
+@LC924:
 	lda saved_result,y
 	sta stage_won,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LC924
+	bcc @LC924
 	jsr RestoreMapGrid
 	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
-	beq LC946
+	beq @LC946
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LC946:
+@LC946:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -614,33 +566,33 @@ JankenExit:
 	jsr EndFrame
 	jsr ScreenOff
 	ldy #$00
-LC9F3:
+@LC9F3:
 	lda stage_won,y
 	sta saved_result,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LC9F3
+	bcc @LC9F3
 	jsr InitMapVars
 	ldy #$00
-LCA05:
+@LCA05:
 	lda saved_result,y
 	sta stage_won,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LCA05
+	bcc @LCA05
 	jsr RestoreMapGrid
 	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
-	beq LCA27
+	beq @LCA27
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LCA27:
+@LCA27:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -726,33 +678,33 @@ BellsExit:
 	jsr EndFrame
 	jsr ScreenOff
 	ldy #$00
-LCAED:
+@LCAED:
 	lda stage_won,y
 	sta saved_result,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LCAED
+	bcc @LCAED
 	jsr InitMapVars
 	ldy #$00
-LCAFF:
+@LCAFF:
 	lda saved_result,y
 	sta stage_won,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LCAFF
+	bcc @LCAFF
 	jsr RestoreMapGrid
 	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
-	beq LCB21
+	beq @LCB21
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LCB21:
+@LCB21:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -763,42 +715,42 @@ LCB21:
 CheckEnterLocation:
 	lda entering_location
 	cmp #$01
-	bcc LCB84
+	bcc @LCB84
 	jsr TickSeconds
 	lda scene_seconds
 	cmp #$01
-	bcc LCB84
+	bcc @LCB84
 	lda location_id
 	cmp #$00
-	bne LCB4D
+	bne @LCB4D
 	jsr RunShapesGame
-	jmp LCB84
-LCB4D:
+	jmp @LCB84
+@LCB4D:
 	lda location_id
 	cmp #$01
-	bne LCB60
+	bne @LCB60
 	jsr SaveMapState
 	jsr SaveMapGrid
 	jsr RunRunnerGame
-	jmp LCB84
-LCB60:
+	jmp @LCB84
+@LCB60:
 	lda location_id
 	cmp #$02
-	bne LCB6D
+	bne @LCB6D
 	jsr RunJankenGame
-	jmp LCB84
-LCB6D:
+	jmp @LCB84
+@LCB6D:
 	lda location_id
 	cmp #$03
-	bne LCB7A
+	bne @LCB7A
 	jsr RunMazeGame
-	jmp LCB84
-LCB7A:
+	jmp @LCB84
+@LCB7A:
 	lda location_id
 	cmp #$04
-	bne LCB84
+	bne @LCB84
 	jsr RunBellsGame
-LCB84:
+@LCB84:
 	rts
 ; location 3 (right house): strawberry maze
 RunMazeGame:
@@ -903,7 +855,7 @@ MazeFrame:
 	jsr CheckSceneEnd
 	lda input_frozen
 	cmp #$01
-	beq LCC97
+	beq @LCC97
 	jsr MazeMovePlayer
 	jsr MazeMoveMonkeys
 	jsr MazeCheckMonkeyHit
@@ -911,7 +863,7 @@ MazeFrame:
 	jsr DrawStrawberryCount
 	jsr UpdateCountdown
 	jsr TickCounters
-LCC97:
+@LCC97:
 	jsr DrawPlayerSprite
 	jsr DrawMonkeys
 	lda scene_done
@@ -923,35 +875,35 @@ LCC97:
 ; maze finished: restore map, mark cleared unless lost
 MazeExit:
 	ldy #$00
-LCCAF:
+@LCCAF:
 	lda stage_won,y
 	sta saved_result,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LCCAF
+	bcc @LCCAF
 	jsr ClearOam
 	jsr EndFrame
 	jsr InitMapVars
 	ldy #$00
-LCCC7:
+@LCCC7:
 	lda saved_result,y
 	sta stage_won,y
 	clc
 	iny
 	tya
 	cmp #$02
-	bcc LCCC7
+	bcc @LCCC7
 	jsr RestoreMapGrid
 	jsr RestoreMapState
 	lda stage_lost
 	cmp #$01
-	beq LCCE9
+	beq @LCCE9
 	ldy player_cell
 	lda #$01
 	sta map_grid,y
-LCCE9:
+@LCCE9:
 	lda #$00
 	sta stage_lost
 	jmp RunIslandMap
@@ -962,13 +914,13 @@ LCCE9:
 DrawClearedLocations:
 	lda #$00
 	sta location_id
-LCCFC:
+@LCCFC:
 	ldy location_id
 	lda LocationCells,y
 	tay
 	lda map_grid,y
 	cmp #$01
-	bne LCD30
+	bne @LCD30
 	lda location_id
 	asl a
 	sta $06DD
@@ -983,12 +935,12 @@ LCCFC:
 	sta $06DF
 	sta $06E0
 	jsr L11_BC41
-LCD30:
+@LCD30:
 	clc
 	inc location_id
 	lda location_id
 	cmp #$05
-	bcc LCCFC
+	bcc @LCCFC
 	lda #$00
 	sta location_id
 	lda #$00
@@ -998,27 +950,27 @@ LCD30:
 DrawWalkers:
 	lda walker_y
 	cmp $06FC
-	bcs LCD57
+	bcs @LCD57
 	jsr DrawFollowerSprite
 	jsr DrawPlayerSprite
-	jmp LCD5D
-LCD57:
+	jmp @LCD5D
+@LCD57:
 	jsr DrawPlayerSprite
 	jsr DrawFollowerSprite
-LCD5D:
+@LCD5D:
 	rts
 ; animate + draw walker 0 (penguin)
 DrawPlayerSprite:
 	lda stage_lost
 	cmp #$01
-	beq LCD90
+	beq @LCD90
 	lda $0624
 	clc
 	adc #$01
 	sta $0624
 	lda $0624
 	cmp #$0A
-	bcc LCD90
+	bcc @LCD90
 	lda #$00
 	sta $0624
 	lda $0626
@@ -1027,10 +979,10 @@ DrawPlayerSprite:
 	sta $0626
 	lda $0626
 	cmp $06E7
-	bcc LCD90
+	bcc @LCD90
 	lda #$00
 	sta $0626
-LCD90:
+@LCD90:
 	lda $06F0
 	asl a
 	tay
@@ -1048,20 +1000,20 @@ LCD90:
 DrawFollowerSprite:
 	lda stage_lost
 	cmp #$01
-	beq LCDD4
+	beq @LCDD4
 	inc $0625
 	lda $0625
 	cmp #$0A
-	bcc LCDD4
+	bcc @LCDD4
 	lda #$00
 	sta $0625
 	inc $0627
 	lda $0627
 	cmp $06E8
-	bcc LCDD4
+	bcc @LCDD4
 	lda #$00
 	sta $0627
-LCDD4:
+@LCDD4:
 	lda $06F1
 	asl a
 	tay
@@ -1079,32 +1031,32 @@ LCDD4:
 ReadMapDpad:
 	lda input_frozen
 	cmp #$01
-	bcc LCDFC
-	jmp LCF2F
-LCDFC:
+	bcc @LCDFC
+	jmp @LCF2F
+@LCDFC:
 	ldy loop_index
 	lda walker_moving,y
 	cmp #$00
-	beq LCE09
-	jmp LCF2F
-LCE09:
+	beq @LCE09
+	jmp @LCF2F
+@LCE09:
 	lda walker_x
 	sta $060A
 	lda walker_y
 	sta $060B
 	lda pad1_held
 	and #$08
-	beq LCE5D
+	beq @LCE5D
 	lda $06FA
 	cmp $060A
-	bne LCE2C
+	bne @LCE2C
 	lda walker_y_tmp
 	sta $06EC
-	jmp LCE32
-LCE2C:
+	jmp @LCE32
+@LCE2C:
 	lda $060A
 	sta $06EC
-LCE32:
+@LCE32:
 	lda #$01
 	sta walker_dir
 	lda #$00
@@ -1121,21 +1073,21 @@ LCE32:
 	sec
 	sbc step_pixels
 	sta walker_target_px
-	jmp LCF2F
-LCE5D:
+	jmp @LCF2F
+@LCE5D:
 	lda pad1_held
 	and #$04
-	beq LCEA2
+	beq @LCEA2
 	lda $06FA
 	cmp $060A
-	bne LCE74
+	bne @LCE74
 	lda walker_y_tmp
 	sta $06EC
-	jmp LCE7A
-LCE74:
+	jmp @LCE7A
+@LCE74:
 	lda $060A
 	sta $06EC
-LCE7A:
+@LCE7A:
 	lda #$02
 	sta walker_dir
 	lda #$01
@@ -1151,21 +1103,21 @@ LCE7A:
 	clc
 	adc step_pixels
 	sta walker_target_px
-	jmp LCF2F
-LCEA2:
+	jmp @LCF2F
+@LCEA2:
 	lda pad1_held
 	and #$02
-	beq LCEEA
+	beq @LCEEA
 	lda $06FC
 	cmp $060B
-	bne LCEB9
+	bne @LCEB9
 	lda walker_x_tmp
 	sta $06EC
-	jmp LCEBF
-LCEB9:
+	jmp @LCEBF
+@LCEB9:
 	lda $060B
 	sta $06EC
-LCEBF:
+@LCEBF:
 	lda #$03
 	sta walker_dir
 	lda #$02
@@ -1182,21 +1134,21 @@ LCEBF:
 	sec
 	sbc step_pixels
 	sta walker_target_px
-	jmp LCF2F
-LCEEA:
+	jmp @LCF2F
+@LCEEA:
 	lda pad1_held
 	and #$01
-	beq LCF2F
+	beq @LCF2F
 	lda $06FC
 	cmp $060B
-	bne LCF01
+	bne @LCF01
 	lda walker_x_tmp
 	sta $06EC
-	jmp LCF07
-LCF01:
+	jmp @LCF07
+@LCF01:
 	lda $060B
 	sta $06EC
-LCF07:
+@LCF07:
 	lda #$04
 	sta walker_dir
 	lda #$03
@@ -1213,7 +1165,7 @@ LCF07:
 	clc
 	adc step_pixels
 	sta walker_target_px
-LCF2F:
+@LCF2F:
 	rts
 ; walker reached the target cell: clear step state
 EndStep:
@@ -1227,7 +1179,7 @@ EndStep:
 	sta $06F2,y
 	lda loop_index
 	cmp #$01
-	bcc LCF70
+	bcc @LCF70
 	lda #$00
 	sta $060A
 	sta $060B
@@ -1239,10 +1191,10 @@ EndStep:
 	inc $0690
 	lda $0690
 	cmp #$04
-	bcc LCF70
+	bcc @LCF70
 	clc
 	inc $0694
-LCF70:
+@LCF70:
 	rts
 ; per-frame movement of player, then follower
 UpdateWalkers:
@@ -1267,7 +1219,7 @@ UpdateWalkers:
 	sta walker_y,y
 	lda walker_moving
 	cmp #$00
-	beq LCFDB
+	beq @LCFDB
 	lda #$01
 	sta $06EA
 	inc loop_index
@@ -1283,7 +1235,7 @@ UpdateWalkers:
 	sta walker_x,y
 	lda walker_y_tmp,y
 	sta walker_y,y
-LCFDB:
+@LCFDB:
 	lda #$00
 	sta loop_index
 	rts
@@ -1296,7 +1248,7 @@ CheckTargetCell:
 	ldy loop_index
 	lda $06F2,y
 	cmp #$00
-	bne LD009
+	bne @LD009
 	ldy loop_index
 	lda #$00
 	sta walker_moving,y
@@ -1304,7 +1256,7 @@ CheckTargetCell:
 	sta $06F2,y
 	sta walker_dir,y
 	jmp LD02F
-LD009:
+@LD009:
 	lda $06F2,y
 	jsr JumpTableDispatch
 	.word CellEmpty
@@ -1500,53 +1452,53 @@ SetPlayerHitbox:
 FollowerChooseDir:
 	lda $06FA
 	cmp $060A
-	bne LD1CB
+	bne @LD1CB
 	lda $06FC
 	cmp $06EC
-	bcc LD1B9
+	bcc @LD1B9
 	lda $06FC
 	cmp $06EC
-	beq LD1CB
+	beq @LD1CB
 	lda #$01
 	sta $06EE
 	lda #$00
 	sta $06F1
 	lda #$04
 	sta $06E8
-	jmp LD204
-LD1B9:
+	jmp @LD204
+@LD1B9:
 	lda #$02
 	sta $06EE
 	lda #$01
 	sta $06F1
 	lda #$04
 	sta $06E8
-	jmp LD204
-LD1CB:
+	jmp @LD204
+@LD1CB:
 	lda $06FC
 	cmp $060B
-	bne LD204
+	bne @LD204
 	lda $06FA
 	cmp $06EC
-	bcc LD1F5
+	bcc @LD1F5
 	lda $06FA
 	cmp $06EC
-	beq LD204
+	beq @LD204
 	lda #$03
 	sta $06EE
 	lda #$02
 	sta $06F1
 	lda #$03
 	sta $06E8
-	jmp LD204
-LD1F5:
+	jmp @LD204
+@LD1F5:
 	lda #$04
 	sta $06EE
 	lda #$03
 	sta $06F1
 	lda #$03
 	sta $06E8
-LD204:
+@LD204:
 	rts
 ; copy MapGridTable[map_index] ($06FD bytes) to map_grid
 LoadMapGrid:
@@ -1560,24 +1512,24 @@ LoadMapGrid:
 	lda #$00
 	tax
 	tay
-LD218:
+@LD218:
 	lda ($04),y
 	sta map_grid,y
 	iny
 	tya
 	cmp map_grid_size
-	bcc LD218
+	bcc @LD218
 	rts
 ; every 32 frames ($06FF countdown) SwapMapColours
 AnimateMapPalette:
 	dec water_anim_timer
 	lda water_anim_timer
 	cmp #$00
-	bne LD237
+	bne @LD237
 	jsr SwapMapColours
 	lda #$20
 	sta water_anim_timer
-LD237:
+@LD237:
 	rts
 ; move a walker one pixel step in its direction (table at $D24C)
 StepWalker:
@@ -1608,7 +1560,7 @@ StepUp:
 	sta $063D,y
 	lda $063D,y
 	cmp $063F
-	bcc LD29C
+	bcc @LD29C
 	ldy loop_index
 	lda walker_y_tmp,y
 	sec
@@ -1620,16 +1572,16 @@ StepUp:
 	ldy loop_index
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	beq LD299
+	beq @LD299
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	bcs LD29C
-LD299:
-	jmp LD2C3
-LD29C:
+	bcs @LD29C
+@LD299:
+	jmp @LD2C3
+@LD29C:
 	lda $0640
 	cmp #$01
-	bcs LD2F3
+	bcs @LD2F3
 	ldy loop_index
 	lda walker_y_tmp,y
 	sec
@@ -1638,11 +1590,11 @@ LD29C:
 	ldy loop_index
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	beq LD2C3
+	beq @LD2C3
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	bcs LD2F3
-LD2C3:
+	bcs @LD2F3
+@LD2C3:
 	ldy loop_index
 	lda walker_target_px,y
 	sta walker_y_tmp,y
@@ -1653,7 +1605,7 @@ LD2C3:
 	sta player_cell,y
 	lda loop_index
 	cmp #$01
-	bcs LD2F0
+	bcs @LD2F0
 	lda $06E1
 	sec
 	sbc #$40
@@ -1661,9 +1613,9 @@ LD2C3:
 	lda $06E2
 	sbc #$00
 	sta $06E2
-LD2F0:
+@LD2F0:
 	jsr EndStep
-LD2F3:
+@LD2F3:
 	jmp LD25A
 ; direction 2
 StepDown:
@@ -1674,7 +1626,7 @@ StepDown:
 	sta $063D,y
 	lda $063D,y
 	cmp $063F
-	bcc LD32C
+	bcc @LD32C
 	ldy loop_index
 	lda #$00
 	sta $063D,y
@@ -1686,22 +1638,22 @@ StepDown:
 	ldy loop_index
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	bcc LD32C
-	jmp LD340
-LD32C:
+	bcc @LD32C
+	jmp @LD340
+@LD32C:
 	lda $0640
 	cmp #$01
-	bcs LD37B
+	bcs @LD37B
 	ldy loop_index
 	lda walker_y_tmp,y
 	clc
 	adc walk_speed
 	sta walker_y_tmp,y
-LD340:
+@LD340:
 	ldy loop_index
 	lda walker_y_tmp,y
 	cmp walker_target_px,y
-	bcc LD37B
+	bcc @LD37B
 	ldy loop_index
 	lda walker_target_px,y
 	sta walker_y_tmp,y
@@ -1713,7 +1665,7 @@ LD340:
 	jsr EndStep
 	lda loop_index
 	cmp #$01
-	bcs LD37B
+	bcs @LD37B
 	lda $06E1
 	clc
 	adc #$40
@@ -1721,7 +1673,7 @@ LD340:
 	lda $06E2
 	adc #$00
 	sta $06E2
-LD37B:
+@LD37B:
 	jmp LD25A
 ; direction 3
 StepLeft:
@@ -1732,7 +1684,7 @@ StepLeft:
 	sta $063D,y
 	lda $063D,y
 	cmp $063F
-	bcc LD3BC
+	bcc @LD3BC
 	ldy loop_index
 	lda #$00
 	sta $063D,y
@@ -1744,16 +1696,16 @@ StepLeft:
 	ldy loop_index
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	beq LD3B9
+	beq @LD3B9
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	bcs LD3BC
-LD3B9:
-	jmp LD3E3
-LD3BC:
+	bcs @LD3BC
+@LD3B9:
+	jmp @LD3E3
+@LD3BC:
 	lda $0640
 	cmp #$01
-	bcs LD413
+	bcs @LD413
 	ldy loop_index
 	lda walker_x_tmp,y
 	sec
@@ -1762,11 +1714,11 @@ LD3BC:
 	ldy loop_index
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	beq LD3E3
+	beq @LD3E3
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	bcs LD413
-LD3E3:
+	bcs @LD413
+@LD3E3:
 	ldy loop_index
 	lda walker_target_px,y
 	sta walker_x_tmp,y
@@ -1778,7 +1730,7 @@ LD3E3:
 	jsr EndStep
 	lda loop_index
 	cmp #$01
-	bcs LD413
+	bcs @LD413
 	lda $06E1
 	sec
 	sbc #$02
@@ -1786,7 +1738,7 @@ LD3E3:
 	lda $06E2
 	sbc #$00
 	sta $06E2
-LD413:
+@LD413:
 	jmp LD25A
 ; direction 4
 StepRight:
@@ -1797,7 +1749,7 @@ StepRight:
 	sta $063D,y
 	lda $063D,y
 	cmp $063F
-	bcc LD44C
+	bcc @LD44C
 	ldy loop_index
 	lda #$00
 	sta $063D,y
@@ -1809,22 +1761,22 @@ StepRight:
 	ldy loop_index
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	bcc LD44C
-	jmp LD460
-LD44C:
+	bcc @LD44C
+	jmp @LD460
+@LD44C:
 	lda $0640
 	cmp #$01
-	bcs LD49B
+	bcs @LD49B
 	ldy loop_index
 	lda walker_x_tmp,y
 	clc
 	adc walk_speed
 	sta walker_x_tmp,y
-LD460:
+@LD460:
 	ldy loop_index
 	lda walker_x_tmp,y
 	cmp walker_target_px,y
-	bcc LD49B
+	bcc @LD49B
 	ldy loop_index
 	lda walker_target_px,y
 	sta walker_x_tmp,y
@@ -1835,7 +1787,7 @@ LD460:
 	sta player_cell,y
 	lda loop_index
 	cmp #$01
-	bcs LD498
+	bcs @LD498
 	lda $06E1
 	clc
 	adc #$02
@@ -1843,9 +1795,9 @@ LD460:
 	lda $06E2
 	adc #$00
 	sta $06E2
-LD498:
+@LD498:
 	jsr EndStep
-LD49B:
+@LD49B:
 	jmp LD25A
 ; scroll_dy = 0, scroll_dx = 1, scroll_flags = $80 (called from bank 6)
 StartScrollRight:
@@ -1859,16 +1811,16 @@ StartScrollRight:
 ; metasprite $62 "VICTORY" at (128,128) when $06BF set
 DrawVictorySprite:
 	lda victory
-	beq LD4B9
+	beq @LD4B9
 	lda #$62
 	ldx #$80
 	ldy #$80
 	jsr DrawMetasprite
-LD4B9:
+@LD4B9:
 	rts
+; ---- data: $D4BA-$D9FA (1345 bytes) -- unused sine, cosine, arctangent tables and ramps (engine.md §13)  [data/regions.txt]
 ; 256 x signed word, -sin(i*2pi/256)*256 (unused)
 SineTable:
-; unaccessed: $D4BA-$D6B9 (512 bytes)
 	.byte $00,$00,$FA,$FF,$F4,$FF,$EE,$FF,$E7,$FF,$E1,$FF,$DB,$FF,$D5,$FF
 	.byte $CF,$FF,$C8,$FF,$C2,$FF,$BC,$FF,$B6,$FF,$B0,$FF,$AA,$FF,$A4,$FF
 	.byte $9F,$FF,$99,$FF,$93,$FF,$8D,$FF,$88,$FF,$82,$FF,$7D,$FF,$78,$FF
@@ -1903,7 +1855,6 @@ SineTable:
 	.byte $31,$00,$2B,$00,$25,$00,$1F,$00,$19,$00,$12,$00,$0C,$00,$06,$00
 ; 256 x signed word, cos(i*2pi/256)*256 (unused)
 CosineTable:
-; unaccessed: $D6BA-$D8B9 (512 bytes)
 	.byte $00,$01,$FF,$00,$FF,$00,$FF,$00,$FE,$00,$FE,$00,$FD,$00,$FC,$00
 	.byte $FB,$00,$F9,$00,$F8,$00,$F6,$00,$F4,$00,$F3,$00,$F1,$00,$EE,$00
 	.byte $EC,$00,$EA,$00,$E7,$00,$E4,$00,$E1,$00,$DE,$00,$DB,$00,$D8,$00
@@ -1938,7 +1889,6 @@ CosineTable:
 	.byte $FB,$00,$FC,$00,$FD,$00,$FE,$00,$FE,$00,$FF,$00,$FF,$00,$FF,$00
 ; 257 bytes, atan(i/256) in 1/256-turn units (0..$20) (unused)
 ArctanTable:
-; unaccessed: $D8BA-$D9FA (321 bytes)
 	.byte $00,$00,$00,$00,$00,$00,$00,$01,$01,$01,$01,$01,$01,$02,$02,$02
 	.byte $02,$02,$02,$03,$03,$03,$03,$03,$03,$03,$04,$04,$04,$04,$04,$04
 	.byte $05,$05,$05,$05,$05,$05,$06,$06,$06,$06,$06,$06,$06,$07,$07,$07
@@ -2123,9 +2073,9 @@ MapGridIsland:
 	.byte $00,$00,$00,$00,$00,$00,$0E,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; ---- data: $DCCE-$DDAD (224 bytes) -- MapGridIslandCopy: identical copy of the island grid, never selected  [data/regions.txt]
 ; identical copy, selected by map_index=1 (never)
 MapGridIslandCopy:
-; unaccessed: $DCCE-$DDAD (224 bytes)
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$0F,$00,$00
@@ -2162,10 +2112,10 @@ MazeGrid:
 	.byte $00,$01,$00,$00,$00,$00,$00,$00,$00,$01,$00,$00,$00,$00,$01,$00
 	.byte $00,$01,$01,$01,$01,$01,$09,$01,$01,$01,$01,$01,$09,$01,$01,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; ---- data: $DE82-$DF61 (224 bytes) -- MazeGridCopy: identical copy of the maze grid, never selected  [data/regions.txt]
 ; identical copy, never selected
 MazeGridCopy:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-; unaccessed: $DE92-$DFFF (366 bytes)
 	.byte $00,$01,$01,$01,$01,$09,$01,$01,$01,$01,$01,$01,$01,$01,$09,$00
 	.byte $00,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$00
 	.byte $00,$01,$00,$01,$01,$01,$01,$01,$01,$01,$01,$01,$09,$00,$01,$00
@@ -2179,6 +2129,8 @@ MazeGridCopy:
 	.byte $00,$01,$01,$01,$01,$01,$09,$01,$01,$01,$01,$01,$09,$01,$01,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+; ---- pad: $DF62-$DFFF (158 bytes) -- zero fill to the end of bank 14  [data/regions.txt]
+DDF62:
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 	.byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

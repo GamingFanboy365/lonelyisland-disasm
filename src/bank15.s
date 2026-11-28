@@ -54,7 +54,7 @@ RandomStep:
 ; copy ($04) -> ($02), $06/$07 bytes (unused)
 MemCopy:  ; (not seen executing; found by linear sweep)
 	ldy #$00
-LE03B:  ; (not seen executing; found by linear sweep)
+@LE03B:  ; (not seen executing; found by linear sweep)
 	lda ($04),y
 	sta ($02),y
 	lda $04
@@ -80,12 +80,12 @@ LE03B:  ; (not seen executing; found by linear sweep)
 	sta $07
 	lda $06
 	ora $07
-	bne LE03B
+	bne @LE03B
 	rts
 ; fill ($02) with $00, $06/$07 bytes
 MemFill:
 	ldy #$00
-LE06F:
+@LE06F:
 	lda $00
 	sta ($02),y
 	lda $02
@@ -104,36 +104,36 @@ LE06F:
 	sta $07
 	lda $06
 	ora $07
-	bne LE06F
+	bne @LE06F
 	rts
 ; wait until frame_counter changes
 WaitForVblank:
 	lda frame_counter
-LE096:
+@LE096:
 	cmp frame_counter
-	beq LE096
+	beq @LE096
 	rts
 ; poll $2002 until a new vblank starts (used with NMI off)
 WaitVblankPoll:
 	lda PPUSTATUS
 	bmi WaitVblankPoll
-LE0A0:
+@LE0A0:
 	lda PPUSTATUS
-	bpl LE0A0
+	bpl @LE0A0
 	rts
 ; poll $2002 until vblank ends (unused)
 WaitVblankEndPoll:  ; (not seen executing; found by linear sweep)
 	lda PPUSTATUS
 	bpl WaitVblankEndPoll
-LE0AB:  ; (not seen executing; found by linear sweep)
+@LE0AB:  ; (not seen executing; found by linear sweep)
 	lda PPUSTATUS
-	bmi LE0AB
+	bmi @LE0AB
 	rts
 ; VT DMA 128 bytes $0400 -> $3F00 (NTSC: start at $3F01 to undo the DMA off-by-one)
 UploadPalette:
 	lda $4119
 	and #$18
-	beq LE0D6
+	beq @LE0D6
 	lda ppuctrl_shadow
 	and #$7F
 	and #$FB
@@ -147,7 +147,7 @@ UploadPalette:
 	lda #$04
 	sta OAMDMA
 	rts
-LE0D6:
+@LE0D6:
 	lda ppuctrl_shadow
 	and #$7F
 	and #$FB
@@ -171,8 +171,8 @@ LE0D6:
 FlushVramQueue:
 	ldy vram_queue_read
 	cpy vram_queue_write
-	beq LE14F
-LE10A:
+	beq @LE14F
+@LE10A:
 	lda vram_queue,y
 	sta PPUADDR
 	iny
@@ -181,34 +181,34 @@ LE10A:
 	iny
 	lda vram_queue,y
 	and #$80
-	beq LE128
+	beq @LE128
 	lda ppuctrl_shadow
 	and #$7F
 	ora #$04
 	sta PPUCTRL
-LE128:
+@LE128:
 	lda vram_queue,y
 	and #$40
-	beq LE138
+	beq @LE138
 	lda ppuctrl_shadow
 	and #$7F
 	and #$FB
 	sta PPUCTRL
-LE138:
+@LE138:
 	lda vram_queue,y
 	and #$3F
 	tax
 	iny
-LE13F:
+@LE13F:
 	lda vram_queue,y
 	sta PPUDATA
 	iny
 	dex
-	bpl LE13F
+	bpl @LE13F
 	cpy vram_queue_write
-	bne LE10A
+	bne @LE10A
 	sty vram_queue_read
-LE14F:
+@LE14F:
 	rts
 ; JSR here with A = index; an inline .word table follows the JSR
 JumpTableDispatch:
@@ -319,7 +319,7 @@ ReadPadsRaw:
 	lda #$00
 	sta JOY1
 	ldy #$08
-LE202:
+@LE202:
 	lda JOY1
 	and #$01
 	sta $04
@@ -335,7 +335,7 @@ LE202:
 	lsr a
 	rol $01,x
 	dey
-	bne LE202
+	bne @LE202
 	rts
 LE220:
 	rts
@@ -593,16 +593,16 @@ Mul8:
 	lda #$00
 	sta $02
 	ldy #$08
-LE3F3:
+@LE3F3:
 	lsr $00
-	bcc LE3FA
+	bcc @LE3FA
 	clc
 	adc $01
-LE3FA:
+@LE3FA:
 	ror a
 	ror $02
 	dey
-	bne LE3F3
+	bne @LE3F3
 	sta $03
 	rts
 ; $00-$03 / $04-$05 -> quotient $00-$03, remainder $06-$07 (not seen executing)
@@ -616,20 +616,20 @@ Div32By16:  ; (not seen executing; found by linear sweep)
 	rol $01
 	rol $02
 	rol $03
-LE414:  ; (not seen executing; found by linear sweep)
+@LE414:  ; (not seen executing; found by linear sweep)
 	rol $06
 	rol $07
-	bcs LE42A
+	bcs @LE42A
 	lda $07
 	cmp $05
-	beq LE424
-	bcc LE437
-	bcs LE42A
-LE424:  ; (not seen executing; found by linear sweep)
+	beq @LE424
+	bcc @LE437
+	bcs @LE42A
+@LE424:  ; (not seen executing; found by linear sweep)
 	lda $06
 	cmp $04
-	bcc LE437
-LE42A:  ; (not seen executing; found by linear sweep)
+	bcc @LE437
+@LE42A:  ; (not seen executing; found by linear sweep)
 	lda $06
 	sbc $04
 	sta $06
@@ -637,18 +637,18 @@ LE42A:  ; (not seen executing; found by linear sweep)
 	sbc $05
 	sta $07
 	sec
-LE437:  ; (not seen executing; found by linear sweep)
+@LE437:  ; (not seen executing; found by linear sweep)
 	rol $00
 	rol $01
 	rol $02
 	rol $03
 	dey
-	bne LE414
+	bne @LE414
 	rts
 ; $06/$07 -> 5 decimal digits in $10-$14 (unused)
 WordToDecimal:  ; (not seen executing; found by linear sweep)
 	ldy #$00
-LE445:  ; (not seen executing; found by linear sweep)
+@LE445:  ; (not seen executing; found by linear sweep)
 	lda $06
 	sta $00
 	lda $07
@@ -665,7 +665,7 @@ LE445:  ; (not seen executing; found by linear sweep)
 	sta a:$0010,y
 	iny
 	cpy #$05
-	bne LE445
+	bne @LE445
 	rts
 ; 10000,1000,100,10,1 low bytes
 PowersOfTenLo:
@@ -690,11 +690,11 @@ LE475:  ; (not seen executing; reached by static analysis)
 ; vblank: if irq_enable, program $4101/$4102 from irq_scanline and enable; else disable
 SetupScanlineIrq:
 	ldx irq_enable
-	beq LE497
+	beq @LE497
 	lda irq_scanline
 	sta VT_IRQLATCH
 	sta VT_IRQRELOAD
-LE497:
+@LE497:
 	lda #$00
 	sta VT_IRQDISABLE,x
 	rts
@@ -802,9 +802,9 @@ ReadPads:
 EndFrame:
 	jsr RandomStep
 	lda pad1_new
-	beq LE531
+	beq @LE531
 	jsr RandomStep
-LE531:
+@LE531:
 	lda nmi_flags
 	and #$7F
 	sta nmi_flags
@@ -819,13 +819,13 @@ LE531:
 	lda #$00
 	sta $0F
 	lda $15
-	bpl LE559
+	bpl @LE559
 	lda #$FF
 	sta $05
 	sta $04
 	lda #$01
 	sta $0F
-LE559:  ; (not seen executing; found by linear sweep)
+@LE559:  ; (not seen executing; found by linear sweep)
 	lda $14
 	eor $04
 	clc
@@ -993,14 +993,14 @@ LoadScreenData:
 	tay
 	lda ScreenTable,y
 	sta $04
-	lda DC301,y
+	lda ScreenTable+1,y
 	sta $05
-	bcc LE6A2
+	bcc @LE6A2
 	lda DC400,y
 	sta $04
 	lda DC401,y
 	sta $05
-LE6A2:
+@LE6A2:
 	ldy #$00
 	lda ($04),y
 	sta screen_layout
@@ -1045,7 +1045,7 @@ LE6A2:
 	sta VT_VIDEOCTRL
 	lda vt_videoctrl_shadow
 	and #$10
-	beq LE708
+	beq @LE708
 	lda chr_base
 	clc
 	adc #$00
@@ -1060,10 +1060,10 @@ LE6A2:
 	clc
 	adc screen_chr_bg1
 	sta screen_chr_bg1
-LE708:
+@LE708:
 	lda vt_videoctrl_shadow
 	and #$10
-	bne LE72A
+	bne @LE72A
 	lda chr_base
 	clc
 	adc #$00
@@ -1084,7 +1084,7 @@ LE708:
 	clc
 	adc screen_chr_bg1
 	sta screen_chr_bg1
-LE72A:
+@LE72A:
 	lda screen_chr_bg0
 	sta chr_bank_bg0
 	lda screen_chr_bg1
@@ -1102,7 +1102,7 @@ LE72A:
 	sta $05
 	ldy #$00
 	ldx #$00
-LE74F:
+@LE74F:
 	lda ($04),y
 	sta palette_buf,x
 	iny
@@ -1111,9 +1111,9 @@ LE74F:
 	iny
 	inx
 	cpx #$10
-	bne LE74F
+	bne @LE74F
 	ldx #$00
-LE762:
+@LE762:
 	lda ($04),y
 	sta $0420,x
 	iny
@@ -1122,9 +1122,9 @@ LE762:
 	iny
 	inx
 	cpx #$10
-	bne LE762
+	bne @LE762
 	ldx #$00
-LE775:
+@LE775:
 	lda ($04),y
 	sta $0440,x
 	iny
@@ -1133,9 +1133,9 @@ LE775:
 	iny
 	inx
 	cpx #$10
-	bne LE775
+	bne @LE775
 	ldx #$00
-LE788:
+@LE788:
 	lda ($04),y
 	sta $0460,x
 	iny
@@ -1144,7 +1144,7 @@ LE788:
 	iny
 	inx
 	cpx #$10
-	bne LE788
+	bne @LE788
 	lda palette_buf
 	sta $0408
 	sta $0410
@@ -1283,7 +1283,7 @@ UploadNametable:
 	lda #$04
 	sta $07
 	ldy #$00
-LE8A8:
+@LE8A8:
 	lda ($04),y
 	sta PPUDATA
 	lda $04
@@ -1302,7 +1302,7 @@ LE8A8:
 	sta $07
 	lda $06
 	ora $07
-	bne LE8A8
+	bne @LE8A8
 	lda $04
 	sec
 	sbc #$40
@@ -1323,13 +1323,13 @@ LE8A8:
 	asl a
 	tax
 	ldy #$00
-LE8EE:
+@LE8EE:
 	lda ($04),y
 	sta attr_shadow,x
 	inx
 	iny
 	cpy #$40
-	bne LE8EE
+	bne @LE8EE
 	rts
 ; queue a w*h tile rectangle from the screen's nametable data to VRAM ($02/$03)
 QueueNametableRect:
@@ -1373,7 +1373,7 @@ QueueNametableRect:
 	adc #$20
 	sta $03
 	ldx #$00
-LE937:
+@LE937:
 	ldy #$00
 	txa
 	pha
@@ -1390,13 +1390,13 @@ LE937:
 	ora #$40
 	sta vram_queue,x
 	inx
-LE954:
+@LE954:
 	lda ($04),y
 	sta vram_queue,x
 	inx
 	iny
 	cpy $06
-	bne LE954
+	bne @LE954
 	stx vram_queue_write
 	pla
 	tax
@@ -1416,7 +1416,7 @@ LE954:
 	sta $03
 	inx
 	cpx $07
-	bne LE937
+	bne @LE937
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
@@ -1446,9 +1446,9 @@ QueueAttributeRect:
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	ldx #$00
-LE9A8:
+@LE9A8:
 	ldy #$00
-LE9AA:
+@LE9AA:
 	tya
 	pha
 	sta $17
@@ -1525,14 +1525,14 @@ LE9AA:
 	tay
 	lda $0E
 	and DEB1F,y
-LEA2A:
+@LEA2A:
 	cpy #$00
-	beq LEA34
+	beq @LEA34
 	lsr a
 	lsr a
 	dey
-	jmp LEA2A
-LEA34:
+	jmp @LEA2A
+@LEA34:
 	sta $0F
 	pla
 	tay
@@ -1642,9 +1642,9 @@ LEA34:
 	iny
 	iny
 	cpy $06
-	beq LEAF1
-	jmp LE9AA
-LEAF1:
+	beq @LEAF1
+	jmp @LE9AA
+@LEAF1:
 	lda $04
 	clc
 	adc #$40
@@ -1662,9 +1662,9 @@ LEAF1:
 	inx
 	inx
 	cpx $07
-	beq LEB14
-	jmp LE9A8
-LEB14:
+	beq @LEB14
+	jmp @LE9A8
+@LEB14:
 	pla
 	sta prg_bank_8000
 	jsr ApplyPrg8000
@@ -1722,12 +1722,12 @@ LoadScrollMapData:
 	sta $04
 	lda DC5C7,y
 	sta $05
-	bcc LEB7B
+	bcc @LEB7B
 	lda LC6C6,y
 	sta $04
 	lda LC6C6+1,y
 	sta $05
-LEB7B:
+@LEB7B:
 	ldy #$00
 	lda ($04),y
 	sta scrollmap_bank
@@ -1826,7 +1826,7 @@ LEB7B:
 	sta VT_VIDEOCTRL
 	lda vt_videoctrl_shadow
 	and #$10
-	beq LEC41
+	beq @LEC41
 	lda chr_base
 	clc
 	adc #$02
@@ -1841,10 +1841,10 @@ LEB7B:
 	clc
 	adc scrollmap_chr_bg1
 	sta scrollmap_chr_bg1
-LEC41:
+@LEC41:
 	lda vt_videoctrl_shadow
 	and #$10
-	bne LEC63
+	bne @LEC63
 	lda chr_base
 	clc
 	adc #$02
@@ -1865,7 +1865,7 @@ LEC41:
 	clc
 	adc scrollmap_chr_bg1
 	sta scrollmap_chr_bg1
-LEC63:
+@LEC63:
 	lda scrollmap_chr_bg0
 	sta chr_bank_bg0
 	lda scrollmap_chr_bg1
@@ -1883,7 +1883,7 @@ LEC63:
 	sta $05
 	ldy #$00
 	ldx #$00
-LEC88:
+@LEC88:
 	lda ($04),y
 	sta palette_buf,x
 	iny
@@ -1892,9 +1892,9 @@ LEC88:
 	iny
 	inx
 	cpx #$10
-	bne LEC88
+	bne @LEC88
 	ldx #$00
-LEC9B:
+@LEC9B:
 	lda ($04),y
 	sta $0420,x
 	iny
@@ -1903,9 +1903,9 @@ LEC9B:
 	iny
 	inx
 	cpx #$10
-	bne LEC9B
+	bne @LEC9B
 	ldx #$00
-LECAE:
+@LECAE:
 	lda ($04),y
 	sta $0440,x
 	iny
@@ -1914,9 +1914,9 @@ LECAE:
 	iny
 	inx
 	cpx #$10
-	bne LECAE
+	bne @LECAE
 	ldx #$00
-LECC1:
+@LECC1:
 	lda ($04),y
 	sta $0460,x
 	iny
@@ -1925,7 +1925,7 @@ LECC1:
 	iny
 	inx
 	cpx #$10
-	bne LECC1
+	bne @LECC1
 	lda palette_buf
 	sta $0408
 	sta $0410
@@ -1967,7 +1967,7 @@ LECC1:
 	lda cam_tile_row
 	sta $68
 	lda #$1E
-LED30:  ; (not seen executing; found by linear sweep)
+@LED30:  ; (not seen executing; found by linear sweep)
 	pha
 	lda cam_screen_col
 	sta $61
@@ -1981,24 +1981,24 @@ LED30:  ; (not seen executing; found by linear sweep)
 	inc $68
 	lda $68
 	cmp #$1E
-	bne LED50
+	bne @LED50
 	lda #$00
-LED50:  ; (not seen executing; found by linear sweep)
+@LED50:  ; (not seen executing; found by linear sweep)
 	sta $68
 	and #$01
-	bne LED64
+	bne @LED64
 	inc $64
 	lda $64
 	cmp #$10
-	bcc LED64
+	bcc @LED64
 	lda #$00
 	sta $64
 	inc $60
-LED64:  ; (not seen executing; found by linear sweep)
+@LED64:  ; (not seen executing; found by linear sweep)
 	pla
 	sec
 	sbc #$01
-	bne LED30
+	bne @LED30
 	rts
 ; draw 32 columns with NMI off (initial screen)
 ScrollMapFillScreen:
@@ -2009,7 +2009,7 @@ ScrollMapFillScreen:
 	lda cam_tile_col
 	sta $69
 	lda #$20
-LED79:
+@LED79:
 	pha
 	lda cam_screen_row
 	sta $60
@@ -2026,26 +2026,26 @@ LED79:
 	and #$3F
 	sta $69
 	and #$01
-	bne LEDAC
+	bne @LEDAC
 	inc $65
 	lda $65
 	cmp #$10
-	bcc LEDAC
+	bcc @LEDAC
 	lda #$00
 	sta $65
 	inc $61
-LEDAC:
+@LEDAC:
 	pla
 	sec
 	sbc #$01
-	bne LED79
+	bne @LED79
 	rts
 ; build one 32-tile row into row_buffer + queue its attributes
 BuildMapRow:  ; (not seen executing; reached by static analysis)
 	jsr LEF09
 	lda #$10
 	sta $10
-LEDBA:  ; (not seen executing; reached by static analysis)
+@LEDBA:  ; (not seen executing; reached by static analysis)
 	jsr LEF1A
 	jsr LEF4B
 	jsr GetMetatilePtr
@@ -2065,17 +2065,17 @@ LEDBA:  ; (not seen executing; reached by static analysis)
 	and #$1F
 	sta $69
 	and #$01
-	bne LEDF3
+	bne @LEDF3
 	inc $65
 	lda $65
 	cmp #$10
-	bcc LEDF3
+	bcc @LEDF3
 	lda #$00
 	sta $65
 	inc $61
-LEDF3:  ; (not seen executing; reached by static analysis)
+@LEDF3:  ; (not seen executing; reached by static analysis)
 	dec $10
-	bne LEDBA
+	bne @LEDBA
 	lda scroll_flags
 	ora #$10
 	sta scroll_flags
@@ -2117,7 +2117,7 @@ LEDF3:  ; (not seen executing; reached by static analysis)
 	and #$3F
 	tay
 	ldx vram_queue_write
-LEE42:  ; (not seen executing; reached by static analysis)
+@LEE42:  ; (not seen executing; reached by static analysis)
 	lda $01
 	sta vram_queue,x
 	inx
@@ -2139,7 +2139,7 @@ LEE42:  ; (not seen executing; reached by static analysis)
 	adc #$01
 	tay
 	dec $0F
-	bne LEE42
+	bne @LEE42
 	stx vram_queue_write
 	rts
 ; build one column into col_buffer + queue its attributes
@@ -2147,7 +2147,7 @@ BuildMapColumn:
 	jsr LEF09
 	lda #$0F
 	sta $10
-LEE75:
+@LEE75:
 	jsr LEF1A
 	jsr LEF4B
 	jsr GetMetatilePtr
@@ -2166,22 +2166,22 @@ LEE75:
 	inc $68
 	lda $68
 	cmp #$1E
-	bne LEE9F
+	bne @LEE9F
 	lda #$00
-LEE9F:
+@LEE9F:
 	sta $68
 	and #$01
-	bne LEEB3
+	bne @LEEB3
 	inc $64
 	lda $64
 	cmp #$10
-	bcc LEEB3
+	bcc @LEEB3
 	lda #$00
 	sta $64
 	inc $60
-LEEB3:
+@LEEB3:
 	dec $10
-	bne LEE75
+	bne @LEE75
 	lda scroll_flags
 	ora #$20
 	sta scroll_flags
@@ -2204,7 +2204,7 @@ LEEB3:
 	lsr a
 	tay
 	ldx vram_queue_write
-LEEDD:
+@LEEDD:
 	lda $01
 	sta vram_queue,x
 	inx
@@ -2226,7 +2226,7 @@ LEEDD:
 	adc #$08
 	tay
 	dec $0F
-	bne LEEDD
+	bne @LEEDD
 	stx vram_queue_write
 	rts
 LEF09:
@@ -2245,7 +2245,7 @@ LEF1A:
 	lda $60
 	cmp $03
 	beq LEF42
-	bcc LEF34
+	bcc @LEF34
 	lda $17
 	clc
 	adc map_width
@@ -2254,7 +2254,7 @@ LEF1A:
 	sta $17
 	jsr LEF42
 	rts
-LEF34:  ; (not seen executing; reached by static analysis)
+@LEF34:  ; (not seen executing; reached by static analysis)
 	lda $17
 	sec
 	sbc map_width
@@ -2320,9 +2320,9 @@ GetMetatilePtr:
 	tay
 	lda $69
 	and #$01
-	beq LEFA0
+	beq @LEFA0
 	iny
-LEFA0:
+@LEFA0:
 	rts
 	lda $17
 	tay
@@ -2353,9 +2353,9 @@ LEFA0:
 	tay
 	lda $69
 	and #$01
-	beq LEFD9
+	beq @LEFD9
 	iny
-LEFD9:  ; (not seen executing; found by linear sweep)
+@LEFD9:  ; (not seen executing; found by linear sweep)
 	lda ($04),y
 	pha
 	iny
@@ -2419,9 +2419,9 @@ LEFD9:  ; (not seen executing; found by linear sweep)
 	tay
 	lda $69
 	and #$01
-	beq LF04D
+	beq @LF04D
 	iny
-LF04D:  ; (not seen executing; found by linear sweep)
+@LF04D:  ; (not seen executing; found by linear sweep)
 	lda ($04),y
 	pha
 	iny
@@ -2461,11 +2461,11 @@ LF04D:  ; (not seen executing; found by linear sweep)
 ScrollEngineStep:
 	lda scroll_flags
 	cmp #$00
-	beq LF0F3
+	beq @LF0F3
 	cmp #$FF
-	beq LF0F3
+	beq @LF0F3
 	cmp #$80
-	bne LF0F3
+	bne @LF0F3
 	lda scrollmap_attr_bank
 	sta prg_bank_8000
 	jsr ApplyPrg8000
@@ -2484,10 +2484,10 @@ ScrollEngineStep:
 	lda #$00
 	sta $01
 	lda scroll_dy
-	bpl LF0CD
+	bpl @LF0CD
 	lda #$FF
 	sta $01
-LF0CD:
+@LF0CD:
 	lda cam_y
 	clc
 	adc scroll_dy
@@ -2498,10 +2498,10 @@ LF0CD:
 	lda #$00
 	sta $01
 	lda scroll_dx
-	bpl LF0E6
+	bpl @LF0E6
 	lda #$FF
 	sta $01
-LF0E6:
+@LF0E6:
 	lda cam_x
 	clc
 	adc scroll_dx
@@ -2509,15 +2509,15 @@ LF0E6:
 	lda $8F
 	adc $01
 	sta $8F
-LF0F3:
+@LF0F3:
 	rts
 LF0F4:
 	lda scroll_allow
 	and #$01
-	beq LF114
+	beq @LF114
 	lda scroll_dx
 	cmp #$80
-	bcs LF114
+	bcs @LF114
 	lda scroll_x
 	clc
 	adc scroll_dx
@@ -2526,17 +2526,17 @@ LF0F4:
 	lsr a
 	lsr a
 	cmp cam_tile_col
-	beq LF114
+	beq @LF114
 	lda scroll_flags
 	ora #$01
 	sta scroll_flags
-LF114:
+@LF114:
 	lda scroll_allow
 	and #$02
-	beq LF134
+	beq @LF134
 	lda scroll_dx
 	cmp #$80
-	bcc LF134
+	bcc @LF134
 	lda scroll_x
 	clc
 	adc scroll_dx
@@ -2545,174 +2545,174 @@ LF114:
 	lsr a
 	lsr a
 	cmp cam_tile_col
-	beq LF134
+	beq @LF134
 	lda scroll_flags
 	ora #$02
 	sta scroll_flags
-LF134:
+@LF134:
 	lda scroll_allow
 	and #$04
-	beq LF15A
+	beq @LF15A
 	lda scroll_dy
 	cmp #$80
-	bcs LF15A
+	bcs @LF15A
 	lda scroll_y
 	clc
 	adc scroll_dy
 	cmp #$F0
-	bcc LF14B
+	bcc @LF14B
 	lda #$00
-LF14B:
+@LF14B:
 	sta scroll_y
 	lsr a
 	lsr a
 	lsr a
 	cmp cam_tile_row
-	beq LF15A
+	beq @LF15A
 	lda scroll_flags
 	ora #$04
 	sta scroll_flags
-LF15A:
+@LF15A:
 	lda scroll_allow
 	and #$08
-	beq LF17F
+	beq @LF17F
 	lda scroll_dy
 	cmp #$80
-	bcc LF17F
+	bcc @LF17F
 	lda scroll_y
 	clc
 	adc scroll_dy
-	bcs LF170
+	bcs @LF170
 	sec
 	sbc #$10
-LF170:  ; (not seen executing; reached by static analysis)
+@LF170:  ; (not seen executing; reached by static analysis)
 	sta scroll_y
 	lsr a
 	lsr a
 	lsr a
 	cmp cam_tile_row
-	beq LF17F
+	beq @LF17F
 	lda scroll_flags
 	ora #$08
 	sta scroll_flags
-LF17F:
+@LF17F:
 	rts
 LF180:
 	lda scroll_flags
 	and #$01
-	beq LF1B0
+	beq @LF1B0
 	inc cam_tile_col
 	lda cam_tile_col
 	and #$1F
 	sta cam_tile_col
 	and #$01
-	bne LF1B0
+	bne @LF1B0
 	inc cam_meta_col
 	lda cam_meta_col
 	cmp #$10
-	bcc LF1B0
+	bcc @LF1B0
 	lda #$00
 	sta cam_meta_col
 	inc cam_screen_col
 	lda map_wrap
 	and #$40
-	beq LF1B0
+	beq @LF1B0
 	lda cam_screen_col
 	cmp map_width
-	bne LF1B0
+	bne @LF1B0
 	lda #$00
 	sta cam_screen_col
-LF1B0:
+@LF1B0:
 	lda scroll_flags
 	and #$02
-	beq LF1E3
+	beq @LF1E3
 	dec cam_tile_col
 	lda cam_tile_col
 	and #$1F
 	sta cam_tile_col
 	and #$01
-	beq LF1E3
+	beq @LF1E3
 	dec cam_meta_col
 	lda cam_meta_col
 	cmp #$FF
-	bcc LF1E3
+	bcc @LF1E3
 	lda #$0F
 	sta cam_meta_col
 	dec cam_screen_col
 	lda map_wrap
 	and #$40
-	beq LF1E3
+	beq @LF1E3
 	lda cam_screen_col
 	cmp #$FF
-	bne LF1E3
+	bne @LF1E3
 	lda map_width
 	sec
 	sbc #$01
 	sta cam_screen_col
-LF1E3:
+@LF1E3:
 	lda scroll_flags
 	and #$04
-	beq LF217
+	beq @LF217
 	inc cam_tile_row
 	lda cam_tile_row
 	cmp #$1E
-	bne LF1F3
+	bne @LF1F3
 	lda #$00
-LF1F3:  ; (not seen executing; reached by static analysis)
+@LF1F3:  ; (not seen executing; reached by static analysis)
 	sta cam_tile_row
 	and #$01
-	bne LF217
+	bne @LF217
 	inc cam_meta_row
 	lda cam_meta_row
 	cmp #$10
-	bcc LF217
+	bcc @LF217
 	lda #$00
 	sta cam_meta_row
 	inc cam_screen_row
 	lda map_wrap
 	and #$80
-	beq LF217
+	beq @LF217
 	lda cam_screen_row
 	cmp map_height
-	bne LF217
+	bne @LF217
 	lda #$00
 	sta cam_screen_row
-LF217:
+@LF217:
 	lda scroll_flags
 	and #$08
-	beq LF24E
+	beq @LF24E
 	dec cam_tile_row
 	lda cam_tile_row
 	cmp #$FF
-	bne LF227
+	bne @LF227
 	lda #$1D
-LF227:  ; (not seen executing; reached by static analysis)
+@LF227:  ; (not seen executing; reached by static analysis)
 	sta cam_tile_row
 	and #$01
-	beq LF24E
+	beq @LF24E
 	dec cam_meta_row
 	lda cam_meta_row
 	cmp #$FF
-	bcc LF24E
+	bcc @LF24E
 	lda #$0F
 	sta cam_meta_row
 	dec cam_screen_row
 	lda map_wrap
 	and #$80
-	beq LF24E
+	beq @LF24E
 	lda cam_screen_row
 	cmp #$FF
-	bne LF24E
+	bne @LF24E
 	lda map_height
 	sec
 	sbc #$01
 	sta cam_screen_row
-LF24E:
+@LF24E:
 	rts
 LF24F:
 	lda scroll_flags
 	and #$01
-	beq LF28D
+	beq @LF28D
 	lda cam_screen_row
 	sta $60
 	lda cam_screen_col
@@ -2723,19 +2723,19 @@ LF24F:
 	clc
 	adc #$10
 	cmp #$10
-	bcc LF27B
+	bcc @LF27B
 	inc $61
 	pha
 	lda $61
 	cmp map_width
-	bne LF277
+	bne @LF277
 	lda #$00
 	sta $61
-LF277:
+@LF277:
 	pla
 	sec
 	sbc #$10
-LF27B:
+@LF27B:
 	sta $65
 	lda cam_tile_row
 	sta $68
@@ -2745,12 +2745,12 @@ LF27B:
 	and #$1F
 	sta $69
 	jsr BuildMapColumn
-LF28D:
+@LF28D:
 	rts
 LF28E:
 	lda scroll_flags
 	and #$02
-	beq LF2AF
+	beq @LF2AF
 	lda cam_screen_row
 	sta $60
 	lda cam_screen_col
@@ -2764,12 +2764,12 @@ LF28E:
 	lda cam_tile_col
 	sta $69
 	jsr BuildMapColumn
-LF2AF:
+@LF2AF:
 	rts
 LF2B0:
 	lda scroll_flags
 	and #$04
-	beq LF2F3
+	beq @LF2F3
 	lda cam_screen_row
 	sta $60
 	lda cam_screen_col
@@ -2778,19 +2778,19 @@ LF2B0:
 	clc
 	adc #$0F
 	cmp #$10
-	bcc LF2D8
+	bcc @LF2D8
 	inc $60
 	pha
 	lda $60
 	cmp map_height
-	bne LF2D4
+	bne @LF2D4
 	lda #$00
 	sta $60
-LF2D4:  ; (not seen executing; reached by static analysis)
+@LF2D4:  ; (not seen executing; reached by static analysis)
 	pla
 	sec
 	sbc #$10
-LF2D8:  ; (not seen executing; reached by static analysis)
+@LF2D8:  ; (not seen executing; reached by static analysis)
 	sta $64
 	lda cam_meta_col
 	sta $65
@@ -2798,20 +2798,20 @@ LF2D8:  ; (not seen executing; reached by static analysis)
 	clc
 	adc #$1E
 	cmp #$1E
-	bcc LF2EA
+	bcc @LF2EA
 	sec
 	sbc #$1E
-LF2EA:  ; (not seen executing; reached by static analysis)
+@LF2EA:  ; (not seen executing; reached by static analysis)
 	sta $68
 	lda cam_tile_col
 	sta $69
 	jsr BuildMapRow
-LF2F3:
+@LF2F3:
 	rts
 LF2F4:
 	lda scroll_flags
 	and #$08
-	beq LF315
+	beq @LF315
 	lda cam_screen_row
 	sta $60
 	lda cam_screen_col
@@ -2825,83 +2825,83 @@ LF2F4:
 	lda cam_tile_col
 	sta $69
 	jsr BuildMapRow
-LF315:
+@LF315:
 	rts
 LF316:
 	lda map_wrap
 	and #$40
-	bne LF359
+	bne @LF359
 	lda scroll_dx
 	cmp #$80
-	bcs LF33B
+	bcs @LF33B
 	lda #$10
 	sta $0F
 	jsr LF4F9
-	bcc LF33B
+	bcc @LF33B
 	lda scroll_x
 	and #$0F
-	beq LF337
+	beq @LF337
 	lda scroll_allow
 	and #$01
-	bne LF33B
-LF337:  ; (not seen executing; reached by static analysis)
+	bne @LF33B
+@LF337:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta scroll_dx
-LF33B:
+@LF33B:
 	lda scroll_dx
 	cmp #$80
-	bcc LF359
+	bcc @LF359
 	lda cam_screen_col
-	bne LF359
+	bne @LF359
 	lda cam_meta_col
-	bne LF359
+	bne @LF359
 	lda scroll_x
 	and #$0F
-	beq LF355
+	beq @LF355
 	lda scroll_allow
 	and #$02
-	bne LF359
-LF355:  ; (not seen executing; reached by static analysis)
+	bne @LF359
+@LF355:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta scroll_dx
-LF359:
+@LF359:
 	lda map_wrap
 	and #$80
-	bne LF39C
+	bne @LF39C
 	lda scroll_dy
 	cmp #$80
-	bcs LF37E
+	bcs @LF37E
 	lda #$0F
 	sta $0F
 	jsr LF535
-	bcc LF37E
+	bcc @LF37E
 	lda scroll_y
 	and #$0F
-	beq LF37A
+	beq @LF37A
 	lda scroll_allow
 	and #$04
-	bne LF37E
-LF37A:
+	bne @LF37E
+@LF37A:
 	lda #$00
 	sta scroll_dy
-LF37E:
+@LF37E:
 	lda scroll_dy
 	cmp #$80
-	bcc LF39C
+	bcc @LF39C
 	lda cam_screen_row
-	bne LF39C
+	bne @LF39C
 	lda cam_meta_row
-	bne LF39C
+	bne @LF39C
 	lda scroll_y
 	and #$0F
-	beq LF398
+	beq @LF398
 	lda scroll_allow
 	and #$08
-	bne LF39C
-LF398:  ; (not seen executing; reached by static analysis)
+	bne @LF39C
+@LF398:  ; (not seen executing; reached by static analysis)
 	lda #$00
 	sta scroll_dy
-LF39C:
+@LF39C:
 	rts
 ; flags byte of map screen (row $60, col $61) from ($7A)
 GetMapScreenFlags:
@@ -2919,13 +2919,13 @@ GetMapScreenFlags:
 LF3B1:
 	lda map_wrap
 	and #$40
-	bne LF426
+	bne @LF426
 	lda scroll_dx
 	cmp #$80
-	bcs LF3F0
+	bcs @LF3F0
 	lda $69
 	and #$01
-	beq LF3F0
+	beq @LF3F0
 	lda scroll_x
 	clc
 	adc scroll_dx
@@ -2933,31 +2933,31 @@ LF3B1:
 	lsr a
 	lsr a
 	cmp $69
-	beq LF3F0
+	beq @LF3F0
 	lda #$11
 	sta $0F
 	jsr LF4F9
-	bcs LF3E7
+	bcs @LF3E7
 	lda $65
 	cmp #$0F
-	bcc LF3F0
+	bcc @LF3F0
 	inc $61
 	jsr GetMapScreenFlags
 	and #$01
-	bne LF3F0
-LF3E7:  ; (not seen executing; reached by static analysis)
+	bne @LF3F0
+@LF3E7:  ; (not seen executing; reached by static analysis)
 	lda #$08
 	sec
 	sbc scroll_x
 	and #$07
 	sta scroll_dx
-LF3F0:
+@LF3F0:
 	lda scroll_dx
 	cmp #$80
-	bcc LF426
+	bcc @LF426
 	lda $69
 	and #$01
-	bne LF426
+	bne @LF426
 	lda scroll_x
 	clc
 	adc scroll_dx
@@ -2965,33 +2965,33 @@ LF3F0:
 	lsr a
 	lsr a
 	cmp $69
-	beq LF426
+	beq @LF426
 	lda $61
 	ora $65
-	beq LF41B
+	beq @LF41B
 	lda $65
-	bne LF426
+	bne @LF426
 	dec $61
 	jsr GetMapScreenFlags
 	and #$02
-	bne LF426
-LF41B:  ; (not seen executing; reached by static analysis)
+	bne @LF426
+@LF41B:  ; (not seen executing; reached by static analysis)
 	lda scroll_x
 	and #$07
 	eor #$FF
 	clc
 	adc #$01
 	sta scroll_dx
-LF426:
+@LF426:
 	lda map_wrap
 	and #$80
-	bne LF49B
+	bne @LF49B
 	lda scroll_dy
 	cmp #$80
-	bcs LF465
+	bcs @LF465
 	lda $68
 	and #$01
-	beq LF465
+	beq @LF465
 	lda scroll_y
 	clc
 	adc scroll_dy
@@ -2999,31 +2999,31 @@ LF426:
 	lsr a
 	lsr a
 	cmp $68
-	beq LF465
+	beq @LF465
 	lda #$10
 	sta $0F
 	jsr LF535
-	bcs LF45C
+	bcs @LF45C
 	lda $64
 	cmp #$0E
-	bcc LF465
+	bcc @LF465
 	inc $60
 	jsr GetMapScreenFlags
 	and #$04
-	bne LF465
-LF45C:  ; (not seen executing; reached by static analysis)
+	bne @LF465
+@LF45C:  ; (not seen executing; reached by static analysis)
 	lda #$08
 	sec
 	sbc scroll_y
 	and #$07
 	sta scroll_dy
-LF465:
+@LF465:
 	lda scroll_dy
 	cmp #$80
-	bcc LF49B
+	bcc @LF49B
 	lda $68
 	and #$01
-	bne LF49B
+	bne @LF49B
 	lda scroll_y
 	clc
 	adc scroll_dy
@@ -3031,24 +3031,24 @@ LF465:
 	lsr a
 	lsr a
 	cmp $68
-	beq LF49B
+	beq @LF49B
 	lda $60
 	ora $64
-	beq LF490
+	beq @LF490
 	lda $64
-	bne LF49B
+	bne @LF49B
 	dec $60
 	jsr GetMapScreenFlags
 	and #$08
-	bne LF49B
-LF490:  ; (not seen executing; reached by static analysis)
+	bne @LF49B
+@LF490:  ; (not seen executing; reached by static analysis)
 	lda scroll_y
 	and #$07
 	eor #$FF
 	clc
 	adc #$01
 	sta scroll_dy
-LF49B:
+@LF49B:
 	rts
 LF49C:
 	lda cam_screen_row
@@ -3065,15 +3065,15 @@ LF49C:
 	sta $69
 	lda scroll_allow
 	and #$80
-	bne LF4F8
+	bne @LF4F8
 	lda $64
-	bne LF4D9
+	bne @LF4D9
 	lda $68
 	and #$01
-	bne LF4D9
+	bne @LF4D9
 	lda scroll_y
 	and #$07
-	bne LF4D9
+	bne @LF4D9
 	lda scroll_allow
 	and #$03
 	sta scroll_allow
@@ -3081,15 +3081,15 @@ LF49C:
 	and #$0C
 	ora scroll_allow
 	sta scroll_allow
-LF4D9:
+@LF4D9:
 	lda $65
-	bne LF4F8
+	bne @LF4F8
 	lda $69
 	and #$01
-	bne LF4F8
+	bne @LF4F8
 	lda scroll_x
 	and #$07
-	bne LF4F8
+	bne @LF4F8
 	lda scroll_allow
 	and #$0C
 	sta scroll_allow
@@ -3097,7 +3097,7 @@ LF4D9:
 	and #$03
 	ora scroll_allow
 	sta scroll_allow
-LF4F8:
+@LF4F8:
 	rts
 LF4F9:
 	lda cam_screen_col
@@ -3497,32 +3497,32 @@ DrawObjects:  ; (not seen executing; found by linear sweep)
 	sta nmi_flags
 	ldx #$00
 	stx $16
-LF78B:  ; (not seen executing; found by linear sweep)
+@LF78B:  ; (not seen executing; found by linear sweep)
 	ldx $16
 	lda $60B8,x
 	and #$C0
-	beq LF7E1
+	beq @LF7E1
 	lda $6058,x
 	cmp #$FF
-	beq LF7E1
+	beq @LF7E1
 	lda $60C8,x
 	and #$80
-	bne LF7C2
+	bne @LF7C2
 	lda $6020,x
 	sec
 	sbc cam_y
 	sta $6048,x
 	lda $6028,x
 	sbc $8D
-	bne LF7E1
+	bne @LF7E1
 	lda $6038,x
 	sec
 	sbc cam_x
 	sta $6050,x
 	lda $6040,x
 	sbc $8F
-	bne LF7E1
-LF7C2:  ; (not seen executing; found by linear sweep)
+	bne @LF7E1
+@LF7C2:  ; (not seen executing; found by linear sweep)
 	lda $6048,x
 	sta msprite_y
 	lda $6050,x
@@ -3535,12 +3535,12 @@ LF7C2:  ; (not seen executing; found by linear sweep)
 	sta prg_bank_8000
 	jsr ApplyPrg8000
 	jsr DrawObject
-LF7E1:  ; (not seen executing; found by linear sweep)
+@LF7E1:  ; (not seen executing; found by linear sweep)
 	ldx $16
 	inx
 	stx $16
 	cpx #$08
-	bne LF78B
+	bne @LF78B
 	lda nmi_flags
 	and #$DF
 	sta nmi_flags
@@ -3554,22 +3554,22 @@ DrawObject:  ; (not seen executing; found by linear sweep)
 	sta $04
 	lda $8002,y
 	sta $05
-	bcc LF80C
+	bcc @LF80C
 	lda $8101,y
 	sta $04
 	lda $8102,y
 	sta $05
-LF80C:  ; (not seen executing; found by linear sweep)
+@LF80C:  ; (not seen executing; found by linear sweep)
 	lda $60E8,x
 	and #$80
-	beq LF824
+	beq @LF824
 	jsr SetSpriteChrFromHeader
 	jsr LoadMetaspritePalettes
 	jsr LF828
 	lda $60E8,x
 	and #$7F
 	sta $60E8,x
-LF824:  ; (not seen executing; found by linear sweep)
+@LF824:  ; (not seen executing; found by linear sweep)
 	jsr DrawMetaspriteData
 	rts
 LF828:  ; (not seen executing; found by linear sweep)
@@ -3622,7 +3622,7 @@ SetSpriteChrBanks:
 	ror $00
 	lda vt_videoctrl_shadow
 	and #$08
-	beq LF88E
+	beq @LF88E
 	lda chr_base
 	asl a
 	clc
@@ -3630,10 +3630,10 @@ SetSpriteChrBanks:
 	clc
 	adc $00
 	sta $00
-LF88E:
+@LF88E:
 	lda vt_videoctrl_shadow
 	and #$08
-	bne LF8A2
+	bne @LF8A2
 	lda chr_base
 	asl a
 	clc
@@ -3644,7 +3644,7 @@ LF88E:
 	clc
 	adc $00
 	sta $00
-LF8A2:
+@LF8A2:
 	lda msprite_chr
 	and #$07
 	sta $01
@@ -3657,7 +3657,7 @@ LF8A2:
 	lsr a
 	lsr a
 	tay
-LF8B3:
+@LF8B3:
 	lda $00
 	sta a:chr_bank_sp0,y
 	iny
@@ -3666,14 +3666,14 @@ LF8B3:
 	tay
 	inc $00
 	dec $01
-	bne LF8B3
+	bne @LF8B3
 	rts
 ; (dead object system) header bytes 2-9 -> sprite palettes
 LoadMetaspritePalettes:  ; (not seen executing; found by linear sweep)
 	ldx #$00
 	ldy #$02
 	sty $03
-LF8CA:  ; (not seen executing; found by linear sweep)
+@LF8CA:  ; (not seen executing; found by linear sweep)
 	ldy $03
 	lda ($04),y
 	sta $00
@@ -3684,9 +3684,9 @@ LF8CA:  ; (not seen executing; found by linear sweep)
 	sty $03
 	lda $00
 	ora $01
-	bne LF8E1
-	jmp LF970
-LF8E1:  ; (not seen executing; found by linear sweep)
+	bne @LF8E1
+	jmp @LF970
+@LF8E1:  ; (not seen executing; found by linear sweep)
 	lda $03
 	sec
 	sbc #$04
@@ -3775,12 +3775,12 @@ LF8E1:  ; (not seen executing; found by linear sweep)
 	iny
 	sta palette_buf,x
 	inx
-LF970:  ; (not seen executing; found by linear sweep)
+@LF970:  ; (not seen executing; found by linear sweep)
 	ldy $03
 	cpy #$0A
-	beq LF979
-	jmp LF8CA
-LF979:  ; (not seen executing; found by linear sweep)
+	beq @LF979
+	jmp @LF8CA
+@LF979:  ; (not seen executing; found by linear sweep)
 	ldx $16
 	rts
 ; emit (count at +$13) 4-byte entries dy,dx,tile,attr into OAM at oam_index
@@ -3789,7 +3789,7 @@ DrawMetaspriteData:
 	lda ($04),y
 	sta $06
 	iny
-LF983:
+@LF983:
 	ldx oam_index
 	lda ($04),y
 	clc
@@ -3815,20 +3815,20 @@ LF983:
 	lda msprite_x
 	sec
 	sbc $0203,x
-	bcs LF9B6
+	bcs @LF9B6
 	eor #$FF
-LF9B6:
+@LF9B6:
 	cmp #$80
-	bcc LF9BF
+	bcc @LF9BF
 	lda #$F4
 	sta oam_buffer,x
-LF9BF:
+@LF9BF:
 	lda oam_index
 	clc
 	adc #$04
 	sta oam_index
 	dec $06
-	bne LF983
+	bne @LF983
 	rts
 ; Y=$F8 for all 64 OAM entries, oam_index = 0
 HideAllSprites:
@@ -3908,12 +3908,12 @@ DrawMetaspriteById:
 	sta $04
 	lda D07_8002,y
 	sta $05
-	bcc LFAAA
+	bcc @LFAAA
 	lda $8101,y
 	sta $04
 	lda $8102,y
 	sta $05
-LFAAA:
+@LFAAA:
 	jsr DrawMetaspriteData
 	rts
 ; 4 x 16 colours from ($04) into the sprite half of palette_buf
@@ -4008,14 +4008,14 @@ Init:
 	sta PPUSCROLL
 	sta VT_IRQDISABLE
 	ldx #$02
-LFB59:
+@LFB59:
 	bit PPUSTATUS
-	bpl LFB59
-LFB5E:
+	bpl @LFB59
+@LFB5E:
 	bit PPUSTATUS
-	bmi LFB5E
+	bmi @LFB5E
 	dex
-	bne LFB59
+	bne @LFB59
 	lda #$C0
 	sta JOY2
 	ldx #$00
@@ -4023,28 +4023,28 @@ LFB5E:
 	sta PPUADDR
 	lda #$00
 	sta PPUADDR
-LFB77:
+@LFB77:
 	lda #$3F
 	sta PPUDATA
 	dex
-	bne LFB77
+	bne @LFB77
 	lda #$20
 	sta PPUADDR
 	lda #$00
 	sta PPUADDR
 	ldx #$00
 	ldy #$00
-LFB8D:
+@LFB8D:
 	lda #$00
 	sta PPUDATA
 	iny
-	bne LFB8D
+	bne @LFB8D
 	inx
 	cpx #$10
-	bne LFB8D
+	bne @LFB8D
 	lda #$00
 	ldx #$00
-LFB9E:
+@LFB9E:
 	sta $00,x
 	sta oam_buffer,x
 	sta vram_queue,x
@@ -4053,7 +4053,7 @@ LFB9E:
 	sta game_rng,x
 	sta $0700,x
 	inx
-	bne LFB9E
+	bne @LFB9E
 	lda $01FD
 	sta vt_chrhigh_shadow
 	lda $01FE
@@ -4142,7 +4142,7 @@ VblankDefault:
 	sta PPUMASK
 	lda nmi_flags
 	and #$80
-	bne LFC89
+	bne @LFC89
 	lda frame_counter
 	clc
 	adc #$01
@@ -4164,7 +4164,7 @@ VblankDefault:
 	sta OAMADDR
 	lda #$02
 	sta OAMDMA
-LFC89:
+@LFC89:
 	lda scroll_x
 	sta PPUSCROLL
 	lda scroll_y
@@ -4204,9 +4204,9 @@ CallIrqVector:  ; (not seen executing; found by linear sweep)
 ; default irq_vector: delay, ack IRQ, reload PPUADDR/scroll/$2000/$2001 from $1C-$23 (unused)
 IrqRasterSplit:  ; (not seen executing; found by linear sweep)
 	ldy #$0A
-LFCC5:  ; (not seen executing; found by linear sweep)
+@LFCC5:  ; (not seen executing; found by linear sweep)
 	dey
-	bne LFCC5
+	bne @LFCC5
 	lda #$00
 	sta VT_IRQDISABLE
 	lda irq_ppuaddr_hi
@@ -4258,22 +4258,22 @@ MulticartLauncher:  ; (not seen executing; reached by static analysis)
 	sta SND_CHN
 	lda #$C0
 	sta JOY2
-LFD14:  ; (not seen executing; reached by static analysis)
+@LFD14:  ; (not seen executing; reached by static analysis)
 	lda PPUSTATUS
-	bmi LFD14
-LFD19:  ; (not seen executing; reached by static analysis)
+	bmi @LFD14
+@LFD19:  ; (not seen executing; reached by static analysis)
 	lda PPUSTATUS
-	bpl LFD19
+	bpl @LFD19
 	lda #$3F
 	sta PPUADDR
 	lda #$00
 	sta PPUADDR
 	ldx #$FF
-LFD2A:  ; (not seen executing; reached by static analysis)
+@LFD2A:  ; (not seen executing; reached by static analysis)
 	lda #$3F
 	sta PPUDATA
 	dex
-	bpl LFD2A
+	bpl @LFD2A
 	tya
 	pha
 	lda MulticartBootTable,y
@@ -4289,7 +4289,7 @@ LFD2A:  ; (not seen executing; reached by static analysis)
 	lda DFCF1,y
 	pha
 	ldx #$00
-LFD4E:  ; (not seen executing; reached by static analysis)
+@LFD4E:  ; (not seen executing; reached by static analysis)
 	lda LFD60,x
 	sta row_buffer,x
 	inx
@@ -4297,7 +4297,7 @@ LFD4E:  ; (not seen executing; reached by static analysis)
 	clc
 	adc #$60
 	cmp #$8C
-	bne LFD4E
+	bne @LFD4E
 	jmp row_buffer
 LFD60:  ; (not seen executing; found by linear sweep)
 	pla
@@ -4369,18 +4369,18 @@ Reset:
 	tay
 	ldx #$7F
 	sta $00
-LFFE2:
+@LFFE2:
 	stx $01
-LFFE4:
+@LFFE4:
 	sta ($00),y
 	iny
-	bne LFFE4
+	bne @LFFE4
 	cpx #$60
-	bne LFFEF
+	bne @LFFEF
 	ldx #$08
-LFFEF:
+@LFFEF:
 	dex
-	bpl LFFE2
+	bpl @LFFE2
 	lda #$0A
 	sta VT_PRGMODE
 	jmp Init

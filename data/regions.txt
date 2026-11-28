@@ -1,0 +1,18 @@
+# Known regions of the code/data banks, declared from analysis so the disassembler
+# emits them properly and does not look for code inside them.
+# START END KIND [Name] ; comment      (ROM offsets, END inclusive)
+# KIND: gfx = graphics (.incbin from your ROM), words = 16-bit pointer table,
+#       data = documented data, pad = filler
+0A000 0C3FF data Nametables         ; raw nametables 0-8, 1 KiB each (graphics_data.md §3)
+0C400 0CFFF pad                     ; room for nametables 9-11, all zero
+0E000 0F0AA data MetaspriteData     ; metasprite table, definitions and sprite palette (graphics_data.md §5)
+12000 13DA4 data ScrollLevelData    ; side-scroller level: header, map, metatiles, palette, collision (graphics_data.md §4)
+13DA5 13FFF pad                     ; zero fill
+1C000 1C2FF gfx  SpriteChrFixedBank ; 22 4bpp sprite chars (incl. "VICTORY") + 2 blank, read by the PPU only
+1C300 1C309 words ScreenTable       ; pointers to the 5 screen headers
+1D4BA 1D9FA data MathTables         ; unused sine, cosine, arctangent tables and ramps (engine.md §13)
+14D18 1545B data SoundData          ; music, effects, envelopes, pitch/DMC tables (sound.md §4-§9)
+1545C 15FFF pad                     ; zero fill to the end of the sound bank
+1DCCE 1DDAD data                    ; MapGridIslandCopy: identical copy of the island grid, never selected
+1DE82 1DF61 data                    ; MazeGridCopy: identical copy of the maze grid, never selected
+1DF62 1DFFF pad                     ; zero fill to the end of bank 14

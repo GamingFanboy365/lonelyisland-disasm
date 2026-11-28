@@ -30,6 +30,8 @@ def main():
     os.makedirs(d, exist_ok=True)
     for b in gfx_banks():
         open(os.path.join(d, f'bank{b:02d}.bin'), 'wb').write(prg[b * BANK_SIZE:(b + 1) * BANK_SIZE])
+    # whole PRG, for graphics regions inside code/data banks (.incbin slices)
+    open(os.path.join(d, 'prg.bin'), 'wb').write(prg)
     print('extracted graphics banks', gfx_banks())
 
 

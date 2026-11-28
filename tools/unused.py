@@ -17,7 +17,7 @@ Categories (strongest evidence first):
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vt03 import load_rom, default_rom_path, BANK_SIZE
-from disasm import Rom, load_symbols, F_OPCODE, F_OPERAND, F_DATA
+from disasm import Rom, load_symbols, load_regions, F_OPCODE, F_OPERAND, F_DATA
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -138,7 +138,16 @@ def main():
     out += ['## Referenced code never seen executing', '', 'Reachable in principle; may run in '
             'situations the play-throughs did not hit (losing, timeouts, rare branches).', ''] + table(rows_unreached) + ['']
     out += ['## Padding', ''] + table(rows_pad, 'Fill') + ['']
-    out += ['## Data never read (blocks of 16 bytes or more)', ''] + table([x for x in rows_unread if x[3] >= 16]) + ['']
+    regions = load_regions()
+
+    def in_region(rom):
+        return any(a <= rom <= b for a, b, *_ in regions)
+    documented = [x for x in rows_unread if in_region(x[4])]
+    unknown = [x for x in rows_unread if not in_region(x[4])]
+    out += ['## Data never read, not yet identified (blocks of 16 bytes or more)', '']
+    out += table([x for x in unknown if x[3] >= 16]) + ['']
+    out += ['## Documented data never read in play (parts of regions in `data/regions.txt`)', '']
+    out += table([x for x in documented if x[3] >= 16]) + ['']
     d = os.path.join(ROOT, 'docs', 'generated')
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'unused_cpu.md'), 'w').write('\n'.join(out) + '\n')

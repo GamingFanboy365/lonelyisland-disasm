@@ -74,7 +74,13 @@ offset it actually referred to (`XREF`) — this resolves cross-bank labels.
 4. **Labels** for every reference; names come from `data/symbols/*.sym`, otherwise
    `LC123` / `L06_A123` (code) or `DC123` / `D06_A123` (data).  Data words that point at
    code become `.word Label` tables.
-5. Output: `src/bankNN.s`, `src/main.s`, `src/hardware.inc`, `src/ram.inc`,
+5. **Declared regions** (`data/regions.txt`): documented data blocks, pointer tables,
+   graphics that sit inside code banks (emitted as `.incbin` slices of your ROM) and
+   filler.  Code discovery never enters them.
+6. **Local labels**: an auto-named label that is only the target of branches/`JMP`s
+   from inside its own routine (between the surrounding global labels) becomes a ca65
+   cheap local label (`@L8A1A`), so only routine entries and data carry global names.
+7. Output: `src/bankNN.s`, `src/main.s`, `src/hardware.inc`, `src/ram.inc`,
    `src/lonely_island.cfg`, `src/banks.txt`.  Code that was not seen executing is
    tagged in a comment; bytes never touched are preceded by `; unaccessed:`.
 
@@ -121,9 +127,10 @@ cmp a.txt b.txt
 ## 7. Adding knowledge
 
 1. Read the code in `src/`, run experiments in the emulator.
-2. Add names to a `data/symbols/<topic>.sym` file (and declare code-pointer tables
-   the trace only partly exercised in `data/code_pointers.txt`, so their unused
-   entries' targets are disassembled — and descrambled — too):
+2. Add names to a `data/symbols/<topic>.sym` file.  Declare code-pointer tables the
+   trace only partly exercised in `data/code_pointers.txt` (so their unused entries'
+   targets are disassembled — and descrambled — too), unreferenced code in
+   `data/code_entries.txt`, and known data blocks in `data/regions.txt`:
    ```
    ram $0030 prg_bank_8000      ; current $8000 bank
    rom $1E191 ApplyPrg8000      ; ROM offset = bank * $2000 + (CPU address - bank base)
