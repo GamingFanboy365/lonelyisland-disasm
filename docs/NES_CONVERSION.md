@@ -189,11 +189,16 @@ VT03 build stays byte-identical and nothing in the port moves):
 
 **Data** (written by `tools/port.py` into the assembled ROM, plus a 64 KiB CHR-ROM):
 
-* Static screens: both nametables of a screen share one tile set; **tile numbers are kept**,
-  because the game also draws tiles from code (HUD, strawberries, overlays).  A tile is stored
-  in its most used colours; other colourings go to tile numbers the scene never uses.  Tiles
-  the code draws at run time, and where (`data/port_runtime_tiles.txt`, measured), count
-  towards the sub-palette choice of the areas they land in.  Attribute tables are filled in.
+* Static screens: both nametables of a screen share one tile set, and attribute tables are
+  filled in.  **Tile numbers the code writes itself keep their numbers** (0-4 per scene:
+  map markers, strawberries, ...); every other tile only reaches the screen through the
+  nametable data, which the port rewrites, so it is renumbered freely: each distinct
+  (tile, colouring) gets its own number.  Which numbers the code writes, and every tile it
+  draws at run time and where, was measured with `trace_cdl --vram`, which also tells
+  whether a written value was copied from the stored nametables or produced by code
+  (`data/port_runtime_tiles.txt`).  Run-time placements count towards the colour choice
+  of the areas they land in, and parts-sheet tiles are encoded for the areas they are
+  copied into (the parts sheets themselves are never shown).
 * The island map's water animation (the game swaps palette entries 1 and 2) is kept:
   areas that are almost all water use sub-palette 0 = the two wave colours + sea.
 * The runner: one sub-palette per metatile, stored in the metatile's palette byte.
@@ -210,12 +215,11 @@ state is identical at every sample for all five minigames, including the wins an
 return to the map.
 
 **Known issues (stage 3)**:
-* Island map: 11 cells (of 1,920) and 8 code-drawn placements show a tile in another area's
-  colours — the map uses 251 of the 256 tile numbers, leaving only 5 for colour variants.
-  Fix: renumber tiles the code never draws (needs a trace that tells nametable uploads from
-  code-drawn tiles), or adjust a few areas by hand.
+* ~~Island map: cells shown in another area's colours~~ — fixed: renumbering the tiles the
+  code never writes leaves plenty of tile numbers for colour variants (the map now uses
+  244 of 256, 2 of them fixed).
 * Small details lose colour where a 16×16 area holds more than 3 colours + backdrop (roof
-  reds, the waterfall foam, part of the volcano).  Options: more `port_palettes.txt` /
+  reds, the waterfall foam, part of the volcano, the purple map icons now drawn blue).  Options: more `port_palettes.txt` /
   `port_recolour.txt` entries, or overlay sprites for a few spots.
 * Only tested in Furbtendulator so far.
 

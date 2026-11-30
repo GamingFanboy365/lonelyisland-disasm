@@ -27,7 +27,7 @@ import os, subprocess, sys
 from collections import Counter
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vt03 import load_rom, default_rom_path, decode_tile_4bpp, encode_tile_2bpp, HEADER_SIZE
+from vt03 import load_rom, default_rom_path, decode_tile_4bpp, decode_tile_2bpp, encode_tile_2bpp, HEADER_SIZE
 from convert_gfx import Colours, optimise, nearest
 import ips
 
@@ -125,14 +125,23 @@ def recolours(scene):
 
 
 def runtime_tiles():
-    """data/port_runtime_tiles.txt: tiles the code draws over each scene's stored screen,
-    as {VT03 $2016 value: [(nametable, cell, tile), ...]} (measured)."""
+    """data/port_runtime_tiles.txt (measured): per scene ($2016 value) a dict with
+    'placed': [(nametable, cell, tile, origin)] -- tiles written over the stored screen at
+    run time, origin R = copied from the ROM nametables, C = written by code -- and
+    'fixed': tile numbers the code itself writes (they must keep their numbers)."""
     out = {}
     path = os.path.join(ROOT, 'data', 'port_runtime_tiles.txt')
     for line in open(path) if os.path.exists(path) else []:
         p = line.split('#')[0].split()
-        if len(p) >= 2:
-            out[int(p[0], 16)] = [tuple(int(x, 16) for x in e.split(':')) for e in p[2:]]
+        if len(p) < 3:
+            continue
+        d = out.setdefault(int(p[0], 16), {'placed': [], 'fixed': set()})
+        if p[2] == 'placed':
+            for e in p[3:]:
+                n, k, t, o = e.split(':')
+                d['placed'].append((int(n, 16), int(k, 16), int(t, 16), o))
+        elif p[2] == 'fixed':
+            d['fixed'] |= {int(x, 16) for x in p[3:]}
     return out
 
 
@@ -164,9 +173,10 @@ def convert_screen(prg, col, name, bg_bank, nt_indexes, rec, report):
                 units.append(h)
                 keys.append((n, ay, ax))
     # tiles the code draws here at run time count towards the area's colours too
-    placed = runtime_tiles().get(bg_bank, [])
+    rt = runtime_tiles().get(bg_bank, {'placed': [], 'fixed': set()})
+    placed, fixed = rt['placed'], rt['fixed']
     unit_of = {k: i for i, k in enumerate(keys)}
-    for (n, k, t) in placed:
+    for (n, k, t) in sorted({(n, k, t) for (n, k, t, o) in placed}):   # once per cell+tile
         u = unit_of.get((n, (k // 32) // 2, (k % 32) // 2))
         if u is not None:
             for row in tiles4[t]:
@@ -215,32 +225,50 @@ def convert_screen(prg, col, name, bg_bank, nt_indexes, rec, report):
         pals, assign, cost = optimise(units, [backdrop], col.d, frozen=palette_hints().get(name, []))
         pals = [list(p) for p in pals]
         area = dict(zip(keys, assign))
-    # Encode, keeping the VT03 tile numbers: the game also writes tile numbers from code
-    # (HUD, strawberries, overlays), so a tile must stay where the code expects it.  Each
-    # tile is stored with its most common encoding; occurrences that need a different
-    # encoding (another sub-palette, or a recolour rule) go to tile numbers the scene
-    # never uses (data/port_runtime_tiles.txt lists the ones written at run time).
-    occ = {}
-    cells = []
-    err = []
-    attrs = {}
+    def encode(src, a):
+        opts = [backdrop] + pals[a]
+        if water is not None and a == 0:
+            pix = [[1 if v == 1 else 2 if v == 2 else
+                    (0 if col.d[pal[v]][backdrop] <= col.d[pal[v]][water] else 3) for v in row]
+                   for row in src]
+        else:
+            pix = [[nearest(pal[v], opts, col.d) for v in row] for row in src]
+        return pix, encode_tile_2bpp(pix), opts
+
+    # Tile numbers.  The code writes some tile numbers itself (the timer, strawberries,
+    # VRAM clearing...): those keep their numbers ('fixed', measured).  Every other tile
+    # only reaches the screen through the nametable data, which the port rewrites, so it
+    # can be renumbered: each distinct (tile, colouring) gets its own number.
+    # Placements copied at run time from a parts sheet (origin R) show whatever the parts
+    # sheet cell holds, so parts-sheet cells are encoded for the areas they are copied to.
+    dest = {}                                   # tile -> Counter(encoding) where copied to
+    fixed_use = {}                              # fixed tile -> Counter(encoding) as drawn
+    code_use = {}                               # the code's own placements only
+    for (n, k, t, o) in placed:
+        a = area.get((n, (k // 32) // 2, (k % 32) // 2))
+        if a is None:
+            continue
+        e = encode(tiles4[t], a)[1]
+        (fixed_use if o == 'C' else dest).setdefault(t, Counter())[e] += 1
+        if o == 'C':
+            code_use.setdefault(t, Counter())[e] += 1
+    parts = set(nt_indexes[1:])
+    cells, err, attrs = [], [], {}
     for n in nt_indexes:
         nt = prg[NAMETABLES + n * 0x400:NAMETABLES + (n + 1) * 0x400]
         for ty in range(30):
             for tx in range(32):
                 a = area[(n, ty // 2, tx // 2)]
-                opts = [backdrop] + pals[a]
                 src = cell(n, ty, tx, nt)
-                if water is not None and a == 0:
-                    pix = [[1 if v == 1 else 2 if v == 2 else
-                            (0 if col.d[pal[v]][backdrop] <= col.d[pal[v]][water] else 3) for v in row]
-                           for row in src]
-                else:
-                    pix = [[nearest(pal[v], opts, col.d) for v in row] for row in src]
-                err += [col.de[pal[v]][opts[i]] for row, prow in zip(src, pix) for v, i in zip(row, prow)]
-                t, e = nt[ty * 32 + tx], encode_tile_2bpp(pix)
-                occ.setdefault(t, Counter())[e] += 1
+                t = nt[ty * 32 + tx]
+                pix, e, opts = encode(src, a)
+                if n in parts and t in dest:
+                    e = dest[t].most_common(1)[0][0]
+                elif n not in parts:
+                    err += [col.de[pal[v]][opts[i]] for row, prow in zip(src, pix) for v, i in zip(row, prow)]
                 cells.append((n, ty * 32 + tx, t, e))
+                if t in fixed:
+                    fixed_use.setdefault(t, Counter())[e] += 1
         attr = bytearray(64)
         for y in range(8):
             for x in range(8):
@@ -251,62 +279,57 @@ def convert_screen(prg, col, name, bg_bank, nt_indexes, rec, report):
                         v |= area[(n, ay, ax)] << (2 * q)
                 attr[y * 8 + x] = v
         attrs[n] = attr
-    # code-drawn tiles: encode for the area each placement lands in (the code always
-    # writes the same number, so a placement can only use the tile's main encoding)
-    occ_rt = {}
-    for (n, k, t) in placed:
-        a = area.get((n, (k // 32) // 2, (k % 32) // 2))
-        if a is None:
-            continue
-        opts = [backdrop] + pals[a]
-        if water is not None and a == 0:
-            pix = [[1 if v == 1 else 2 if v == 2 else
-                    (0 if col.d[pal[v]][backdrop] <= col.d[pal[v]][water] else 3) for v in row]
-                   for row in tiles4[t]]
-        else:
-            pix = [[nearest(pal[v], opts, col.d) for v in row] for row in tiles4[t]]
-        occ_rt.setdefault(t, Counter())[encode_tile_2bpp(pix)] += 1
     chr4k = bytearray(4096)
-    primary = {}
-    rt_mismatch = 0
-    for t in range(256):
-        # main encoding = the most used one, counting the stored screen and the code's
-        # placements together (only one encoding per tile number is possible where no
-        # spare numbers are left, so this minimises the cells shown in other colours)
-        both = Counter(occ.get(t, {})) + Counter(occ_rt.get(t, {}))
-        if not both:
-            continue
-        e = both.most_common(1)[0][0]
-        if t in occ_rt:
-            rt_mismatch += sum(c for x, c in occ_rt[t].items() if x != e)
-        primary[t] = e
+    tile_of = {}                                # encoding -> tile number
+    fixed_enc, rt_mismatch = {}, 0
+    for t in sorted(fixed):
+        use = fixed_use.get(t) or Counter({encode(tiles4[t], 1 if water is not None else 0)[1]: 1})
+        e = use.most_common(1)[0][0]
+        rt_mismatch += sum(c for x, c in code_use.get(t, {}).items() if x != e)
+        fixed_enc[t] = e
         chr4k[t * 16:(t + 1) * 16] = e
-    free = [i for i in range(256) if i not in occ and i not in occ_rt]
-    by_enc = {e: t for t, e in primary.items()}
-    variant, lost, nvar = {}, 0, 0
-    for cnt, t, e in sorted(((c, t, e) for t in occ for e, c in occ[t].items() if e != primary[t]),
-                            reverse=True):
-        if e in by_enc:
-            variant[(t, e)] = by_enc[e]
-        elif free:
-            i = free.pop(0)
+        tile_of.setdefault(e, t)
+    need = Counter(e for (n, k, t, e) in cells if e not in tile_of)
+    pool = [i for i in range(256) if i not in fixed]
+    merged = 0
+    remap = {}
+    if len(need) > len(pool):                   # too many: merge the least used look-alikes
+        encs = list(need)
+        pix = [decode_tile_2bpp(e, 0) for e in encs]
+        kept, idx = reduce_tiles(pix, [need[e] for e in encs], len(pool))
+        merged = len(encs) - len(kept)
+        remap = {encs[i]: encode_tile_2bpp(kept[idx[i]]) for i in range(len(encs))}
+    # prefer giving a tile its original number when that number is free
+    want = {}
+    for (n, k, t, e) in cells:
+        e = remap.get(e, e)
+        if e not in tile_of:
+            want.setdefault(e, Counter())[t] += 1
+    free = set(pool)
+    for e, ts in sorted(want.items(), key=lambda kv: -sum(kv[1].values())):
+        t = ts.most_common(1)[0][0]
+        if t in free:
+            tile_of[e] = t
+            free.discard(t)
+    rest = sorted(free)
+    for e in want:
+        if e not in tile_of:
+            tile_of[e] = rest.pop(0)
+    for e, i in tile_of.items():
+        if i not in fixed:
             chr4k[i * 16:(i + 1) * 16] = e
-            by_enc[e] = variant[(t, e)] = i
-            nvar += 1
-        else:
-            lost += cnt
     ids = {n: bytearray(960) for n in nt_indexes}
     for n, k, t, e in cells:
-        ids[n][k] = t if e == primary[t] else variant.get((t, e), t)
+        ids[n][k] = tile_of[remap.get(e, e)]
     nts = [(n, bytes(ids[n]) + bytes(attrs[n])) for n in nt_indexes]
+    used = len(set(tile_of.values()) | set(fixed))
     pal16 = [backdrop] + pals[0] + [backdrop] + pals[1] + [backdrop] + pals[2] + [backdrop] + pals[3]
     report.append(f'{name:7s} BG: VT03 {len(set(pal))} colours -> NES backdrop ${backdrop:02X}, '
                   + ' / '.join(' '.join(f'${c:02X}' for c in p) for p in pals)
-                  + f'; tile numbers kept, {nvar} colour variants added'
-                  + (f', {lost} cells fall back (no free tile numbers)' if lost else '')
-                  + f'; {len(occ_rt)} code-drawn tiles'
-                  + (f' ({rt_mismatch} placements in areas needing other colours)' if rt_mismatch else '')
-                  + f'; mean dE {sum(err) / len(err):.2f}'
+                  + f'; {used} tiles ({len(fixed)} with fixed numbers, written by code)'
+                  + (f', {merged} look-alikes merged to fit 256' if merged else '')
+                  + (f'; {rt_mismatch} code-drawn placements in areas needing other colours' if rt_mismatch else '')
+                  + f'; mean dE {sum(err) / len(err):.2f} (visible screen)'
                   + ('; water animation kept (sub-palette 0)' if water is not None else ''))
     return chr4k, nts, pal16, tiles4, pal
 

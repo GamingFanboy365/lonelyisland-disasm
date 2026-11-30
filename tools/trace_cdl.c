@@ -6,8 +6,9 @@
  * a = the A register and bg = the last value stored to $2016 (scene background bank).
  * --vram: also write "VRAMW bg addr value origin" to OUT.watch for every CPU write to $2007
  * that lands in a nametable ($2000-$2FFF, attribute tables excluded), bg as for --watch.
- * origin is R if the value was read from ROM (directly, or via the VRAM queue at $0300)
- * and C if it came from code (an immediate, RAM, or any arithmetic on it) -- a simple
+ * origin is R if the value was read from the stored nametables in ROM ($0A000-$0C3FF,
+ * directly or via the VRAM queue at $0300) and C otherwise (an immediate, RAM, a tile
+ * table elsewhere in ROM, or any arithmetic on it) -- a simple
  * data-flow tracking of the last loaded value, conservative towards C.
  * --regs gives the banking registers' values when the trace starts (needed when the
  * run starts from a savestate rather than power-on; tools/cover.sh fills it in).
@@ -113,7 +114,11 @@ int main(int argc, char **argv) {
 		else if (rest[0] == '$' && nb == 3 && ishex(rest + 1, 4)) eff = hx(rest + 1, 4);
 		if (vramlog) {
 			if (mn[0] == 'L' && mn[1] == 'D')
-				lastsrc = eff >= 0x8000 ? 'R' : (eff >= 0x0300 && eff < 0x0400) ? qorigin[eff & 0xFF] : 'C';
+			{
+				int ro = eff >= 0x8000 ? romoff(eff) : -1;   /* R only for the stored nametables */
+				lastsrc = ro >= 0x0A000 && ro < 0x0C400 ? 'R' :
+				          (eff >= 0x0300 && eff < 0x0400) ? qorigin[eff & 0xFF] : 'C';
+			}
 			else if (!strncmp(mn, "PLA", 3) || !strncmp(mn, "ADC", 3) || !strncmp(mn, "SBC", 3) ||
 			         !strncmp(mn, "AND", 3) || !strncmp(mn, "ORA", 3) || !strncmp(mn, "EOR", 3) ||
 			         ((!strncmp(mn, "ASL", 3) || !strncmp(mn, "LSR", 3) || !strncmp(mn, "ROL", 3) ||

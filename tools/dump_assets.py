@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dump every asset of Lonely Island from your ROM into viewable files.
 
-    python3 tools/dump_assets.py [--rom rom/Lonely_Island.nes] [--out build/assets]
+    python3 tools/dump_assets.py [--rom rom/Lonely_Island.nes] [--out build/assets] [--scale N]
 
 Writes (all from your own dump; build/ is not committed), at native resolution
 (1 image pixel = 1 NES pixel):
@@ -17,6 +17,7 @@ Writes (all from your own dump; build/ is not committed), at native resolution
   sound/sound.txt                the song and sound-effect listing (tools/sounddump.py)
   raw/*.bin                      the main data blocks, byte for byte
   README.md                      what is where
+  x<N>/...                       with --scale N: the same images upscaled N times
 
 Formats: docs/game/graphics_data.md, docs/game/sound.md, docs/VT03.md.
 """
@@ -59,10 +60,17 @@ class Dumper:
         self.index.append((os.path.relpath(path, self.out), text))
 
     def save(self, img, scale, *parts, text=''):
-        """Save at native resolution (1 image pixel = 1 NES pixel); scale is ignored."""
+        """Save at native resolution (1 image pixel = 1 NES pixel), plus an upscaled copy
+        under x<N>/ when --scale N is given.  (The scale argument is not used.)"""
         p = self.path(*parts)
         img.save(p)
         self.note(p, text)
+        self.upscaled(img, parts)
+
+    def upscaled(self, img, parts):
+        if self.scale > 1:
+            q = self.path(f'x{self.scale}', *parts)
+            img.resize((img.width * self.scale, img.height * self.scale), Image.NEAREST).save(q)
 
     # ---- palettes
     def bg_palette(self, rec, pal_index=0):
@@ -211,6 +219,7 @@ class Dumper:
                 self.draw_tile(px, dx - x0, dy - y0, top, pal, True, hf, vf)
                 self.draw_tile(px, dx - x0, dy - y0 + 8, bot, pal, True, hf, vf)
             img.save(self.path('metasprites', f'metasprite_{i:02X}.png'))
+            self.upscaled(img, ('metasprites', f'metasprite_{i:02X}.png'))
             imgs.append(img)
         cell = max(max(im.width, im.height) for im in imgs if im) + 4
         sheet = Image.new('RGB', (10 * cell, 10 * (cell + 10)), (40, 40, 40))
@@ -254,7 +263,9 @@ class Dumper:
 
     def readme(self):
         lines = ['# Lonely Island assets', '',
-                 'Dumped from your ROM by `tools/dump_assets.py`.  Formats are described in',
+                 'Dumped from your ROM by `tools/dump_assets.py`.  Images are at native resolution'
+                 + (f'; `x{self.scale}/` has the same images upscaled {self.scale} times' if self.scale > 1 else '')
+                 + '.  Formats are described in',
                  '`docs/game/graphics_data.md` and `docs/game/sound.md`.  Magenta = transparent.', '',
                  '| File | Contents |', '|---|---|']
         seen = set()
@@ -269,9 +280,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--rom', default=default_rom_path())
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'assets'))
+    ap.add_argument('--scale', type=int, default=1,
+                    help='also write copies upscaled N times (nearest neighbour) under x<N>/')
     a = ap.parse_args()
     _, prg = load_rom(a.rom)
     d = Dumper(prg, a.out)
+    d.scale = a.scale
     d.rom_path = a.rom
     pal_lines = d.screens() + d.runner() + d.sprites()
     p = d.path('palettes', 'palettes.txt')
