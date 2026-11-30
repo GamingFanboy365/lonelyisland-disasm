@@ -185,7 +185,7 @@ structure survives; the work is in the graphics and a set of code patches.
 |---|---|---|
 | 1 | Descrambled VT03 ROM (IPS) | done |
 | 2 | MMC3 ROM with converted graphics: boots to the island map, every minigame plays, game logic identical to the original (IPS) | done |
-| 3 | Colour polish case by case; tested on other accurate emulators and hardware | in progress |
+| 3 | Colour polish case by case; tested on other accurate emulators and hardware | on hold |
 
 The hardest part is colour: a VT03 tile can use 15 colours, an NES tile 3. The converter
 `tools/convert_gfx.py` picks the four NES sub-palettes that reproduce a scene with the

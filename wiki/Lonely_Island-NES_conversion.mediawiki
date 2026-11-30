@@ -62,7 +62,7 @@ Other graphics work:
 |-
 | 2 || An MMC3 ROM with converted graphics that boots to the island map, with every minigame playable and game logic identical to the original || Done
 |-
-| 3 || Remaining colour issues fixed case by case; tested on other accurate emulators and hardware || In progress
+| 3 || Remaining colour issues fixed case by case; tested on other accurate emulators and hardware || On hold
 |}
 
 == See also ==

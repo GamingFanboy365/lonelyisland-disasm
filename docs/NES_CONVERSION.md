@@ -36,7 +36,7 @@ code change).  MMC3 keeps the program structure intact.
 |---|---|---|---|
 | 1 | `lonely_island_descrambled.ips` | VT03 ROM with opcodes in clear (submapper 0). Runs identically; works on OneBus emulators that do not implement submapper 15. | **done** — built by `tools/build.py` |
 | 2 | `lonely_island_nes.ips` | MMC3 ROM: converted graphics + code patches; boots to the island map, every minigame plays, game logic identical to the original | **done** — built by `tools/port.py`, checked by `tools/port_check.py` |
-| 3 | same patch, polished | remaining colour issues fixed case by case; tested on other hardware-accurate emulators (Mesen, puNES, FCEUX) and a flash cart | in progress |
+| 3 | same patch, polished | remaining colour issues fixed case by case; tested on other hardware-accurate emulators (Mesen, puNES, FCEUX) and a flash cart | on hold (map tiles fixed; colour polish and testing remain) |
 
 The patches are generated, not hand-made: the build assembles the port and
 `tools/ips.py make` diffs it against the original ROM.  IPS can grow a file (records
