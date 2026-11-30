@@ -43,15 +43,15 @@ There are no lives, no game over, no score carried between minigames and no savi
 {| class="wikitable"
 ! Minigame !! Description !! To win !! The player loses when
 |-
-| '''Shape house''' || A house front with five windows, each showing a shape; the windows never change. The penguin brings the five shapes out of the door in a random order (one of 16 sequences), walks under the window with the matching shape (D-pad left/right) and throws the shape up into it with A. A wrong window stuns the penguin for a moment. || Deliver all 5 shapes || The 60-second timer runs out
+| '''[[Lonely Island/Shape house|Shape house]]''' || A house front with five windows, each showing a shape; the windows never change. The penguin brings the five shapes out of the door in a random order (one of 16 sequences), walks under the window with the matching shape (D-pad left/right) and throws the shape up into it with A. A wrong window stuns the penguin for a moment. || Deliver all 5 shapes || The 60-second timer runs out
 |-
-| '''Runner''' || An automatically scrolling platform course along the coast — the game's only scrolling stage, about 11 screens (some 47 seconds) long. Left/right to walk, A to jump (holding A jumps again on landing; a jump is 60 pixels high). Two monkeys appear at fixed points: one hops in place every two seconds, the other walks towards the player and jumps over walls. Twenty-one bananas float along the way; collecting one plays a sound, but they are not counted. || Reach the end of the course || Falling into the water, touching a monkey, or being squeezed between a wall and the left edge of the screen by the scrolling
+| '''[[Lonely Island/Runner|Runner]]''' || An automatically scrolling platform course along the coast — the game's only scrolling stage, about 11 screens (some 47 seconds) long. Left/right to walk, A to jump (holding A jumps again on landing; a jump is 60 pixels high). Two monkeys appear at fixed points: one hops in place every two seconds, the other walks towards the player and jumps over walls. Twenty-one bananas float along the way; collecting one plays a sound, but they are not counted. || Reach the end of the course || Falling into the water, touching a monkey, or being squeezed between a wall and the left edge of the screen by the scrolling
 |-
-| '''Janken''' || Rock-paper-scissors against the pink companion. A round is decided every three seconds, using the hand held at that moment: Up is rock, Down is paper, Left or Right is scissors. The opponent shows scissors half of the time. || First to 5 points || The opponent reaches 5 points
+| '''[[Lonely Island/Janken|Janken]]''' || Rock-paper-scissors against the pink companion. A round is decided every three seconds, using the hand held at that moment: Up is rock, Down is paper, Left or Right is scissors. The opponent shows scissors half of the time. || First to 5 points || The opponent reaches 5 points
 |-
-| '''Strawberry maze''' || A maze of heart blocks with ten strawberries and three monkeys that patrol fixed rows (they do not chase). The companion waits in a cage in the middle; two of the monkeys block passages into the inner part, so reaching some strawberries means waiting for a monkey to move away. || Collect 10 strawberries, then stand in front of the cage || Touching a monkey, or the 60-second timer
+| '''[[Lonely Island/Strawberry maze|Strawberry maze]]''' || A maze of heart blocks with ten strawberries and three monkeys that patrol fixed rows (they do not chase). The companion waits in a cage in the middle; two of the monkeys block passages into the inner part, so reaching some strawberries means waiting for a monkey to move away. || Collect 10 strawberries, then stand in front of the cage || Touching a monkey, or the 60-second timer
 |-
-| '''Bell shell game''' || A penguin flies in and hides under one of eight bells in a starry sky; pairs of bells then swap places several times. Move the cursor (left/right one bell, up/down a row) and press A to lift a bell — three tries per round; after the third miss the right bell is shown. || Win 3 rounds || Failing 3 rounds, or the 60-second timer
+| '''[[Lonely Island/Bell shell game|Bell shell game]]''' || A penguin flies in and hides under one of eight bells in a starry sky; pairs of bells then swap places several times. Move the cursor (left/right one bell, up/down a row) and press A to lift a bell — three tries per round; after the third miss the right bell is shown. || Win 3 rounds || Failing 3 rounds, or the 60-second timer
 |}
 
 == Ending ==
@@ -94,6 +94,10 @@ The ROM contains, among other things, a complete multicart launcher, sine/cosine
 A fan project ports the game to a standard NES (MMC3 mapper), distributed as an IPS patch for the original ROM. The port boots to the island map, every minigame plays, and its game logic runs in exact step with the original; remaining colour polish and testing on further emulators and hardware are on hold.
 
 == See also ==
+* Minigames: [[Lonely Island/Shape house|Shape house]] · [[Lonely Island/Runner|Runner]] · [[Lonely Island/Janken|Janken]] · [[Lonely Island/Strawberry maze|Strawberry maze]] · [[Lonely Island/Bell shell game|Bell shell game]]
+* Characters: [[Lonely Island/Penguin|Penguin]] · [[Lonely Island/Pink companion|Pink companion]] · [[Lonely Island/Monkeys|Monkeys]]
+* Places: [[Lonely Island/The island|The island]] · [[Lonely Island/Volcano|Volcano]]
+* Items: [[Lonely Island/Strawberries|Strawberries]] · [[Lonely Island/Bananas|Bananas]]
 * [[VT03]]
 * [[Lonely Island/Technical information]]
 * [[Lonely Island/Unused content]]

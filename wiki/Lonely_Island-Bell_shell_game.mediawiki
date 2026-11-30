@@ -1,0 +1,46 @@
+''This page is titled '''Lonely Island/Bell shell game'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:270px; font-size:90%;"
+|+ '''Bell shell game'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - bells.png|256px]]
+|-
+! Location
+| bottom house of [[Lonely Island/The island|the island]] (bell icon)
+|-
+! Controls
+| D-pad: move the cursor (left/right one bell, up/down one row) · A: lift a bell
+|-
+! To win
+| win 3 rounds
+|-
+! To lose
+| fail 3 rounds, or the 60-second timer runs out
+|}
+The '''bell shell game''' is one of the five minigames of [[Lonely Island]]: a shell game played with eight golden bells in a starry sky.
+
+== Gameplay ==
+Eight bells hang in two rows of four. At the start of each round a [[Lonely Island/Penguin|penguin]] flies in, a bell lifts, and the penguin hops up and hides under it. Pairs of bells then swap places several times.
+
+A cursor then appears on the first bell.
+* '''Left''' and '''Right''' move it one bell; '''Up''' and '''Down''' move it to the other row.
+* '''A''' lifts the bell under the cursor.
+
+Finding the penguin wins the round: it pops out, and a [[Lonely Island/Strawberries|strawberry]] is added to the counter. A wrong bell plays a sound and counts as a miss. There are three tries per round; after the third miss the right bell is shown and the round is failed.
+
+Winning three rounds wins the minigame. Failing three rounds, or letting the 60-second timer run out, loses it.
+
+[[File:Lonely Island - bells choosing.png|thumb|none|256px|Choosing a bell]]
+
+== Trivia ==
+* The ROM holds an older, unused copy of the effect drawn over an empty bell; it animates with the counters the [[Lonely Island/Pink companion|companion]] uses on the map.
+* The shuffler's table of swap types starts with a "no swap" entry that is never chosen.
+* The open and closed bell pictures are copied in from a hidden "parts sheet" screen.
+
+== Technical notes ==
+* Entry: <code>RunBellsGame</code> (<code>$CA35</code>, bank 14); per-frame logic <code>BellsFrameUpdate</code> (bank 11, <code>$B5E7</code>). The hiding bell is chosen with <code>RandomMod8</code>, from the frame-counter "random" value.
+* The screen uses ROM tile bank 4 and nametables 7 (screen) and 8 (parts sheet).
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island minigames]]

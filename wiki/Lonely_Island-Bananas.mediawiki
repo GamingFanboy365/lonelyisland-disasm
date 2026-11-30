@@ -1,0 +1,29 @@
+''This page is titled '''Lonely Island/Bananas'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:200px; font-size:90%;"
+|+ '''Bananas'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - banana.png|64px]]
+|-
+! Appears in
+| [[Lonely Island/Runner|runner]]
+|-
+! Number
+| 21
+|-
+! Effect
+| none
+|}
+'''Bananas''' are bunches of bananas that float in the air along the course of the [[Lonely Island/Runner|runner]] in [[Lonely Island]].
+
+== Behaviour ==
+Twenty-one bananas appear at fixed points of the course; at one point two appear at once, one high and one low. They hang in place while the screen scrolls past. When the [[Lonely Island/Penguin|penguin]] touches one, it disappears with the same sound as a [[Lonely Island/Strawberries|strawberry]] being picked up.
+
+At most four bananas are on screen at a time. One that leaves the screen on the left is gone for good.
+
+== Trivia ==
+* Collecting bananas does nothing at all. They are not counted, give no score and do not affect winning. The runner has no score display either. Possibly they were meant to count like the strawberries in the other minigames, and that part was never finished.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island items]]

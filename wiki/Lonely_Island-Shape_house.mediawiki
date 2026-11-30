@@ -1,0 +1,48 @@
+''This page is titled '''Lonely Island/Shape house'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:270px; font-size:90%;"
+|+ '''Shape house'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - shape house.png|256px]]
+|-
+! Location
+| top-centre house of [[Lonely Island/The island|the island]] (purple window icon)
+|-
+! Controls
+| Left/Right: walk · A: throw the shape
+|-
+! To win
+| deliver all 5 shapes
+|-
+! To lose
+| the 60-second timer runs out
+|}
+The '''shape house''' is one of the five minigames of [[Lonely Island]]. The [[Lonely Island/Penguin|penguin]] stands in front of a house whose five windows each show a shape, and must put the matching shape into every window.
+
+== Gameplay ==
+The house front has five windows showing a '''D-shape''', a '''diamond''', a '''rectangle''', a '''circle''' and a '''triangle'''. Which window shows which shape is the same in every game.
+
+The penguin comes out of the left-hand door carrying a shape above its head. The five shapes are handed out in a random order, one of 16 possible sequences chosen when the minigame starts.
+* '''Left''' and '''Right''' walk to the next window. Pressing anything else at the same time does nothing.
+* '''A''' throws the carried shape straight up.
+
+A shape thrown under the matching window goes into it. A sound plays, a [[Lonely Island/Strawberries|strawberry]] is added to the counter, and the penguin walks back to the door by itself to fetch the next shape. A shape thrown under the wrong window falls back, and the penguin is stunned for a moment (a dizzy animation of about 50 frames).
+
+The bottom of the screen shows an hourglass, the seconds left and the strawberry counter. Delivering the fifth shape wins; if the timer reaches zero first, the minigame is lost and the penguin returns to the map to try again.
+
+== Trivia ==
+* The throw is the game's jump routine applied to the shape: the code that makes the penguin jump in the [[Lonely Island/Runner|runner]] moves the carried shape instead, so the shape flies while the penguin stays on the ground.
+* The shapes in the windows are copied in from a hidden "parts sheet", a second screen of pictures that is never shown itself.
+
+== Technical notes ==
+* Entry: <code>RunShapesGame</code> (<code>$C806</code>, bank 14); per-frame logic <code>ShapesFrameUpdate</code> (bank 11, <code>$A001</code>).
+* Window contents come from a constant table (<code>WindowShapesInit</code>, shape ids 3, 4, 0, 2, 1); the order of the shapes from one of 16 permutations (<code>ShapePermTable</code>), picked with the frame-counter "random" value.
+* The house screen uses ROM tile bank 2 and nametables 4 (screen) and 5 (parts sheet).
+
+== See also ==
+* [[Lonely Island]] — gameplay overview
+* [[Lonely Island/Technical information]]
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island minigames]]

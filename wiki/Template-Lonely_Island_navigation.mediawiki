@@ -1,0 +1,18 @@
+<noinclude>Navigation box for the [[Lonely Island]] articles. Use: <code><nowiki>{{Lonely Island navigation}}</nowiki></code> at the bottom of a page.</noinclude>{| class="wikitable" style="width:100%; text-align:center; font-size:90%;"
+! colspan="2" | [[Lonely Island]]
+|-
+! Minigames
+| [[Lonely Island/Shape house|Shape house]] · [[Lonely Island/Runner|Runner]] · [[Lonely Island/Janken|Janken]] · [[Lonely Island/Strawberry maze|Strawberry maze]] · [[Lonely Island/Bell shell game|Bell shell game]]
+|-
+! Characters
+| [[Lonely Island/Penguin|Penguin]] · [[Lonely Island/Pink companion|Pink companion]] · [[Lonely Island/Monkeys|Monkeys]]
+|-
+! Places
+| [[Lonely Island/The island|The island]] · [[Lonely Island/Volcano|Volcano]]
+|-
+! Items
+| [[Lonely Island/Strawberries|Strawberries]] · [[Lonely Island/Bananas|Bananas]]
+|-
+! Background
+| [[Lonely Island/Technical information|Technical information]] · [[Lonely Island/Unused content|Unused content]] · [[Lonely Island/NES conversion|NES conversion]] · [[VT03]]
+|}<noinclude>[[Category:Navigation templates]]</noinclude>

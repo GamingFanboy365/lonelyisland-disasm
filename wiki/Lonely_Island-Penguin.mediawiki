@@ -1,0 +1,43 @@
+''This page is titled '''Lonely Island/Penguin'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:240px; font-size:90%;"
+|+ '''Penguin'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - penguin.png|96px]]
+|-
+! Role
+| player character
+|-
+! Appears in
+| the island map and all five minigames, and the ending
+|-
+! Abilities
+| walk, jump (runner), throw (shape house)
+|}
+The '''penguin''' is the player character of [[Lonely Island]]: a blue-purple penguin with an orange beak and feet. It explores [[Lonely Island/The island|the island]], plays the five minigames, and in the end walks up to the [[Lonely Island/Volcano|volcano]] with the [[Lonely Island/Pink companion|pink companion]].
+
+== Abilities ==
+How the penguin moves depends on the scene:
+* '''Island map and [[Lonely Island/Strawberry maze|strawberry maze]]''': it walks square by square, about 13 frames per square. Holding a direction keeps it walking until it meets a wall; it cannot move diagonally.
+* '''[[Lonely Island/Runner|Runner]]''': it walks freely left and right at twice the scrolling speed and '''jumps''' with A, about 60 pixels high.
+* '''[[Lonely Island/Shape house|Shape house]]''': it walks from window to window carrying a shape above its head and '''throws''' it up with A.
+* '''[[Lonely Island/Janken|Janken]]''': it stands still and shows rock, paper or scissors.
+* '''[[Lonely Island/Bell shell game|Bell shell game]]''': it is not controlled at all. It flies in and hides under one of the bells, and the player has to find it.
+
+There are no lives, health or game over. Touching a monkey, falling into the water or running out of time only ends the current minigame, which can be tried again at once.
+
+== Animations ==
+Most of the penguin's graphics fill the first three of the game's eight sprite banks.
+* Walking in four directions (three or four frames each).
+* A dizzy animation, used after a wrong throw in the shape house and after losing a round of janken.
+* A cheering animation after winning a round of janken.
+* Poses for the runner. Two of them are stored apart from all other sprites, in the fixed program bank, next to the "VICTORY" sprite.
+* A hop into the bell, and a pop-out pose when it is found, for the bell game.
+
+== Trivia ==
+* The penguin in the bell game is drawn with the player's sprites, so it is presumably the player character hiding.
+* In the shape house, the penguin's "jump" code moves the carried shape instead of the penguin; that is how the throw works.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island characters]]

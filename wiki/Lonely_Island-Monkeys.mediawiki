@@ -1,0 +1,48 @@
+''This page is titled '''Lonely Island/Monkeys'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:240px; font-size:90%;"
+|+ '''Monkeys'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - monkey.png|96px]]
+|-
+! Role
+| enemies
+|-
+! Appears in
+| [[Lonely Island/Strawberry maze|strawberry maze]] (3), [[Lonely Island/Runner|runner]] (2)
+|-
+! Effect
+| touching one loses the minigame
+|}
+'''Monkeys''' are the only enemies in [[Lonely Island]]. They are small brown monkeys, and touching one ends the current minigame at once. They do not chase the [[Lonely Island/Penguin|penguin]]; each simply follows a fixed pattern.
+
+== In the strawberry maze ==
+Three monkeys walk back and forth along their own stretch of corridor, one pixel every five frames, so they are slower than the penguin. Each stretch starts at a fixed place:
+
+{| class="wikitable"
+! Monkey !! Corridor
+|-
+| 1 || row 5, right-hand side (columns 12-14)
+|-
+| 2 || row 7, left-hand side (columns 1-3)
+|-
+| 3 || row 11, bottom (columns 7-11)
+|}
+
+Together they guard the three ways into the middle of the maze. Only the bottom corridor can be used, by waiting for its monkey to walk to one end (see [[Lonely Island/Strawberry maze#Strategy|Strategy]]).
+
+== In the runner ==
+Two monkeys appear at fixed points of the course, one at a time.
+* '''The hopper''' appears about two screens in. It stays in place and jumps straight up every two seconds, about 84 pixels high.
+* '''The walker''' appears later, about seven screens in. It walks towards the penguin and jumps over any wall in its way, but walks off edges and drops.
+
+A monkey disappears once it reaches the left edge of the screen. One that falls into the water is never removed; it keeps falling until it scrolls away.
+
+== Trivia ==
+* A runner monkey's hit box is only 6 pixels wide, much narrower than the penguin's 16, so near misses are forgiving.
+* The airborne animation is used for both runner monkeys whenever they are in the air, not only for the hopper.
+* The hopper counts its two seconds with the same counter the game uses for the pause after a loss. Because of this the pause can be cut short (see [[Lonely Island/Runner#Bugs|Runner: Bugs]]).
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island characters]]

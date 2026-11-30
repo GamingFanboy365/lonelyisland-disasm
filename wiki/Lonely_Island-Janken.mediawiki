@@ -1,0 +1,46 @@
+''This page is titled '''Lonely Island/Janken'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:270px; font-size:90%;"
+|+ '''Janken'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - janken.png|256px]]
+|-
+! Location
+| centre house of [[Lonely Island/The island|the island]] (hand icon)
+|-
+! Controls
+| Up: rock · Down: paper · Left/Right: scissors
+|-
+! To win
+| first to 5 points
+|-
+! To lose
+| the opponent reaches 5 points
+|}
+'''Janken''' (rock-paper-scissors) is one of the five minigames of [[Lonely Island]]. The [[Lonely Island/Penguin|penguin]] plays against the [[Lonely Island/Pink companion|pink companion]] under a tree in the forest.
+
+== Gameplay ==
+The two players stand under the tree, each with a sign board above. A small picture of the D-pad between them shows the controls: '''Up''' for rock (a fist), '''Down''' for paper (an open hand), '''Left''' or '''Right''' for scissors (a V sign).
+
+A round is decided every three seconds, with whatever hand the player is holding at that moment (rock if nothing has been chosen). Both hands then appear in large on the boards.
+* Rock beats scissors, paper beats rock, scissors beat paper; equal hands score nothing.
+* Each point adds a [[Lonely Island/Strawberries|strawberry]] to the winner's row of five at the bottom of the screen.
+* The winner of a round cheers and the loser is dizzy.
+
+The first to five points wins. There is no timer.
+
+== Strategy ==
+The opponent's hand is not really random from round to round. It is computed from the upper byte of the game's frame counter, which changes about every 8.5 seconds. The player's inputs (pressing Up or Down, holding Left or Right) also advance it. The opponent shows scissors half of the time, so rock wins most often.
+
+== Trivia ==
+* Only two of the decided outcomes play a sound: winning with rock and losing with paper. The other outcomes are silent until the game ends.
+* The referee code also has rules for a fourth player hand that no button can choose.
+* The big hands on the boards are copied in from a hidden "parts sheet" screen.
+
+== Technical notes ==
+* Entry: <code>RunJankenGame</code> (<code>$C954</code>, bank 14); per-frame logic <code>JankenFrameUpdate</code> (bank 11, <code>$A3A4</code>); referee <code>JankenJudge</code> (<code>$A614</code>).
+* The janken screen uses ROM tile bank 1 and nametables 2 (screen) and 3 (parts sheet). It shows five sprite graphics pages at once, more than the four sprite bank slots of an MMC3, which the [[Lonely Island/NES conversion|NES conversion]] solves by repacking.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island minigames]]

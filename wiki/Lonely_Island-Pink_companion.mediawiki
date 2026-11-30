@@ -1,0 +1,31 @@
+''This page is titled '''Lonely Island/Pink companion'''. The game has no text and gives no names, so this wiki uses a descriptive one.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:240px; font-size:90%;"
+|+ '''Pink companion'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - pink companion.png|96px]]
+|-
+! Role
+| follower, opponent, captive
+|-
+! Appears in
+| the island map, [[Lonely Island/Janken|janken]], [[Lonely Island/Strawberry maze|strawberry maze]], the ending
+|}
+The '''pink companion''' is the second character of [[Lonely Island]]: a pink penguin with a green bow. It goes everywhere with the [[Lonely Island/Penguin|penguin]] on the island, but the player never controls it.
+
+== Role ==
+* '''On the island map''' it follows one square behind the penguin. Whenever the penguin takes a step, the companion steps into the square the penguin has just left. It cannot block the way and takes no part in the game.
+* '''In [[Lonely Island/Janken|janken]]''' it is the opponent: the two play rock-paper-scissors under a tree until one has five points. Like the penguin, it cheers when it wins a round and is dizzy when it loses one.
+* '''In the [[Lonely Island/Strawberry maze|strawberry maze]]''' it is locked in a cage in the middle of the maze. Collecting all ten strawberries and standing in front of the cage wins the minigame, presumably freeing it.
+* '''In the ending''' it walks up to the [[Lonely Island/Volcano|volcano]] together with the penguin.
+
+== Graphics ==
+The companion's sprites (walking in four directions, the janken poses) take up about three of the game's eight sprite banks. In the maze it is not a sprite at all: the caged companion is part of the background picture.
+
+== Trivia ==
+* An unused bell-game routine in the ROM animates the effect over an empty bell with the companion's animation counters; the version the game uses has its own. The unused one is presumably an older copy.
+* On the map, whichever of the two penguins is lower on the screen is drawn in front of the other.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island characters]]

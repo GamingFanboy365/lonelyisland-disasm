@@ -1,0 +1,61 @@
+''This page is titled '''Lonely Island/Strawberry maze'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:270px; font-size:90%;"
+|+ '''Strawberry maze'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - maze.png|256px]]
+|-
+! Location
+| right-hand house of [[Lonely Island/The island|the island]] (maze icon)
+|-
+! Controls
+| D-pad: walk square by square
+|-
+! To win
+| collect 10 strawberries, then stand in front of the cage
+|-
+! To lose
+| touch a monkey, or the 60-second timer runs out
+|}
+The '''strawberry maze''' is one of the five minigames of [[Lonely Island]]. The [[Lonely Island/Penguin|penguin]] must collect ten [[Lonely Island/Strawberries|strawberries]] from a maze of pink heart blocks, while three [[Lonely Island/Monkeys|monkeys]] patrol its corridors. The [[Lonely Island/Pink companion|pink companion]] waits in a cage in the middle.
+
+== Gameplay ==
+The penguin starts in the bottom-left corner and moves exactly as on the island map: square by square, holding a direction to keep walking.
+
+Ten squares hold strawberries. Walking towards a strawberry picks it up from the neighbouring square: it disappears, a sound plays and the counter at the bottom goes up. Its square then becomes ordinary floor.
+
+Three monkeys walk back and forth along fixed stretches of corridor. They do not chase the penguin, but touching one loses the minigame.
+
+== Strategy ==
+Each monkey guards one of the three ways into the inner part of the maze, where the cage, the goal square and four of the strawberries are. The corridors in rows 5 and 7 end exactly where they meet the side paths, so they cannot be walked through without meeting their monkey. The way in is the bottom corridor: it is left upwards in its middle, at column 9. Wait until its monkey walks to one end, then go in from the other side.
+
+With all ten strawberries collected, standing on the square in front of the cage wins (presumably freeing the companion).
+
+{| class="wikitable" style="font-family:monospace; line-height:1.1;"
+|+ The maze (9 = strawberry, 8 = cage, 7 = goal square)
+|-
+|
+<pre>
+. . . . . . . . . . . . . . . .
+. 1 1 1 1 9 1 1 1 1 1 1 1 1 9 .
+. 1 . . . . . . . . . . . . 1 .
+. 1 . 1 1 1 1 1 1 1 1 1 9 . 1 .
+. 1 . 1 . . . . . . . . 1 . 1 .
+. 9 . 1 1 9 . 1 8 1 1 . 1 1 1 .
+. 1 . . . 1 . 7 1 1 1 . 1 . 1 .
+. 1 1 1 . 1 1 1 1 1 1 . 1 . 1 .
+. 1 . 9 . . . . . . . . 1 . 9 .
+. 1 . 1 1 1 1 1 1 1 1 9 1 . 1 .
+. 1 . . . . . . . 1 . . . . 1 .
+. 1 1 1 1 1 9 1 1 1 1 1 9 1 1 .
+</pre>
+|}
+
+== Technical notes ==
+* Entry: <code>RunMazeGame</code> (<code>$CB85</code>, bank 14). The maze reuses the island map's movement engine and square types; strawberries are square type 9 and the cage type 8.
+* The maze grid is stored twice in the ROM; the second copy is never used (see [[Lonely Island/Unused content]]).
+* The strawberries are drawn onto the screen by the program at run time; the stored screen shows plain floor there.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island minigames]]

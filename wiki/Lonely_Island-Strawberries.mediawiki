@@ -1,0 +1,33 @@
+''This page is titled '''Lonely Island/Strawberries'''. The game has no text, so this wiki uses descriptive names.''
+'''Strawberries''' are the score token of [[Lonely Island]]. Every minigame with a score shows it as a row or counter of strawberries, and in the [[Lonely Island/Strawberry maze|strawberry maze]] they are the items to collect.
+
+== Uses ==
+{| class="wikitable"
+! Minigame !! What a strawberry stands for !! Needed to win
+|-
+| [[Lonely Island/Shape house|Shape house]] || a shape put into the right window || 5
+|-
+| [[Lonely Island/Janken|Janken]] || a round won; each player has a row of five || 5
+|-
+| [[Lonely Island/Strawberry maze|Strawberry maze]] || a strawberry picked up in the maze || 10 (then reach the cage)
+|-
+| [[Lonely Island/Bell shell game|Bell shell game]] || a round won || 3
+|-
+| [[Lonely Island/Runner|Runner]] || — (no score; it has [[Lonely Island/Bananas|bananas]] instead) || —
+|}
+
+In the shape house, maze and bell game, the strawberry counter sits in the bar at the bottom of the screen, next to the hourglass and the seconds left. Janken has no timer and shows two rows of strawberries instead, one per player.
+
+The score only counts for the current minigame. It is reset when the minigame ends, and nothing is carried over.
+
+== In the maze ==
+Ten strawberries lie on the maze's squares. Walking towards one picks it up from the next square: it vanishes with a sound and the counter goes up. The penguin does not step onto it; holding the direction then walks onto the emptied square.
+
+== Trivia ==
+* Strawberries are never sprites. They are background tiles that the program draws onto the screen: the stored maze screen has plain floor where the strawberries go.
+* Picking up a strawberry and touching a banana in the runner play the same sound.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island items]]

@@ -1,0 +1,58 @@
+''This page is titled '''Lonely Island/Runner'''. The game has no text, so this wiki uses descriptive names.''
+{| class="wikitable" style="float:right; margin:0 0 1em 1em; width:270px; font-size:90%;"
+|+ '''Runner'''
+|-
+| colspan="2" style="text-align:center;" | [[File:Lonely Island - runner.png|256px]]
+|-
+! Location
+| top-left house of [[Lonely Island/The island|the island]] (landscape icon)
+|-
+! Controls
+| Left/Right: walk · A: jump (hold to keep jumping)
+|-
+! To win
+| reach the end of the course
+|-
+! To lose
+| fall into the water, touch a monkey, or get squeezed against the left edge
+|-
+! Length
+| about 11 screens, some 47 seconds
+|}
+The '''runner''' is one of the five minigames of [[Lonely Island]], and the only one with a scrolling screen. The [[Lonely Island/Penguin|penguin]] crosses a stretch of coast with palm trees, grassy hills and water while the screen scrolls to the right by itself.
+
+== Gameplay ==
+The screen scrolls one pixel per frame, so the penguin must keep up. There is no timer and no HUD.
+* '''Right''' walks forward (twice the scrolling speed); '''Left''' walks back.
+* '''A''' jumps. A jump rises 60 pixels in 20 frames and falls back faster. Holding A jumps again as soon as the penguin lands. While in the air the penguin can drift backwards, and slightly forwards.
+
+The course is made of floors, walls and slopes. The penguin loses if:
+* it '''falls into the water''' below the platforms;
+* it '''touches a monkey''';
+* a '''wall''' carries it to the left edge of the screen and squeezes it there. Being pushed to the edge on open ground is harmless.
+
+Two [[Lonely Island/Monkeys|monkeys]] appear at fixed points of the course. The first hops straight up every two seconds. The second walks towards the penguin and jumps over walls in its way.
+
+Twenty-one [[Lonely Island/Bananas|bananas]] float along the way. Touching one makes it disappear with a sound, but they are not counted.
+
+When the scrolling reaches the end of the level, it stops, the penguin walks on by itself, and the minigame is won.
+
+[[File:Lonely Island - runner level.png|thumb|none|600px|The whole course (12 screens; the last is the stopping point).]]
+
+== Bugs ==
+* After a loss the game should wait three seconds before returning to the map. But the hopping monkey uses the same seconds counter, so the wait can be much shorter (about one second in one recorded game).
+* Falling into the water requests two sounds in the same frame; only the second, the jingle also heard when winning, plays.
+
+== Technical notes ==
+* Entry: <code>RunRunnerGame</code> (<code>$C6FC</code>, bank 14); all runner code is in bank 6, which runs at <code>$A000</code>.
+* The course is 12 screens of 16 × 15 metatiles (16 × 16 pixels each), with a parallel collision map: air, floor, wall and two kinds of slope. The penguin and the monkeys are tested at one point at their feet; nothing collides while rising.
+* Jump physics: starting speed 5, slowing by 1 every 4 frames while rising; falling speeds up by 1 every 3 frames, up to 6.
+
+== See also ==
+* [[Lonely Island/Monkeys]] · [[Lonely Island/Bananas]]
+* [[Lonely Island/Technical information#Runner]]
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island minigames]]

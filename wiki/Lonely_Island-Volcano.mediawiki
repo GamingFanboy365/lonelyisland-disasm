@@ -1,0 +1,21 @@
+''This page is titled '''Lonely Island/Volcano'''. The game has no text, so this wiki uses descriptive names.''
+[[File:Lonely Island - ending.png|thumb|right|256px|The ending at the volcano]]
+The '''volcano''' stands in the top-right corner of [[Lonely Island/The island|the island]] in [[Lonely Island]]. It is the goal of the game: once all five minigames are won, the [[Lonely Island/Penguin|penguin]] and the [[Lonely Island/Pink companion|pink companion]] walk up to it and the game ends.
+
+== The ending ==
+# When the fifth house is cleared and the penguin is back on the map, a crossing of three squares appears over the pond on the right. It joins the path below the volcano, until then a dead end, to the rest of the island.
+# Walking onto the crossing takes control away: the penguin walks straight up towards the volcano, with the companion following.
+# Near the top, a jingle plays, the two turn to face the player, and the word '''"VICTORY"''' appears in the middle of the screen.
+# About three seconds later the game starts over from the beginning, with all five houses back.
+
+There is no other ending: no credits, no text besides "VICTORY", and no score.
+
+== Trivia ==
+* The volcano has its own square type, but the code for it does nothing, so the volcano can never actually be entered. The ending is triggered by the penguin's height on the screen during the walk instead.
+* "VICTORY" is one large composite sprite made of eight hardware sprites. Its graphics are stored in the fixed program bank together with two of the penguin's runner poses rather than with the other sprites.
+* In the [[Lonely Island/NES conversion|NES conversion]], the volcano's orange shading was removed to fit the NES's four-colour tiles.
+
+{{Lonely Island navigation}}
+
+[[Category:Lonely Island]]
+[[Category:Lonely Island locations]]
