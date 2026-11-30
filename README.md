@@ -108,6 +108,14 @@ Apply a patch to a clean dump with:
 python3 tools/ips.py apply rom/Lonely_Island.nes build/lonely_island_descrambled.ips out.nes
 ```
 
+To dump every asset from your ROM into viewable files (tile sets in their real colours,
+sprite pages, palettes, every screen, the runner's whole level, all 99 metasprites, the
+sound listing, raw data blocks — 155 files with an index):
+
+```bash
+python3 tools/dump_assets.py          # -> build/assets/ (not committed)
+```
+
 The source in `src/` is hand-maintained: edit it directly, then check and refresh the
 reports:
 
