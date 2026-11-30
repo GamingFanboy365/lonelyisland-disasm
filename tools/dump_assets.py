@@ -3,7 +3,8 @@
 
     python3 tools/dump_assets.py [--rom rom/Lonely_Island.nes] [--out build/assets]
 
-Writes (all from your own dump; build/ is not committed):
+Writes (all from your own dump; build/ is not committed), at native resolution
+(1 image pixel = 1 NES pixel):
   graphics/bg_<scene>.png        the scene's 256 background tiles in its own colours
   graphics/sprites_page<N>.png   the 8 sprite pages (slot 4) + the fixed-bank characters,
                                  as 8x16 pairs in the sprite palette (magenta = transparent)
@@ -58,8 +59,9 @@ class Dumper:
         self.index.append((os.path.relpath(path, self.out), text))
 
     def save(self, img, scale, *parts, text=''):
+        """Save at native resolution (1 image pixel = 1 NES pixel); scale is ignored."""
         p = self.path(*parts)
-        img.resize((img.width * scale, img.height * scale), Image.NEAREST).save(p)
+        img.save(p)
         self.note(p, text)
 
     # ---- palettes
@@ -208,7 +210,7 @@ class Dumper:
                     top, bot = bot, top
                 self.draw_tile(px, dx - x0, dy - y0, top, pal, True, hf, vf)
                 self.draw_tile(px, dx - x0, dy - y0 + 8, bot, pal, True, hf, vf)
-            img.resize((w * 3, h * 3), Image.NEAREST).save(self.path('metasprites', f'metasprite_{i:02X}.png'))
+            img.save(self.path('metasprites', f'metasprite_{i:02X}.png'))
             imgs.append(img)
         cell = max(max(im.width, im.height) for im in imgs if im) + 4
         sheet = Image.new('RGB', (10 * cell, 10 * (cell + 10)), (40, 40, 40))
@@ -224,14 +226,22 @@ class Dumper:
 
     def raw_banks(self):
         for b in GFX_BANKS:
-            img = Image.new('L', (128, 256 // 16 * 8 * 2))
+            sprite = b in (12, 13)          # sprite banks hold 8x16 characters (top, bottom)
+            img = Image.new('L', (128, 128))
             px = img.load()
             for t in range(256):
                 tile = decode_tile_4bpp(self.prg, b * BANK_SIZE + t * 32)
+                if sprite:
+                    pr, half = t // 2, t & 1
+                    x0, y0 = (pr % 16) * 8, (pr // 16) * 16 + half * 8
+                else:
+                    x0, y0 = (t % 16) * 8, (t // 16) * 8
                 for y in range(8):
                     for x in range(8):
-                        px[(t % 16) * 8 + x, (t // 16) * 8 + y] = tile[y][x] * 17
-            self.save(img, 2, 'graphics', f'raw_bank{b:02d}.png', text=f'graphics bank {b} as greyscale 4bpp tiles')
+                        px[x0 + x, y0 + y] = tile[y][x] * 17
+            layout = '8x16 characters (top above bottom)' if sprite else '8x8 tiles'
+            self.save(img, 1, 'graphics', f'raw_bank{b:02d}.png',
+                      text=f'graphics bank {b} as greyscale 4bpp {layout}')
         open(self.path('raw', 'sprite_palette.bin'), 'wb').write(self.prg[SPRITE_PALETTE:SPRITE_PALETTE + 64])
 
     def sound(self):

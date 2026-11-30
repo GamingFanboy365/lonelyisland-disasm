@@ -4,8 +4,11 @@
  *   build/trace_cdl OUT [--merge] [--regs 4107=07,4108=0B,...] < trace
  * --watch PC (hex): also write "WATCH a bg" to OUT.watch each time PC executes, where
  * a = the A register and bg = the last value stored to $2016 (scene background bank).
- * --vram: also write "VRAMW bg addr value" to OUT.watch for every CPU write to $2007 that
- * lands in a nametable ($2000-$2FFF, attribute tables excluded), bg as for --watch.
+ * --vram: also write "VRAMW bg addr value origin" to OUT.watch for every CPU write to $2007
+ * that lands in a nametable ($2000-$2FFF, attribute tables excluded), bg as for --watch.
+ * origin is R if the value was read from ROM (directly, or via the VRAM queue at $0300)
+ * and C if it came from code (an immediate, RAM, or any arithmetic on it) -- a simple
+ * data-flow tracking of the last loaded value, conservative towards C.
  * --regs gives the banking registers' values when the trace starts (needed when the
  * run starts from a savestate rather than power-on; tools/cover.sh fills it in).
  * Writes OUT.cdl (131072 flag bytes) and OUT.idx (text lines: "WIN bank window",
@@ -85,6 +88,8 @@ int main(int argc, char **argv) {
 			else if (!strcmp(t, "IND")) addind(x, y); else if (!strcmp(t, "XREF")) { if (x < ROMSZ && !xref[x]) xref[x] = y + 1; } else if (x < 16) win[x][(y - 0x8000) >> 13] = 1; } fclose(f); }
 	}
 	static char line[512]; long n = 0; int dmamid = 0, dmalen = 256;
+	int lastsrc = 'C'; static int qorigin[256];      /* --vram origin tracking */
+	for (int i = 0; i < 256; i++) qorigin[i] = 'C';
 	if (watch >= 0 || vramlog) { snprintf(path, sizeof path, "%s.watch", argv[1]); wf = fopen(path, "w"); }
 	while (fgets(line, sizeof line, stdin)) {
 		size_t L = strlen(line);
@@ -106,6 +111,17 @@ int main(int argc, char **argv) {
 		char *at = strstr(rest, "@ "); int eff = -1, indexed = 0;
 		if (at && at < A && ishex(at + 2, 4)) { eff = hx(at + 2, 4); indexed = 1; }
 		else if (rest[0] == '$' && nb == 3 && ishex(rest + 1, 4)) eff = hx(rest + 1, 4);
+		if (vramlog) {
+			if (mn[0] == 'L' && mn[1] == 'D')
+				lastsrc = eff >= 0x8000 ? 'R' : (eff >= 0x0300 && eff < 0x0400) ? qorigin[eff & 0xFF] : 'C';
+			else if (!strncmp(mn, "PLA", 3) || !strncmp(mn, "ADC", 3) || !strncmp(mn, "SBC", 3) ||
+			         !strncmp(mn, "AND", 3) || !strncmp(mn, "ORA", 3) || !strncmp(mn, "EOR", 3) ||
+			         ((!strncmp(mn, "ASL", 3) || !strncmp(mn, "LSR", 3) || !strncmp(mn, "ROL", 3) ||
+			           !strncmp(mn, "ROR", 3)) && rest[0] == 'A') ||
+			         !strncmp(mn, "INX", 3) || !strncmp(mn, "INY", 3) || !strncmp(mn, "DEX", 3) || !strncmp(mn, "DEY", 3))
+				lastsrc = 'C';
+			if (mn[0] == 'S' && mn[1] == 'T' && eff >= 0x0300 && eff < 0x0400) qorigin[eff & 0xFF] = lastsrc;
+		}
 		int isjmp = !strncmp(mn, "JSR", 3) || !strncmp(mn, "JMP", 3);
 		int isbr = mn[0] == 'B' && strncmp(mn, "BIT", 3) && strncmp(mn, "BRK", 3);
 		if (isjmp || isbr) {
@@ -131,7 +147,7 @@ int main(int argc, char **argv) {
 				if (vr && ishex(vr + 5, 4)) {
 					int va = hx(vr + 5, 4) & 0x3FFF;
 					if (va >= 0x2000 && va < 0x3000 && (va & 0x3FF) < 0x3C0)
-						fprintf(wf, "VRAMW %02X %04X %02X\n", last2016 & 0xFF, va, v);
+						fprintf(wf, "VRAMW %02X %04X %02X %c\n", last2016 & 0xFF, va, v, lastsrc);
 				}
 			}
 		} else if (eff >= 0x8000) {
