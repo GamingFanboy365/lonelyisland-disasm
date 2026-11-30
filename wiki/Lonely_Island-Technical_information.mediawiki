@@ -62,6 +62,30 @@ Other engine features:
 * '''The palette''' is 128 bytes at <code>$0400</code>, copied to the picture chip each frame by the VT03's DMA.
 * '''Controllers''' are read twice per frame and the result discarded on a mismatch. New presses are at <code>$34/$35</code>, held buttons at <code>$36/$37</code>.
 * '''Banking:''' the bank numbers for the two switchable windows are kept in RAM (<code>$30</code>, <code>$31</code>). Code switches banks itself; there is no far-call helper.
+* '''Interrupts:''' a scanline-interrupt (raster split) routine exists, but its enable flag is only ever set to 0, so the game never uses raster effects.
+* '''Jump tables:''' a <code>JSR</code> to a dispatcher at <code>$E150</code> is followed by an inline table of addresses; the dispatcher jumps to entry A.
+
+=== Zero-page conventions ===
+{| class="wikitable"
+! Address !! Use
+|-
+| <code>$00/$01</code> || general pointer
+|-
+| <code>$02/$03</code> || destination pointer (copy and fill routines, VRAM addresses)
+|-
+| <code>$04/$05</code> || source pointer (screen headers, metasprites, palettes, nametable data) — the most used
+|-
+| <code>$06/$07</code> || 16-bit byte count, or rectangle width/height
+|-
+| <code>$0E/$0F</code>, <code>$16/$17</code> || scratch bytes
+|-
+| <code>$10/$11</code> || return address while the jump-table dispatcher works
+|-
+| <code>$12-$15</code> || position arguments (world y/x; also the dispatcher's jump target)
+|-
+| <code>$F0-$FD</code> || sound driver only
+|}
+Routines with several arguments follow the copy routine's order: destination, source, length.
 
 == Graphics ==
 * All backgrounds and sprites use 4 bits per pixel (16 colours per tile), but each screen draws with a ''single'' 15-colour background palette. Attribute bytes are always 0.
@@ -70,13 +94,27 @@ Other engine features:
 * '''The runner''' uses a scrolling-map engine: 12 screens of 16×15 metatiles; each metatile is 4 tiles plus a palette byte.
 * '''Sprites''' are drawn from 99 metasprite definitions. Sprite attribute bits 2-4, unused on a NES, select one of eight 64-character pages through the VT03's sprite graphics extension.
 
+== Island map ==
+* The walkable map is a grid of 16 × 14 squares of 16 pixels, copied into work RAM (<code>$6500</code>) at start-up.
+* Each square holds a type code: 0 wall, 1 path, 9 maze strawberry, 10-14 the five houses, 15 the volcano (never entered); codes 2-6 exist but behave as walls. The maze reuses the same grid engine and codes.
+* Movement reads the held D-pad only while standing still (Up, Down, Left, Right in that order of priority) and moves one square in about 13 frames.
+* Clearing a house writes path into its square and draws a marker over it; the five house squares being path is what opens the crossing to the volcano.
+
+== Runner ==
+* The level is 12 screens of 16 × 15 metatiles, scrolled one pixel per frame. A second map of the same size gives each 16 × 16 block a collision class: 0 air, 1 floor, 2 wall, 3 and 4 the two slopes. Each walker is tested at a single point at its feet; nothing collides while rising.
+* Jumps start at speed 5, which drops by 1 every 4 frames while rising; falling speeds up by 1 every 3 frames to a maximum of 6. A jump is 60 pixels high and 20 frames up.
+* On the ground the player moves 2 pixels per frame forward or backward through the world (1 when idle, carried by the scroll).
+* The player loses when its feet touch a wall at the left edge of the screen (squeezed by the scrolling), when it falls into the water, or when its hitbox overlaps a monkey's.
+
 == Sound ==
 A custom driver in bank 10, called every frame from the NMI. Game code requests a sound by writing a number to <code>$05CD</code>.
 
 * It uses six logical channels: three for music, an unused drum channel, and two for sound effects.
 * Only the NES pulse 1, pulse 2 and triangle channels produce sound; the VT03's extra sound hardware is never used.
-* There is one music track, 26.6 seconds long and looping.
-* Its pitch table is for NTSC.
+* There is one music track, 26.6 seconds long and looping. A sound can only take a channel from one with an equal or lower id; starting the music frees every channel, and an effect on pulse 1 mutes the music's pulse 1 until it ends.
+* Music data is a byte stream of notes and rests (pitch in the high nibble, length in the low nibble) and commands for instrument, octave, transpose, vibrato, echo, detune, loops and subroutines; effects use a separate frame-list format. Volume envelopes come from a 49-entry table.
+* Its pitch table is for NTSC (C2 = period <code>$06AE</code>).
+* Request numbers <code>$00-$2F</code> go through a table to sound ids; <code>$FE</code> stops everything and <code>$FF</code> means idle.
 
 == Key RAM ==
 {| class="wikitable"
@@ -107,6 +145,10 @@ A custom driver in bank 10, called every frame from the NMI. Game code requests 
 | <code>$06BF</code> || "VICTORY" flag
 |-
 | <code>$6500</code> || the walkable map grid (16 × 14 squares)
+|-
+| <code>$06DA/$06DB</code> || current minigame won / lost
+|-
+| <code>$06BB-$06BF</code> || ending: all cleared, crossing open, walking to the volcano, VICTORY
 |}
 The complete RAM map is in the disassembly's <code>docs/RAM.md</code>.
 

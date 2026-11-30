@@ -32,40 +32,53 @@ The game uses the VT03's enhanced graphics modes — 16-colour (4 bits per pixel
 == Gameplay ==
 There is no title screen: the island map appears about one second after power-on and the player can move at once. The player controls a penguin, followed one square behind by a pink companion that has no gameplay role. Only the D-pad and the A button are used; there is no pause.
 
-The island is a grid of squares. Holding a direction walks square by square along the paths until the path ends. Walking onto a house starts its minigame after a short pause — no button press is needed. Each house has an icon beside it that hints at the game inside.
+The island is a grid of squares. Holding a direction walks square by square along the paths until the path ends; diagonal input walks in one direction only. Walking onto a house starts its minigame after a short pause — no button press is needed. Each house has an icon beside it that hints at the game inside.
 
 * '''Winning''' a minigame replaces its house with a smiling-face marker, and it cannot be played again.
 * '''Losing''' returns the player to the map with the house unchanged; it can be retried any number of times.
 
-There are no lives, no game over, no score carried between minigames and no saving. The strawberry counter shown in several minigames only scores the current game.
+There are no lives, no game over, no score carried between minigames and no saving. The strawberry counter shown in several minigames only scores the current game. All minigame randomness comes from a frame counter, so the same inputs always produce the same game.
 
 == Minigames ==
 {| class="wikitable"
 ! Minigame !! Description !! To win !! The player loses when
 |-
-| '''Shape house''' || A house front with five windows, each showing a shape. The penguin brings shapes out one at a time, walks under the window with the matching shape (D-pad left/right) and throws the shape up into it with A. || Deliver all 5 shapes || The 60-second timer runs out
+| '''Shape house''' || A house front with five windows, each showing a shape; the windows never change. The penguin brings the five shapes out of the door in a random order (one of 16 sequences), walks under the window with the matching shape (D-pad left/right) and throws the shape up into it with A. A wrong window stuns the penguin for a moment. || Deliver all 5 shapes || The 60-second timer runs out
 |-
-| '''Runner''' || An automatically scrolling platform course along the coast — the game's only scrolling stage. Left/right to walk, A to jump. Bananas can be collected but do not count. || Reach the end of the course (about 11 screens) || Falling into the water, touching a monkey, or being pushed off the left edge by the scrolling
+| '''Runner''' || An automatically scrolling platform course along the coast — the game's only scrolling stage, about 11 screens (some 47 seconds) long. Left/right to walk, A to jump (holding A jumps again on landing; a jump is 60 pixels high). Two monkeys appear at fixed points: one hops in place every two seconds, the other walks towards the player and jumps over walls. Twenty-one bananas float along the way; collecting one plays a sound, but they are not counted. || Reach the end of the course || Falling into the water, touching a monkey, or being squeezed between a wall and the left edge of the screen by the scrolling
 |-
-| '''Janken''' || Rock-paper-scissors against the pink companion. A round is decided every three seconds; Up is rock, Down is paper, Left or Right is scissors. || First to 5 points || The opponent reaches 5 points
+| '''Janken''' || Rock-paper-scissors against the pink companion. A round is decided every three seconds, using the hand held at that moment: Up is rock, Down is paper, Left or Right is scissors. The opponent shows scissors half of the time. || First to 5 points || The opponent reaches 5 points
 |-
-| '''Strawberry maze''' || A maze of heart blocks with ten strawberries and three patrolling monkeys. The companion waits in a cage in the middle. || Collect 10 strawberries, then stand in front of the cage || Touching a monkey, or the 60-second timer
+| '''Strawberry maze''' || A maze of heart blocks with ten strawberries and three monkeys that patrol fixed rows (they do not chase). The companion waits in a cage in the middle; two of the monkeys block passages into the inner part, so reaching some strawberries means waiting for a monkey to move away. || Collect 10 strawberries, then stand in front of the cage || Touching a monkey, or the 60-second timer
 |-
-| '''Bell shell game''' || A penguin hides under one of eight bells in a starry sky; the bells are then shuffled. Move the cursor and press A to lift a bell — three tries per round. || Win 3 rounds || Failing 3 rounds, or the 60-second timer
+| '''Bell shell game''' || A penguin flies in and hides under one of eight bells in a starry sky; pairs of bells then swap places several times. Move the cursor (left/right one bell, up/down a row) and press A to lift a bell — three tries per round; after the third miss the right bell is shown. || Win 3 rounds || Failing 3 rounds, or the 60-second timer
 |}
 
 == Ending ==
-When all five houses are cleared, a crossing appears over the pond on the right of the island, joining the path to the volcano. Walking up towards the volcano makes both penguins turn to face the player, a sound effect plays and the word "VICTORY" is shown over the island for about three seconds. The game then restarts from the beginning with every house restored. There are no credits.
+When all five houses are cleared, three blocks of crossing appear over the pond on the right of the island, joining the dead-end path below the volcano to the rest of the island. Walking up towards the volcano makes both penguins turn to face the player, a sound effect plays and the word "VICTORY" is shown over the island for three seconds. The game then restarts from the beginning with every house restored. There are no credits. (The volcano square itself can never be entered: the ending is triggered on the path just below it.)
 
 [[File:Lonely Island - ending.png|thumb|256px|The ending: "VICTORY" over the island]]
 
 == Audio ==
-The game has a single music track, which plays on the island map and in every minigame and restarts whenever the screen changes, plus a handful of sound effects. Although the VT03 has a second set of sound channels and a sample player, the game only uses the standard NES pulse and triangle channels.
+The game has a single music track, a three-channel loop of about 26.6 seconds, which plays on the island map and in every minigame and starts over from the beginning whenever the screen changes. A handful of sound effects accompany walking onto a house, collecting things and winning or losing. Although the VT03 has a second set of sound channels and a sample player, the game only uses the standard NES pulse and triangle channels. The sound driver itself can do more than the game asks of it: a drum channel, sampled sounds, vibrato and echo are implemented but never used.
+
+== Bugs ==
+* '''Stack leak:''' minigames are started as subroutines but leave with a jump back to the map, so every visit leaves four bytes on the CPU stack. After the ending the game "returns" into a minigame launcher instead of its main loop; it still restarts, one frame later per minigame visited. Losing can be repeated without limit, so a very long session would eventually push the stack into memory the game uses for screen updates (not tested).
+* '''Runner end delay:''' after a loss the runner should wait three seconds before returning to the map, but the hopping monkey shares the same seconds counter, so the wait can be cut short (about one second in one recorded game).
+* '''Runner fall sound:''' falling into the water requests two sounds in the same frame; only the second (the jingle also used for winning) is heard.
+* '''Janken sounds:''' only two of the seven decided outcomes of a round play a sound.
+* Smaller slips in the runner's code: a ground check that tests the same point three times, a loop that runs five times over four banana slots, and slope handling that reads the player's airborne flag while processing a monkey.
+
+== Trivia ==
+* The shape house's "throw" is the game's jump routine applied to the carried shape instead of the penguin.
+* The janken opponent's hand is derived from the upper byte of the frame counter, so it stays the same for about 8.5 seconds unless the player presses Up or Down or holds Left or Right (which also advance the counter).
+* The island grid and the maze grid each exist twice in the ROM, with a switch to select the second copy that is never used; the copies are identical.
+* The pink companion follows the player into the square the player just left; it has no other function.
 
 == Technical details ==
 ''Main article: [[Lonely Island/Technical information]]''
 
-* '''Hardware:''' VT03 (NES-compatible CPU, sound and picture with 16-colour tiles). All graphics use 4 bits per pixel; each screen is drawn with a single 15-colour background palette.
+* '''Hardware:''' VT03 (NES-compatible CPU, sound and picture with 16-colour tiles). All graphics use 4 bits per pixel; each screen is drawn with a single 15-colour background palette, and the whole game uses one sprite palette.
 * '''Opcode scrambling:''' bits 5 and 6 of every instruction's opcode byte are swapped in the ROM. The VT03 unscrambles them as it runs; other hardware cannot. This is the scheme known as submapper 15 ("Jungletac").
 * '''Engine:''' the code is organised as a reusable engine — static-screen and scrolling-map loaders, a metasprite system, a background update queue — with more features than the game needs: support for multi-screen maps in every direction, a full object system and maths tables that nothing uses.
 * '''Origins:''' an unused routine left in the ROM is a multicart launcher, and the game's start-up code still reads the parameters it would pass, which suggests the game was built on a multicart template.
@@ -73,12 +86,12 @@ The game has a single music track, which plays on the island map and in every mi
 == Unused content ==
 ''Main article: [[Lonely Island/Unused content]]''
 
-The ROM contains, among other things, a complete multicart launcher, sine/cosine/arctangent tables, a DMC sample player whose sample table points into program code, an unused object system with per-object palettes and hitboxes, spare recoloured sprite palettes, and duplicate map grids that a never-set variable would select.
+The ROM contains, among other things, a complete multicart launcher, sine/cosine/arctangent tables, a DMC sample player whose sample table points into program code, an unused object system with per-object palettes and hitboxes, an older copy of a bell-game effect, spare recoloured sprite palettes, and duplicate map grids that a never-set variable would select.
 
 == NES conversion ==
 ''Main article: [[Lonely Island/NES conversion]]''
 
-A fan project is porting the game to a standard NES (MMC3 mapper), to be distributed as an IPS patch for the original ROM. Its first stage — a version of the ROM with the opcode scrambling removed — is complete.
+A fan project ports the game to a standard NES (MMC3 mapper), distributed as an IPS patch for the original ROM. The port boots to the island map, every minigame plays, and its game logic runs in exact step with the original; remaining colour polish and testing on further emulators and hardware are on hold.
 
 == See also ==
 * [[VT03]]

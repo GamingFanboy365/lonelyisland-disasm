@@ -35,22 +35,17 @@ The losses are small saturated details such as the orange volcano and the red ro
 [[File:Lonely Island - NES conversion of the map.png|thumb|none|600px|Left: the VT03 original. Middle: the automatic NES conversion. Right: the sub-palette chosen for each 16×16 area.]]
 
 Other graphics work:
-* Each screen needs new attribute tables, since the game writes attribute 0 everywhere.
-* The scrolling level's metatiles already carry a palette byte that can hold the NES sub-palette.
-* Sprite graphics pages (the VT03 sprite extension) map one-to-one onto MMC3 1 KiB banks, except in janken, which shows five pages at once while MMC3 has four slots. Those sprites will be repacked per screen.
-* The converted graphics are estimated at about 64 KiB of CHR-ROM.
+* Every screen gets new attribute tables, since the original writes attribute 0 everywhere.
+* The scrolling level's metatiles already carry a palette byte; it now holds each metatile's NES sub-palette, and the game's own code copies it into the attributes.
+* Sprites: the whole game uses one 15-colour sprite palette, so all sprites share one set of four NES sprite sub-palettes, and each 8×16 sprite character is given one of them. The VT03 sprite extension, which lets each sprite pick one of eight graphics pages, has no NES equivalent, and janken shows five pages at once while MMC3 has four sprite bank slots. So each scene gets its own repacked 4 KiB set of exactly the sprite characters it uses (at most 106), plus a small table that sprite drawing uses to find each character.
+* The converted graphics take 64 KiB of CHR-ROM.
 
 == How the port works ==
-* The program's code is patched in a few places: the VT03 bank and video registers are
-  replaced by MMC3 ones, the 128-byte palette transfer by a 32-byte one, and sprite drawing
-  looks up each scene's repacked sprite graphics.  The patched game runs in exact step with
-  the original: played with the same inputs, its game state is identical frame for frame.
-* Every screen keeps its tile numbers, because the game also draws tiles from code (the
-  timer, strawberries, map markers); tiles that need other colours in some places are stored
-  again under spare tile numbers.
-* The island map's water animation is kept by reserving one sub-palette for the waves.
-* Some details are adjusted by hand where three colours per 16×16 area cannot carry them;
-  for example the volcano's darker shading was removed.
+* '''Code.''' The program is patched in about twenty places, each patch exactly the size of the code it replaces, so nothing else in the program moves. The VT03 bank and video registers are replaced by MMC3 ones. This matters more than it seems, because on a NES the VT03's video registers would be mirrors of the normal picture registers, and writing to them would scramble the picture. The 128-byte palette transfer becomes a 32-byte one, and sprite drawing looks up each scene's repacked sprite graphics. The new routines fit in free space in the fixed program bank.
+* '''Exact timing.''' The patched game runs in exact step with the original: played with the same inputs, its game state is identical frame for frame through complete winning games of all five minigames. Two details were needed for that. The reset code must not use the stack, because the game's start-up reads values from the stack page. The new per-frame work also had to be no slower than the original's.
+* '''Tile numbers.''' The game draws a few tiles straight from its code — the crossing over the pond in the ending, and a few tiles in the maze, shape and bell games — so those tile numbers must stay. A trace of every write to the screen, following each value back to where it was read from, showed only 0 to 4 such numbers per scene. Every other tile is renumbered freely, so a tile needed in several colourings simply gets several numbers. Tiles that the game copies onto the screen at run time, such as the big hands in janken or the shapes in the windows, are coloured for the places they are copied to.
+* '''Water.''' The island map's water animation, which swaps two palette entries, is kept by reserving one sub-palette for the waves in areas that are almost all water.
+* '''Hand-made choices.''' Some details are adjusted by hand where three colours per 16×16 area cannot carry them; for example the volcano's darker shading was removed. A small file of such choices sits next to the converter, so they can be reviewed and changed.
 
 [[File:Lonely Island - NES port stage 2.png|thumb|none|600px|Each pair: the VT03 original and the NES port, at the same moment of the same input.]]
 
@@ -62,7 +57,7 @@ Other graphics work:
 |-
 | 2 || An MMC3 ROM with converted graphics that boots to the island map, with every minigame playable and game logic identical to the original || Done
 |-
-| 3 || Remaining colour issues fixed case by case; tested on other accurate emulators and hardware || On hold
+| 3 || Remaining colour issues fixed case by case (the island map's wrongly coloured tiles are already fixed); tested on other accurate emulators and hardware || On hold
 |}
 
 == See also ==

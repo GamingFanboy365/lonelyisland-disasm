@@ -35,6 +35,12 @@ The program ROM is mapped in four 8 KiB windows. Registers <code>$4107</code> an
 
 The graphics bank registers <code>$2012-$2017</code> mirror the MMC3's six graphics registers. The chip also accepts MMC3-style register writes at <code>$8000-$FFFF</code>.
 
+== Porting to a standard NES ==
+The VT03's banking registers behave like Nintendo's MMC3, so a VT03 game's program structure carries over to an MMC3 cartridge. Two things need care:
+* On a NES the picture chip's eight registers repeat every eight bytes from <code>$2000</code> to <code>$3FFF</code>, so the VT03's video registers at <code>$2010-$201F</code> are mirrors of the normal ones: <code>$2010</code> is the control register, <code>$2016</code> the VRAM address. Every write a VT03 game makes there has to be removed.
+* 4-bit-per-pixel graphics must be converted to the NES's 2 bits per pixel, which leaves 3 colours per 16×16 background area and per sprite instead of 15.
+See [[Lonely Island/NES conversion]] for a worked example.
+
 == Opcode scrambling ==
 Some OneBus cartridges scramble the opcode (first byte) of every CPU instruction by swapping two or four of its bits. The chip unscrambles opcode fetches as it runs. It is not encryption: there is no key, only a fixed permutation. Emulators identify the variants by NES 2.0 submapper:
 
@@ -51,6 +57,9 @@ Some OneBus cartridges scramble the opcode (first byte) of every CPU instruction
 |}
 
 [[Lonely Island]] uses submapper 15 and never switches the scrambling off.
+
+== Use by Lonely Island ==
+Lonely Island uses the VT03's 4-bit-per-pixel backgrounds and sprites, the sprite graphics extension, opcode scrambling and the DMA-to-video-memory feature (for its 128-byte palette). It does not use the 12-bit colour mode, raster interrupts, the second set of sound channels or the PCM output.
 
 == See also ==
 * [[Lonely Island]]

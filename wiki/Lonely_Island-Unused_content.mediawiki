@@ -37,6 +37,12 @@ The game's own start-up code reads exactly those three bytes as "boot parameters
 | Bell-game "miss" effect || bank 11 <code>$B29F</code> || An older, unreferenced copy of the bell game's "miss" effect.
 |-
 | Unreachable "stop sound" stubs || <code>$C800</code>, <code>$C94E</code>, <code>$CA2F</code>, <code>$CB29</code>, <code>$CCF1</code> || One after the end of each minigame routine.
+|-
+| Projection helpers || <code>$E541</code>, <code>$E587</code> || Compute program bank numbers of 32 and above, which do not exist in this 128 KiB ROM, and read tables from them. ''Guess:'' a perspective projection from a larger game.
+|-
+| Word helper || <code>$E475</code> || Adds a 16-bit value to an entry of a word array; nothing calls it.
+|-
+| Bell swap type 0 || bell game || The shuffler's table of swap handlers starts with a "no swap" entry that can never be chosen.
 |}
 
 === Sound driver ===
@@ -45,6 +51,7 @@ The game's own start-up code reads exactly those three bytes as "boot parameters
 * '''Speed divider and pause''' — an alternative update entry point that the game never calls.
 * '''Commands''' — vibrato, echo, detune, subroutine calls and more are implemented but no sound data uses them.
 * '''Sound ids''' — most request numbers point past the end of the sound table, into the music data or at zero-page RAM. The single music track is the only valid music id.
+* '''Overlapping echo buffer''' — the echo effect's buffer overlaps the byte the game uses to request sounds. It is harmless only because echo is never used.
 
 == Unused data ==
 * '''Sine, cosine and arctangent tables''' — 256 signed words each for sine and cosine (scaled by 256), and 257 bytes of arctangent in 1/256 turns, in bank 14. Nothing reads them.
@@ -54,6 +61,9 @@ The game's own start-up code reads exactly those three bytes as "boot parameters
 * '''Bytes after the scrolling-map record''' — four bytes that look like pointers into the level data. ''Guess:'' the start of a second map.
 * '''Unused janken rule''' — the referee handles a fourth player hand that no button selects.
 * '''Unused map square types''' — square types 2-6 have handlers that do nothing.
+* '''Write-only variables''' — three RAM variables (<code>$0678</code>, <code>$0692</code>, <code>$06D7</code>) are set by the game but never read.
+* '''Object tables''' — eight objects' worth of position, flag, bank and hitbox tables in work RAM (<code>$6020-$61EF</code>), used only by the unused object system.
+* '''Metasprites never drawn''' — 24 of the 99 sprite definitions (ids <code>14-17</code>, <code>24-2A</code>, <code>2F</code>, <code>30</code>, <code>32</code>, <code>33</code>, <code>43-46</code>, <code>53-57</code>) were not drawn in any recorded play-through, which covered winning and losing every minigame and the ending. ''Not confirmed:'' they may still be reachable in situations nobody has produced yet.
 
 == Graphics and palettes ==
 * '''Leftover background tiles''' — four of the background tile banks end with tiles that no screen uses (10, 42, 156 and 137 tiles). Every one is an exact copy of the tile at the same position in another bank, so there is no hidden artwork. The banks were evidently made from a common template and then overwritten from the first tile up.
@@ -65,6 +75,7 @@ The game's own start-up code reads exactly those three bytes as "boot parameters
 == Development leftovers ==
 * Three places read the unmapped addresses <code>$5000</code> and <code>$5002</code> and throw the value away. ''Guess:'' hooks for development hardware.
 * The first byte of several program banks is the bank's own number.
+* The runner's bank compares against zero-page address <code>$0C</code>, which nothing ever writes. ''Guess:'' a typo for an immediate value (<code>#$0C</code>).
 * The runner minigame's bananas play a sound when collected but are not counted anywhere.
 * The volcano has its own map square type, whose handler does nothing; the ending is triggered by walking up the path instead.
 
